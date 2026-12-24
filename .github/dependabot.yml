@@ -1,0 +1,13 @@
+# Dependabot updates GitHub Actions. The cooldown holds a new release back for
+# a week, so a malicious publish has time to be found and pulled before it
+# reaches this repository. Security updates are not held back. The scenario
+# check uses only the Python standard library, so it has nothing to manage.
+# Add the package ecosystem of the app here once its stack is chosen.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
