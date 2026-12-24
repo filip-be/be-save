@@ -36,7 +36,7 @@ Business rules that hold in every case.
 
 What it deliberately does not do.
 
-## Links
+## References
 
 - [Scenarios](allegro-sync.feature)
 - Code: link to the slice folder

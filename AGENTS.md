@@ -1,5 +1,5 @@
 # BeSave
 
 - Add to this file only what agents repeatedly get wrong.
-- Architecture decisions are recorded as ADRs in `docs/adr/`.
+- Add an ADR in `docs/adr/` when a decision is hard to reverse, would surprise a future reader and was a real trade-off. Skip it if any of the three is missing.
 - While planning (including `/grill-me`), use the `capabilities` skill to write capability docs, scenarios and glossary terms straight into the repo as decisions settle, and link them from the plan. Write no code until the user approves the plan.
