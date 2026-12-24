@@ -13,7 +13,7 @@ docs/<capability>/
   <feature>.feature        scenarios
 ```
 
-A capability is something the system does for its user (`transactions`). A feature is one slice of it (`allegro-sync`). Names are kebab-case, and the code module uses the capability's name.
+A capability is something the system does for its user. A feature is one slice of it. Names are kebab-case, and the code module uses the capability's name.
 
 Describe only behaviour that exists or is built in the same pull request.
 

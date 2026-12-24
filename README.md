@@ -3,7 +3,7 @@
 An expense tracking app. The stack is not chosen yet.
 
 - What the system does: `docs/<capability>/`
-- Why it is built this way: [docs/ADR/](docs/ADR/)
+- Why it is built this way: [docs/adr/](docs/adr/)
 
 ## Check scenarios
 

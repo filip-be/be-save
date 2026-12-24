@@ -21,7 +21,7 @@ Read the feature's `.md` and `.feature` in `docs/<capability>/`, and `CONTEXT.md
 ## Abstractions
 
 - Prefer duplication until the shared concept is obvious and has a domain name. Similar-looking code in two slices is fine.
-- If shared code needs a flag or condition for one caller, inline it instead.
+- A simple flag in shared code is fine. Once its conditions get complicated, inline it instead.
 - Don't add layers, interfaces, options or configuration for needs that don't exist yet.
 
 ## Tests

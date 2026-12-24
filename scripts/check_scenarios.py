@@ -1,6 +1,6 @@
 """Checks that scenarios in docs/ and the tests that reference them stay linked.
 
-See docs/ADR/0003-scenarios-define-expected-behaviour.md for the rules.
+See docs/adr/0003-scenarios-define-expected-behaviour.md for the rules.
 """
 
 import re
@@ -66,7 +66,7 @@ def check_feature_files_are_paired():
     """Every <feature>.feature needs a <feature>.md next to it, and the other way round."""
     errors = []
     for file in sorted(DOCS.glob("*/*")):
-        if file.parent.name == "ADR" or file.name == "README.md":
+        if file.parent.name == "adr" or file.name == "README.md":
             continue
         partner = {".md": ".feature", ".feature": ".md"}.get(file.suffix)
         if partner and not file.with_suffix(partner).exists():
