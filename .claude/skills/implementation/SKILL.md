@@ -9,7 +9,7 @@ The developer has to read and maintain this code. When two solutions work, choos
 
 ## Before coding
 
-Read the feature's `.md` and `.feature` in `docs/<capability>/`, and `CONTEXT.md` if it exists. If the change alters expected behaviour the docs don't describe yet, update them first with the `capabilities` skill.
+Read the feature's `.md` and `.feature` in `docs/<capability>/`, and `CONTEXT.md`. If the change alters expected behaviour the docs don't describe yet, update them first with the `capabilities` skill.
 
 ## Structure
 

@@ -72,4 +72,4 @@ If automated tests cannot prove a scenario, tag it `@manual` and give the reason
 
 ## Glossary
 
-When a domain term is settled, add it to the root `CONTEXT.md` (create the file with the first term). Give each term one or two sentences on what it is, plus the synonyms to avoid. Leave out implementation details.
+When a domain term is settled, add it to the root `CONTEXT.md`. Give each term one or two sentences on what it is, plus the synonyms to avoid. Leave out implementation details.
