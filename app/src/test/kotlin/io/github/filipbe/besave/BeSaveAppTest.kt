@@ -191,10 +191,7 @@ class BeSaveAppTest {
         tap("Paliwo")
 
         val save = screen.onNodeWithText("Save").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
-        screen.runOnUiThread {
-            save()
-            save()
-        }
+        screen.runOnUiThread { repeat(2) { assertTrue(save()) } }
 
         see("Total")
         assertEquals(1, expensesOnOtherPhone().size)
