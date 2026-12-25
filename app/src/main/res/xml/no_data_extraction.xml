@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Tells Android to leave the app's data out of cloud backups and transfers to a new phone. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

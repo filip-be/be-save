@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// The workflows pass these from GitHub repository variables, see infra/azure/README.md.
+// The workflows pass these from GitHub repository variables, see docs/infra/onboarding.md.
 // Without them the app builds, but only the debug build works.
 fun setting(name: String) = providers.environmentVariable(name).getOrElse("")
 

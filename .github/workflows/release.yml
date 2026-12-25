@@ -1,5 +1,5 @@
 # Builds, signs and publishes the app. Started by hand, approved in the environment "release".
-# Setup: infra/azure/README.md. Actions are pinned to commits, because this workflow holds the signing key.
+# Setup: docs/infra/onboarding.md. Actions are pinned to commits, because this workflow holds the signing key.
 name: Release
 
 on:

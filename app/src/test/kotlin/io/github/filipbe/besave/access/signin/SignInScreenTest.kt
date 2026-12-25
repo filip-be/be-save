@@ -30,7 +30,7 @@ class SignInScreenTest {
 
         screen.onNodeWithText("Sign in with Google").performClick()
         screen.onNodeWithText("Signed in as Anna").assertExists()
-        screen.onNodeWithText("You can write, list and read files in Azure.").assertExists()
+        screen.onNodeWithText("You can write, list and read the remote files.").assertExists()
 
         screen.onNodeWithText("Sign out").performClick()
         screen.onNodeWithText("Sign in with Google").assertExists()

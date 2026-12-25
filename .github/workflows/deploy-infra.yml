@@ -1,5 +1,5 @@
 # Deploys infra/azure/ after an approval in the environment "production".
-# Setup: infra/azure/README.md. Actions are pinned to commits, because this workflow can change Azure.
+# Setup: docs/infra/onboarding.md. Actions are pinned to commits, because this workflow can change Azure.
 name: Deploy infrastructure
 
 on:
@@ -27,14 +27,10 @@ jobs:
           client-id: ${{ vars.AZURE_DEPLOY_APP_ID }}
           tenant-id: ${{ vars.ENTRA_DIRECTORY_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Deploy the storage and the budget alert
-        env:
-          BUDGET_START_DATE: ${{ vars.BUDGET_START_DATE }}
-          BUDGET_EMAIL: ${{ secrets.BUDGET_EMAIL }}
+      - name: Deploy the storage
         run: |
           ledger_url=$(az deployment group create \
             --resource-group rg-besave \
             --template-file infra/azure/main.bicep \
-            --parameters budgetStartDate="$BUDGET_START_DATE" budgetEmail="$BUDGET_EMAIL" \
             --query properties.outputs.ledgerUrl.value --output tsv)
           echo "Set the repository variable LEDGER_URL to $ledger_url" >> "$GITHUB_STEP_SUMMARY"

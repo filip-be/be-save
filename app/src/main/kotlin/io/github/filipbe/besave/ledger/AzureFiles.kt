@@ -76,7 +76,7 @@ private fun Response.saysAnotherPhoneWroteFirst() =
 
 private fun Response.requireSuccess() {
     if (code == 403) throw AccessRefusedException()
-    if (!isSuccessful) throw IOException("Azure answered $code ${header("x-ms-error-code").orEmpty()}")
+    if (!isSuccessful) throw IOException("Remote files answered $code ${header("x-ms-error-code").orEmpty()}")
 }
 
 private fun readListing(xml: InputStream): Map<String, String> {

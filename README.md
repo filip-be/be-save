@@ -1,10 +1,10 @@
 # BeSave
 
-An expense tracking app for Android 17, written in Kotlin with Jetpack Compose.
+An expense tracking app for Android 17 or later, written in Kotlin with Jetpack Compose.
 
 - What the system does: `docs/<capability>/`
 - Why it is built this way: [docs/adr/](docs/adr/)
-- Azure, sign-in and releases: [infra/azure/](infra/azure/)
+- How to set up Azure, deploy and release: [docs/infra/](docs/infra/README.md)
 
 ## Build and test
 

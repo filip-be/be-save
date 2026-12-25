@@ -5,7 +5,7 @@
     <string name="sign_out">Wyloguj się</string>
     <string name="signed_in_as">Zalogowano jako %s</string>
     <string name="access_checking">Sprawdzanie dostępu…</string>
-    <string name="access_allowed">Możesz zapisywać, wyświetlać i odczytywać pliki w Azure.</string>
+    <string name="access_allowed">Możesz zapisywać, wyświetlać i odczytywać pliki zdalne.</string>
     <string name="access_refused">Nie masz dostępu do BeSave.</string>
     <string name="access_sign_in_expired">Logowanie wygasło. Zaloguj się ponownie.</string>
     <string name="access_failed">Sprawdzenie nie powiodło się: %s</string>

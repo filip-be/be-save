@@ -90,7 +90,7 @@ class AzureFilesTest {
 
         answer(503, "x-ms-error-code" to "ServerBusy")
         val failure = assertThrows(IOException::class.java) { runTest { files.read("a.json") } }
-        assertEquals("Azure answered 503 ServerBusy", failure.message)
+        assertEquals("Remote files answered 503 ServerBusy", failure.message)
     }
 
     private fun answer(code: Int, body: String) = azure.enqueue(MockResponse(code, body = body))

@@ -6,7 +6,10 @@ import java.util.UUID
 
 private const val TEST_FILE = "access-check.txt"
 
-/** Proves that the User can write, list and read files where the Ledger is kept. Throws if they can't. */
+/**
+ * Proves that the User can write, list and read files where the Ledger is kept. Throws if they can't.
+ * The test file stays there, and the next check overwrites it.
+ */
 suspend fun checkAccess(files: RemoteFiles) {
     val content = UUID.randomUUID().toString()
     val etag = files.write(TEST_FILE, content, replaces = files.list()[TEST_FILE])

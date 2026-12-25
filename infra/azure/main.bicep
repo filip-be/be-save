@@ -1,11 +1,4 @@
-// The storage that all phones share, and a budget alert. Deployed by .github/workflows/deploy-infra.yml.
-
-@description('First day of the month of the first deployment. Azure does not accept a budget that starts in an earlier month.')
-param budgetStartDate string
-
-@secure()
-@description('Who hears about unexpected costs.')
-param budgetEmail string
+// The storage that all phones share. Deployed by .github/workflows/deploy-infra.yml.
 
 param location string = resourceGroup().location
 
@@ -51,24 +44,6 @@ resource storage 'Microsoft.Storage/storageAccounts@2026-09-01' = {
             }
           }
         ]
-      }
-    }
-  }
-}
-
-resource budget 'Microsoft.Consumption/budgets@2026-06-01' = {
-  name: 'besave'
-  properties: {
-    category: 'Cost'
-    amount: 20
-    timeGrain: 'Monthly'
-    timePeriod: { startDate: budgetStartDate }
-    notifications: {
-      spent: {
-        enabled: true
-        operator: 'GreaterThanOrEqualTo'
-        threshold: 100
-        contactEmails: [budgetEmail]
       }
     }
   }

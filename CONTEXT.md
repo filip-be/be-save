@@ -12,6 +12,10 @@ _Avoid_: Account, budget, household
 A person who may open the Ledger.
 _Avoid_: Member, owner, guest
 
+**Administrator**:
+The person who runs BeSave: sets it up, invites and removes Users and restores files. They use a separate account that cannot open the app.
+_Avoid_: Admin, owner, operator
+
 **Transaction**:
 Money a User spent or got back on a given day, in PLN. It is either an Expense or a Refund.
 _Avoid_: Payment, entry, record
