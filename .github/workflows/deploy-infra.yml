@@ -1,0 +1,36 @@
+# Deploys infra/azure/ after an approval in the environment "production".
+# Setup: docs/infra/onboarding.md. Actions are pinned to commits, because this workflow can change Azure.
+name: Deploy infrastructure
+
+on:
+  push:
+    branches: [main]
+    paths: [infra/azure/*.bicep]
+  workflow_dispatch:
+
+concurrency: deploy-infra
+
+jobs:
+  deploy:
+    if: github.repository == 'filip-be/be-save' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_DEPLOY_APP_ID }}
+          tenant-id: ${{ vars.ENTRA_DIRECTORY_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy the storage
+        run: |
+          ledger_url=$(az deployment group create \
+            --resource-group rg-besave \
+            --template-file infra/azure/main.bicep \
+            --query properties.outputs.ledgerUrl.value --output tsv)
+          echo "Set the repository variable LEDGER_URL to $ledger_url" >> "$GITHUB_STEP_SUMMARY"
