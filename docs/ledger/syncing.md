@@ -1,0 +1,25 @@
+# Syncing
+
+Members add Transactions wherever they are, also without a connection, and both want to see the same Ledger.
+
+## How it works
+
+Each phone holds the whole Ledger, so everything works offline. While the app is open and has a connection, it syncs: when it is opened, after every change, when the connection returns, and when the Member pulls to refresh. The app shows whether any changes are still waiting.
+
+When both Members changed the same Transaction or Category, the later edit wins as a whole. Deleting counts as an edit.
+
+## Rules
+
+- A change is saved on the phone before it syncs, and it is never lost because of a failed sync.
+- Changes to different Transactions never affect each other.
+- An app that is too old to understand the shared Ledger stops syncing and asks for an update. Its own changes wait on the phone.
+
+## Out of scope
+
+- Syncing while the app is closed.
+- Choosing between two versions of a Transaction by hand.
+
+## References
+
+- [Scenarios](syncing.feature)
+- [ADR 0005: Phones sync files in Azure Storage](../adr/0005-phones-sync-files-in-azure-storage.md)
