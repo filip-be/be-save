@@ -69,6 +69,7 @@ Connect Google first. An invitation sent earlier settles on another sign-in meth
 Then invite each User. The name you give here is the one the app shows.
 
 ```sh
+directory=$(az account show --query tenantId --output tsv)
 invite() {
   az rest --method POST --url https://graph.microsoft.com/v1.0/invitations --query invitedUser.id --output tsv --body "{
     \"invitedUserEmailAddress\": \"$1\", \"invitedUserDisplayName\": \"$2\",
@@ -154,6 +155,8 @@ None of these is a secret.
 Merging to `main` starts the workflow "Deploy infrastructure". If a new month has begun since step 7, set `BUDGET_START_DATE` again first, because Azure refuses a new budget that starts in the past. After the first deployment, never change it. Approve the run, then:
 
 ```sh
+az login
+repo=filip-be/be-save
 storage=$(az storage account list --resource-group rg-besave --query "[0].id" --output tsv)
 ledger_url=$(az storage account show --ids $storage --query primaryEndpoints.blob --output tsv)ledger
 gh variable set LEDGER_URL --repo $repo --body $ledger_url
@@ -165,7 +168,8 @@ The budget is 20 in the currency of your Azure bill. Check in the portal that th
 
 ```sh
 container="$storage/blobServices/default/containers/ledger"
-for user in $user1 $user2; do
+for email in someone@gmail.com someone.else@gmail.com; do
+  user=$(az ad user list --filter "mail eq '$email'" --query "[0].id" --output tsv)
   az role assignment create --role "Storage Blob Data Contributor" \
     --assignee-object-id $user --assignee-principal-type User --scope $container
 done
@@ -205,7 +209,13 @@ az role assignment delete --assignee $user --scope "$storage/blobServices/defaul
 az lock create --name keep-ledger --lock-type CanNotDelete --resource $storage
 ```
 
-The phone keeps the copy it already has. After a lost phone, let the User back in with `--account-enabled true` and the role from step 9.
+The phone keeps the copy it already has.
+
+Microsoft does not promise that revoking sessions works for guests, so never enable a blocked account again: the lost phone could get back in with it. Give a User who lost a phone a new account instead. Delete the old one with `az ad user delete --id $user`, then repeat the invitation (step 4), the assignment to the app (the last loop of step 5) and the role (step 9) for that User. For the assignment, find the app again with:
+
+```sh
+app_principal=$(az ad sp list --display-name BeSave --query "[?displayName=='BeSave'].id" --output tsv)
+```
 
 ## Restore a damaged file
 
