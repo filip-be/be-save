@@ -16,5 +16,5 @@ BeSave is built for two people. They must be able to add Transactions offline, a
 - A whole file is uploaded at once, on condition that its ETag shows nobody else has changed it since it was read. If another phone wrote first, the app downloads the file, merges it Transaction by Transaction, and uploads it again.
 - Every file carries a format version. An app that meets a newer version stops syncing, because writing would drop fields it does not know.
 - "Latest" relies on the phones' clocks, which Android keeps accurate enough here.
-- Nothing checks the data on the way in, so any User's app could damage the Ledger. Azure keeps old versions of every file for a year, and Users cannot delete those. Before an old version is restored, all phones must sign out, or they merge the damage back in.
+- Nothing checks the data on the way in, so any User's app could damage the Ledger. Azure keeps an old version for a year after it was written, and for at least 30 days after it was replaced. Users cannot delete those. Before an old version is restored, all phones must sign out, or they merge the damage back in.
 - The storage service sits behind one small interface that lists, reads and writes files, a deliberate exception to [ADR 0002](0002-simple-code-over-early-abstraction.md) so that the Ledger can move elsewhere.
