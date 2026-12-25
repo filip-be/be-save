@@ -66,10 +66,6 @@ Connect Google first. An invitation sent earlier settles on another sign-in meth
    - `https://login.microsoftonline.com/te/<directory id>/oauth2/authresp`
    - `https://login.microsoftonline.com/te/<directory name>.onmicrosoft.com/oauth2/authresp`
 5. In the Entra admin center, open External Identities > All identity providers, choose Configure next to Google, and enter the client's id and secret.
-6. Under External Identities > External collaboration settings, turn on "Enable guest self-service sign up via user flows".
-7. Under External Identities > User flows, create a flow with Google as the only identity provider you select. Step 5 adds the app to it.
-
-The flow is a workaround. Microsoft documents that invited Gmail users go to Google without one, but in December 2026 they got a code by email instead, [also in other directories](https://learn.microsoft.com/en-us/answers/questions/6100044/entra-b2b-workforce-tenant-google-federation-is-co).
 
 Then invite each User. The name you give here is the one the app shows.
 
@@ -120,8 +116,6 @@ done
 ```
 
 In the Entra admin center, check under App registrations > BeSave > API permissions that all four are granted.
-
-Then open External Identities > User flows, choose the flow from step 4, and add BeSave under Applications. Do this before anyone signs in, because the first sign-in settles whether that person uses Google or a code by email.
 
 #### 6. Create the deploy identity
 
@@ -187,6 +181,16 @@ New roles can take a few minutes to work.
 Run the workflow "Release" on `main`, approve it, and install `besave.apk` from the GitHub Release on both phones. Then [try the sign-in](../access/sign-in.md#try-it-by-hand).
 
 The workflow chooses the version, see [Versions](../../README.md#versions).
+
+### If a User gets a code by email instead of Google
+
+Entra sometimes offers an invited Gmail user a code, [also in other directories](https://learn.microsoft.com/en-us/answers/questions/6100044/entra-b2b-workforce-tenant-google-federation-is-co). We don't know why. A sign-up flow fixed it, and Google kept working after the flow was gone:
+
+1. In the Entra admin center, open the User and choose Reset redemption status. Otherwise Entra keeps using the code.
+2. Under External Identities > External collaboration settings, turn on "Enable guest self-service sign up via user flows".
+3. Under External Identities > User flows, create a flow with Google as the only identity provider you select, and add BeSave under Applications.
+4. The User signs in to the app and lands on Google's page.
+5. Delete the flow and turn the setting off again. While they are on, strangers can create guest accounts in the directory.
 
 ### Later
 

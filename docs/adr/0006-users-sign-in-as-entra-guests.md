@@ -17,6 +17,6 @@ The trial runs with Entra's security defaults on, as they are in a new directory
 
 - Each new User is invited and given access by hand, which suits a few people and not many.
 - Google has to be connected before guests are invited, or their invitations settle on another sign-in method.
-- Entra offers Google only while a self-service sign-up flow is attached to the app. So a stranger can create a guest account in the directory, but it opens nothing: the Administrator assigns the app and the role on the Ledger by hand.
+- Entra may offer an invited User a code by email instead of Google. The onboarding describes a one-time fix.
 - Only Gmail accounts can become Users.
 - The directory is administered with a separate account that has a second factor and is not used in the app.
