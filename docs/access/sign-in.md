@@ -8,6 +8,8 @@ A User signs in with Google once per phone. The phone then downloads the Ledger.
 
 Signing out removes the Ledger from the phone. If some changes have not synced yet, the app says so first and lets the User cancel.
 
+For now the app has no Ledger to show. Instead it says who is signed in and proves that they can write, list and read files where the Ledger will be kept.
+
 ## Rules
 
 - Only invited Google accounts can open the Ledger. Azure enforces this, not the app.
@@ -22,4 +24,6 @@ Signing out removes the Ledger from the phone. If some changes have not synced y
 ## References
 
 - [Scenarios](sign-in.feature)
+- Code: [access/signin](../../app/src/main/kotlin/io/github/filipbe/besave/access/signin)
+- [How to set up and try the sign-in](../../infra/azure/README.md)
 - [ADR 0006: Users sign in as Entra guests](../adr/0006-users-sign-in-as-entra-guests.md)

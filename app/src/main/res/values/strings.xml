@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">BeSave</string>
+    <string name="sign_in">Sign in with Google</string>
+    <string name="sign_in_failed">Signing in didn\'t work: %s</string>
+    <string name="sign_out">Sign out</string>
+    <string name="signed_in_as">Signed in as %s</string>
+    <string name="access_checking">Checking your access…</string>
+    <string name="access_allowed">You can write, list and read files in Azure.</string>
+    <string name="access_refused">You have no access to BeSave.</string>
+    <string name="access_sign_in_expired">Your sign-in has expired. Sign in again.</string>
+    <string name="access_failed">The check didn\'t work: %s</string>
+    <string name="check_again">Check again</string>
+</resources>

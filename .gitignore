@@ -1,2 +1,12 @@
 # Working plan written by /grill-me. Lasting decisions belong in docs/.
 .agents/PLAN.md
+
+# Android builds
+.gradle/
+.kotlin/
+build/
+local.properties
+
+# Signing keys never belong in the repository.
+*.jks
+*.keystore
