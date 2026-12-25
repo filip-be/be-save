@@ -12,23 +12,30 @@ jobs:
   app:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - name: Check out the code
+        uses: actions/checkout@v7
+      - name: Install JDK 21
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v6
-      # Compiles, runs lint and the tests.
-      - run: ./gradlew build
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Compile, lint and test the app
+        run: ./gradlew build
 
   infra:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - run: az bicep build --file infra/azure/main.bicep --stdout > /dev/null
+      - name: Check out the code
+        uses: actions/checkout@v7
+      - name: Compile the Bicep template
+        run: az bicep build --file infra/azure/main.bicep --stdout > /dev/null
 
   check-scenarios:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - run: python3 scripts/check_scenarios.py
+      - name: Check out the code
+        uses: actions/checkout@v7
+      - name: Check that tests cover all scenarios
+        run: python3 scripts/check_scenarios.py

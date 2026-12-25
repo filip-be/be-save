@@ -7,6 +7,17 @@ plugins {
 // Without them the app builds, but only the debug build works.
 fun setting(name: String) = providers.environmentVariable(name).getOrElse("")
 
+// major.minor comes from version.txt, and the release workflow counts the builds of each.
+val majorMinor = providers.fileContents(rootProject.layout.projectDirectory.file("version.txt")).asText.get().trim()
+val build = setting("BUILD_NUMBER").ifEmpty { "0" }
+
+/** Android installs an update only if this number grows: 1.2.3 becomes 1_002_0003. */
+fun versionCodeOf(version: String): Int {
+    val (major, minor, build) = version.split(".").map(String::toInt)
+    require(minor < 1_000 && build < 10_000) { "Version $version does not fit into a version code" }
+    return major * 10_000_000 + minor * 10_000 + build
+}
+
 android {
     namespace = "io.github.filipbe.besave"
     compileSdk {
@@ -17,8 +28,8 @@ android {
         applicationId = "io.github.filipbe.besave"
         minSdk = 37
         targetSdk = 37
-        versionName = setting("BUILD_NUMBER").ifEmpty { "1" }
-        versionCode = versionName!!.toInt()
+        versionName = "$majorMinor.$build"
+        versionCode = versionCodeOf(versionName!!)
 
         buildConfigField("String", "ENTRA_DIRECTORY_ID", "\"${setting("ENTRA_DIRECTORY_ID")}\"")
         buildConfigField("String", "ENTRA_APP_ID", "\"${setting("ENTRA_APP_ID")}\"")

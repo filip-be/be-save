@@ -183,6 +183,8 @@ New roles can take a few minutes to work.
 
 Run the workflow "Release" on `main`, approve it, and install `besave.apk` from the GitHub Release on both phones.
 
+Versions are `major.minor.build`. To change the first two, edit [version.txt](../../version.txt) in a pull request. The workflow counts the builds, starting from 0 for each new `major.minor`. Never lower the version, because Android refuses to install an older one over a newer one.
+
 ## Try the sign-in
 
 These steps prove the scenarios of [sign-in](../../docs/access/sign-in.md) that tests cannot. Run them for both Users, on their own phones, with security defaults on.

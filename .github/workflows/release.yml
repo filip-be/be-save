@@ -5,6 +5,9 @@ name: Release
 on:
   workflow_dispatch:
 
+# One at a time, because each release counts the ones before it.
+concurrency: release
+
 permissions: {}
 
 jobs:
@@ -13,8 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
-      BUILD_NUMBER: ${{ github.run_number }}
       ENTRA_DIRECTORY_ID: ${{ vars.ENTRA_DIRECTORY_ID }}
       ENTRA_APP_ID: ${{ vars.ENTRA_APP_ID }}
       SIGNATURE_HASH: ${{ vars.SIGNATURE_HASH }}
@@ -23,13 +27,26 @@ jobs:
       - name: Check that all variables are set
         run: |
           : "${ENTRA_DIRECTORY_ID:?}" "${ENTRA_APP_ID:?}" "${SIGNATURE_HASH:?}" "${LEDGER_URL:?}"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Choose the version
+        id: version
+        run: |
+          major_minor=$(cat version.txt)
+          last_build=$(git ls-remote --tags origin "v$major_minor.*" | sed 's/.*\.//' | sort -n | tail -1)
+          build=$(( ${last_build:--1} + 1 ))
+          echo "BUILD_NUMBER=$build" >> "$GITHUB_ENV"
+          echo "version=$major_minor.$build" >> "$GITHUB_OUTPUT"
+          echo "Building BeSave $major_minor.$build" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Install JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
-      - run: ./gradlew build
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Compile, lint and test the app
+        run: ./gradlew build
+      - name: Hand over the unsigned app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned
           path: app/build/outputs/apk/release/app-release-unsigned.apk
@@ -41,12 +58,13 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     permissions:
-      contents: write
+      contents: write # to create the tag and the GitHub Release
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Get the unsigned app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: unsigned
-      - name: Sign
+      - name: Sign the app
         env:
           SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
@@ -59,7 +77,8 @@ jobs:
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ github.run_number }}
-        run: >
-          gh release create "$TAG" besave.apk
-          --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "BeSave $TAG" --generate-notes
+          TAG: v${{ needs.build.outputs.version }}
+        run: |
+          url=$(gh release create "$TAG" besave.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "BeSave $TAG" --generate-notes)
+          echo "Released [BeSave $TAG]($url)" >> "$GITHUB_STEP_SUMMARY"

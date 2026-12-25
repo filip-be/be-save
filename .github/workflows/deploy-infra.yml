@@ -19,13 +19,15 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
         with:
           client-id: ${{ vars.AZURE_DEPLOY_APP_ID }}
           tenant-id: ${{ vars.ENTRA_DIRECTORY_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Deploy
+      - name: Deploy the storage and the budget alert
         env:
           BUDGET_START_DATE: ${{ vars.BUDGET_START_DATE }}
           BUDGET_EMAIL: ${{ secrets.BUDGET_EMAIL }}
