@@ -4,9 +4,7 @@ The Ledger holds private financial data, so only its Users may open it. They use
 
 ## How it works
 
-A User signs in with Google once per phone. The phone then downloads the Ledger. The User stays signed in as long as the app syncs at least once every 90 days, which is Microsoft's limit. If the sign-in expires, or an administrator ends it, the User can keep using the Ledger on the phone, and the app asks them to sign in again before it syncs.
-
-Signing out removes the Ledger from the phone. If some changes have not synced yet, the app says so first and lets the User cancel.
+A User signs in with Google once per phone. The User stays signed in as long as they open the app at least once every 90 days, which is Microsoft's limit. If the sign-in expires, or an administrator ends it, the app asks them to sign in again.
 
 For now the app has no Ledger to show. Instead it says who is signed in and proves that they can write, list and read files where the Ledger will be kept.
 
