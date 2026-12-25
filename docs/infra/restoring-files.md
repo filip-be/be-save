@@ -15,7 +15,7 @@ account=$(basename $storage)
 me=$(az ad signed-in-user show --query id --output tsv)
 az role assignment create --role "Storage Blob Data Contributor" --assignee $me --scope $storage
 
-file=access-check.txt
+file=categories.json # or transactions-2026-12.json, for what was added in that month
 az storage blob list --account-name $account --auth-mode login --container-name ledger --prefix $file \
   --include v --query "[].[versionId, isCurrentVersion, properties.lastModified]" --output table
 

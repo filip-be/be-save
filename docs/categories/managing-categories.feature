@@ -1,0 +1,51 @@
+Feature: Managing categories
+
+  @id:categories/managing-categories/starts-with-a-ready-list
+  Scenario: A new Ledger has Categories to start with
+    Given a new Ledger
+    When several Users sign in for the first time
+    Then each of them sees the starter Categories
+    And each Category appears once
+
+  @id:categories/managing-categories/adds-a-category
+  Scenario: Adding a Category to a new group
+    When I add the Category Group "Zwierzęta" with the Category "Weterynarz"
+    Then I can pick "Weterynarz" for an Expense
+
+  @id:categories/managing-categories/renaming-changes-past-transactions
+  Scenario: Renaming a Category also renames it in the past
+    Given an Expense from last month in "Wyjścia"
+    When I rename "Wyjścia" to "Kino i koncerty"
+    Then last month's Overview shows the Expense under "Kino i koncerty"
+
+  @id:categories/managing-categories/moving-changes-past-totals
+  Scenario: Moving a Category also moves its past Transactions
+    Given an Expense of 100.00 PLN from last month in "Rozrywka > Podróże"
+    When I move "Podróże" to the Category Group "Transport"
+    Then last month's Overview counts the 100.00 PLN in "Transport"
+
+  @id:categories/managing-categories/retired-category-keeps-its-past
+  Scenario: Retiring a Category keeps its past Transactions
+    Given an Expense in "Bilety"
+    When I retire "Bilety"
+    Then I cannot pick "Bilety" for a new Expense
+    And the Expense is still in "Bilety"
+
+  @id:categories/managing-categories/brings-back-a-retired-category
+  Scenario: Bringing back a Retired Category
+    Given the Retired Category "Bilety"
+    When I bring it back
+    Then I can pick "Bilety" for an Expense
+
+  @id:categories/managing-categories/refuses-empty-and-taken-names
+  Scenario Outline: A Category needs a name that is not taken yet
+    Given the Category Group "Transport" with the Category "Paliwo"
+    When I add the Category "<name>" to "Transport"
+    Then I am told that <reason>
+    And the Category is not added
+
+    Examples:
+      | name   | reason                             |
+      |        | a Category needs a name            |
+      | Paliwo | "Transport" already has "Paliwo"   |
+      | paliwo | "Transport" already has "Paliwo"   |

@@ -4,9 +4,9 @@ The Ledger holds private financial data, so only its Users may open it. They use
 
 ## How it works
 
-A User signs in with Google once per phone. The User stays signed in as long as they open the app at least once every 90 days, which is Microsoft's limit. If the sign-in expires, or an administrator ends it, the app asks them to sign in again.
+A User signs in with Google once per phone. The phone then downloads the Ledger. The User stays signed in as long as the app syncs at least once every 90 days, which is Microsoft's limit. If the sign-in expires, or the Administrator ends it, the User can keep using the Ledger on the phone, and the app asks them to sign in again before it syncs.
 
-For now the app has no Ledger to show. Instead it says who is signed in and proves that they can write, list and read files where the Ledger will be kept.
+Signing out removes the Ledger from the phone. If some changes have not synced yet, the app says so first and lets the User cancel.
 
 ## Rules
 
@@ -17,21 +17,21 @@ For now the app has no Ledger to show. Instead it says who is signed in and prov
 
 ## Out of scope
 
-- Inviting or removing Users in the app. An administrator does that in Azure.
+- Inviting or removing Users in the app. The Administrator does that in Azure.
 
 ## Try it by hand
 
 The scenarios below need real accounts and phones. Run them for both Users, on their own phones, with security defaults on.
 
-1. `user-signs-in-with-google`: sign in. Google's own page must handle it. Microsoft must not ask for Authenticator, not even in a step you can skip, nor for a password or an email code. A one-time consent screen is fine. The app then shows the User's name and that they can write, list and read files.
-2. `stays-signed-in`: open the app the next day. It must show the same without asking to sign in.
+1. `user-signs-in-with-google`: sign in. Google's own page must handle it. Microsoft must not ask for Authenticator, not even in a step you can skip, nor for a password or an email code. A one-time consent screen is fine. The app then downloads the Ledger.
+2. `stays-signed-in`: open the app the next day. It must sync without asking to sign in.
 3. `stranger-is-refused`: sign out, then sign in with a Google account that was not invited. Microsoft's page or the app must refuse it. First add that account as a test user in Google ([step 4 of the onboarding](../infra/onboarding.md)), or Google refuses it before Microsoft can.
 
 Open the app once more after 8 days. Google ends some authorizations of apps in testing after 7 days, and this shows that ours is not affected.
 
 If anything fails, stop and decide what to do next, as [ADR 0006](../adr/0006-users-sign-in-as-entra-guests.md) describes.
 
-Also rehearse [restoring a file](../infra/restoring-files.md) with `access-check.txt`.
+Also rehearse [restoring a file](../infra/restoring-files.md) with `categories.json`.
 
 ## References
 
