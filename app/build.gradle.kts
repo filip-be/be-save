@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // The workflows pass these from GitHub repository variables, see docs/infra/onboarding.md.
@@ -54,6 +55,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.coroutines.android)
+    implementation(libs.serialization.json)
     implementation(libs.msal) {
         // Only for the dual-screen Surface Duo, and hosted outside Google's and Maven's repositories.
         exclude(group = "com.microsoft.device.display")

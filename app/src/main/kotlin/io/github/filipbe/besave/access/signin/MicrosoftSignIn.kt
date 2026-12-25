@@ -10,9 +10,11 @@ import com.microsoft.identity.client.IAccount
 import com.microsoft.identity.client.IAuthenticationResult
 import com.microsoft.identity.client.ISingleAccountPublicClientApplication
 import com.microsoft.identity.client.PublicClientApplication
+import com.microsoft.identity.client.exception.MsalClientException
 import com.microsoft.identity.client.exception.MsalException
 import com.microsoft.identity.client.exception.MsalUiRequiredException
 import io.github.filipbe.besave.BuildConfig
+import io.github.filipbe.besave.ledger.NoConnectionException
 import java.io.File
 import java.io.IOException
 import kotlin.coroutines.resume
@@ -23,6 +25,8 @@ import kotlinx.coroutines.withContext
 
 private const val AUTHORITY = "https://login.microsoftonline.com/${BuildConfig.ENTRA_DIRECTORY_ID}"
 private val SCOPES = listOf("https://storage.azure.com/user_impersonation")
+
+private val NO_CONNECTION = setOf(MsalClientException.DEVICE_NETWORK_NOT_AVAILABLE, MsalClientException.IO_ERROR)
 
 /** Users are guests in our Microsoft Entra directory, which sends them to Google to sign in. */
 class MicrosoftSignIn(private val context: Context) : SignIn {
@@ -75,6 +79,7 @@ class MicrosoftSignIn(private val context: Context) : SignIn {
         } catch (e: MsalUiRequiredException) {
             throw SignInExpiredException(e)
         } catch (e: MsalException) {
+            if (e.errorCode in NO_CONNECTION) throw NoConnectionException(e)
             throw IOException(e.message, e)
         }
     }

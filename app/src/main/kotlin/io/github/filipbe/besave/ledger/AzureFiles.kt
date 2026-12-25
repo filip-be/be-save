@@ -31,10 +31,10 @@ class AzureFiles(private val container: HttpUrl, private val token: suspend () -
         }
     }
 
-    override suspend fun read(name: String): String =
+    override suspend fun read(name: String): RemoteFile =
         send(request(fileUrl(name))) { response ->
             response.requireSuccess()
-            response.body.string()
+            RemoteFile(response.body.string(), response.etag())
         }
 
     override suspend fun write(name: String, content: String, replaces: String?): String? {
@@ -52,7 +52,7 @@ class AzureFiles(private val container: HttpUrl, private val token: suspend () -
                 null
             } else {
                 response.requireSuccess()
-                response.header("ETag")!!.withoutQuotes()
+                response.etag()
             }
         }
     }
@@ -68,7 +68,14 @@ class AzureFiles(private val container: HttpUrl, private val token: suspend () -
     )
 
     private suspend fun <T> send(request: Request.Builder, read: (Response) -> T): T =
-        withContext(Dispatchers.IO) { http.newCall(request.build()).execute().use(read) }
+        withContext(Dispatchers.IO) {
+            val response = try {
+                http.newCall(request.build()).execute()
+            } catch (e: IOException) {
+                throw NoConnectionException(e)
+            }
+            response.use(read)
+        }
 }
 
 private fun Response.saysAnotherPhoneWroteFirst() =
@@ -78,6 +85,8 @@ private fun Response.requireSuccess() {
     if (code == 403) throw AccessRefusedException()
     if (!isSuccessful) throw IOException("Remote files answered $code ${header("x-ms-error-code").orEmpty()}")
 }
+
+private fun Response.etag() = header("ETag")!!.withoutQuotes()
 
 private fun readListing(xml: InputStream): Map<String, String> {
     val files = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml).getElementsByTagName("Blob")
