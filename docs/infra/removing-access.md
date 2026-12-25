@@ -1,6 +1,6 @@
 # Removing access
 
-Keeps someone out of the Ledger when they should no longer be a User, or when they lost their phone.
+Keeps someone out of the Ledger when they should no longer be a User. Access cannot be taken from a single phone, so a User who lost theirs is removed and invited again.
 
 ## How it works
 
