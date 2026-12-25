@@ -4,7 +4,7 @@ Users want totals that match how they think about their money, and that changes 
 
 ## How it works
 
-Categories sit in Category Groups. The Ledger starts with the list below. Users can add groups and Categories, rename both, move a Category to another group, retire a Category and bring it back.
+Categories sit in Category Groups. The Ledger starts with the list below. Users can add groups and Categories, rename them, move a Category to another group, retire a Category and bring it back.
 
 | Category Group | Categories |
 | --- | --- |
@@ -18,11 +18,11 @@ Categories sit in Category Groups. The Ledger starts with the list below. Users 
 
 ## Rules
 
-- Both Users share one list. Its names do not follow the phone's language.
+- All Users share one list. Its names do not follow the phone's language.
 - Renaming or moving a Category also changes how past Transactions appear.
 - Categories are never deleted, only retired. Category Groups can be neither. A group without active Categories is not offered for new Transactions.
 - A name cannot be empty or repeat another group, or another Category in the same group.
-- If both Users add the same name while offline, both stay, and a User can rename or retire one.
+- If Users add the same name while offline, each addition stays, and a User can rename or retire the extra ones.
 
 ## References
 

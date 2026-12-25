@@ -1,5 +1,5 @@
 # Ledger
 
-Keeps one Ledger that both Users share, on both phones.
+Keeps one Ledger that all Users share, on all their phones.
 
 - [Syncing](syncing.md)

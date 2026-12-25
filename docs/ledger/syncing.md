@@ -1,12 +1,12 @@
 # Syncing
 
-Users add Transactions wherever they are, also without a connection, and both want to see the same Ledger.
+Users add Transactions wherever they are, also without a connection, and all of them want to see the same Ledger.
 
 ## How it works
 
 Each phone holds the whole Ledger, so everything works offline. While the app is open and has a connection, it syncs: when it is opened, after every change, when the connection returns, and when the User pulls to refresh. The app shows whether any changes are still waiting.
 
-When both Users changed the same Transaction or Category, the later edit wins as a whole. Deleting counts as an edit.
+When several Users changed the same Transaction or Category, the latest edit wins as a whole. Deleting counts as an edit.
 
 ## Rules
 
@@ -17,7 +17,7 @@ When both Users changed the same Transaction or Category, the later edit wins as
 ## Out of scope
 
 - Syncing while the app is closed.
-- Choosing between two versions of a Transaction by hand.
+- Choosing between versions of a Transaction by hand.
 
 ## References
 

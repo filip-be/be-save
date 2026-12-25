@@ -6,7 +6,7 @@ Users record a Transaction right after paying, often in a hurry, so an amount an
 
 A Transaction has an amount, a date, a Category, and optionally a Shop and a note. It is an Expense unless the User marks it as a Refund, and its date starts as today. The app reusers who added it.
 
-Transactions are listed by date, newest first. Either User can edit or delete any of them.
+Transactions are listed by date, newest first. Any User can edit or delete any of them.
 
 ## Rules
 

@@ -5,11 +5,11 @@ An expense tracking app. This file is the glossary of its domain terms.
 ## Language
 
 **Ledger**:
-The single shared record of everything both Users track. Both see and change all of it.
+The single shared record of everything the Users track. Every User sees and can change all of it.
 _Avoid_: Account, budget, household
 
 **User**:
-One of the two people who share the Ledger.
+A person who may open the Ledger.
 _Avoid_: Member, owner, guest
 
 **Transaction**:
@@ -41,7 +41,7 @@ A Category that can no longer be picked for new Transactions but keeps its past 
 _Avoid_: Deleted, archived, hidden
 
 **Period**:
-The days an Overview covers: a month, a year or a custom range that includes both its first and last day.
+The days an Overview covers: a month, a year or a custom range that includes its first and last day.
 _Avoid_: Time frame, date filter
 
 **Overview**:

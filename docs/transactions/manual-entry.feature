@@ -18,9 +18,9 @@ Feature: Manual entry
     Then this month's total for "Ubrania" is lower by 300.00 PLN
     And last month's total does not change
 
-  @id:transactions/manual-entry/edits-the-other-users-transaction
-  Scenario: Editing a Transaction the other User added
-    Given an Expense of 50.00 PLN that the other User added
+  @id:transactions/manual-entry/edits-another-users-transaction
+  Scenario: Editing a Transaction another User added
+    Given an Expense of 50.00 PLN that another User added
     When I change its amount to 55.00 PLN
     Then the Ledger shows 55.00 PLN
     And it still shows that the other User added it

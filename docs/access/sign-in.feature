@@ -6,16 +6,22 @@ Feature: Sign-in
     Given I am a User
     When I sign in with my Google account
     Then I see the Ledger
-    And I was not asked for Microsoft Authenticator
-    And I am still signed in when I open the app the next day
+    And I am not asked for Microsoft Authenticator
 
   # Manual: only Azure itself can prove that it refuses a stranger.
   @manual @id:access/sign-in/stranger-is-refused
   Scenario: A stranger is refused
-    Given a Google account that does not belong to a User
-    When someone signs in with it
-    Then they are told that they have no access
-    And they see nothing from the Ledger
+    Given I am not a User
+    When I try to sign in with my Google account
+    Then I am told that I have no access
+    And I see nothing from the Ledger
+
+  # Manual: Microsoft decides how long a sign-in lasts, so only a real one proves it.
+  @manual @id:access/sign-in/stays-signed-in
+  Scenario: A User stays signed in
+    Given I signed in yesterday
+    When I open the app
+    Then the Ledger syncs without asking me to sign in again
 
   @id:access/sign-in/expired-sign-in-keeps-ledger-usable
   Scenario: The Ledger stays usable when the sign-in expires

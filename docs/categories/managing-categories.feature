@@ -3,8 +3,8 @@ Feature: Managing categories
   @id:categories/managing-categories/starts-with-a-ready-list
   Scenario: A new Ledger has Categories to start with
     Given a new Ledger
-    When both Users sign in for the first time
-    Then both see the starter Categories
+    When several Users sign in for the first time
+    Then each of them sees the starter Categories
     And each Category appears once
 
   @id:categories/managing-categories/adds-a-category
