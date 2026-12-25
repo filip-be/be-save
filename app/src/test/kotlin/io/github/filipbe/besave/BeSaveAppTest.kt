@@ -8,6 +8,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -40,6 +41,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -69,6 +71,7 @@ class BeSaveAppTest {
     private val signIn = FakeSignIn("Anna")
     private val check = FakeUserCheck()
     private var now = Duration.ZERO
+    private var calendar = today
     private val lock = AppLock { now }
 
     // ---- Manual entry
@@ -178,6 +181,23 @@ class BeSaveAppTest {
         screen.onNodeWithContentDescription("Back").performClick()
         tap("Transactions")
         see("No Transactions yet")
+    }
+
+    @Test
+    fun `saves an Expense once, however fast the User taps`() {
+        open()
+        tap("Add Expense")
+        fill("Amount in PLN", "42.50")
+        tap("Paliwo")
+
+        val save = screen.onNodeWithText("Save").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        screen.runOnUiThread {
+            save()
+            save()
+        }
+
+        see("Total")
+        assertEquals(1, expensesOnOtherPhone().size)
     }
 
     // ---- Refunds
@@ -329,6 +349,23 @@ class BeSaveAppTest {
         screen.onAllNodesWithText("60.00 PLN").assertCountEquals(4) // The total, group, Category and Expense.
     }
 
+    // @id:overview/period-overview/opens-on-current-month
+    @Test
+    fun `moves on with the calendar until the User picks a Period`() {
+        otherUserAdds(expense("60.00", today))
+        open()
+        see("Osobiste")
+
+        calendar = today.plusMonths(1)
+        leaveFor(Duration.ofSeconds(1))
+        see("Nothing was recorded in this Period")
+
+        screen.onNodeWithContentDescription("Earlier").performClick()
+        calendar = today.plusMonths(2)
+        leaveFor(Duration.ofSeconds(1))
+        see("Osobiste")
+    }
+
     // @id:overview/period-overview/shows-a-year-with-months
     // @id:overview/period-overview/shows-an-empty-period
     @Test
@@ -470,6 +507,22 @@ class BeSaveAppTest {
         assertEquals(emptyList<File>(), phoneFolder.walk().filter { it.isFile }.toList())
     }
 
+    @Test
+    fun `hides the Ledger at once when signing out during a slow sync`() {
+        open()
+        val answer = CompletableDeferred<Unit>()
+        remote.delay = answer
+        addExpense("42.50")
+
+        signOut()
+        screen.onNodeWithText("Sign out").performClick()
+        seeNothingFromTheLedger()
+
+        answer.complete(Unit)
+        see("Sign in with Google")
+        assertEquals(emptyList<File>(), phoneFolder.walk().filter { it.isFile }.toList())
+    }
+
     // @id:access/sign-in/signing-out-warns-about-unsynced-changes
     @Test
     fun `warns about changes that signing out would lose`() {
@@ -551,6 +604,7 @@ class BeSaveAppTest {
                     check = check,
                     refundsCount = remember { RefundsCountSetting(screen.activity) },
                     onSignIn = { model.signIn(screen.activity) },
+                    today = { calendar },
                 )
             }
         }
@@ -657,9 +711,15 @@ private class FakeUserCheck : UserCheck {
     override suspend fun passes() = passes.also { asked++ }
 }
 
-/** Fails with [failure] while it is set. */
+/** Fails with [failure] while it is set, and answers only after [delay]. */
 private class SwitchableFiles(private val files: RemoteFiles) : RemoteFiles by files {
     var failure: IOException? = null
 
-    override suspend fun list() = failure?.let { throw it } ?: files.list()
+    var delay: CompletableDeferred<Unit>? = null
+
+    override suspend fun list(): Map<String, String> {
+        delay?.await()
+        failure?.let { throw it }
+        return files.list()
+    }
 }

@@ -71,8 +71,9 @@ fun CategoriesScreen(ledger: Ledger, onSave: (Ledger.(user: String, now: Instant
         editing = null
     }
     fun save(change: Ledger.(user: String, now: Instant) -> Ledger) {
-        onSave(change)
+        if (editing == null) return // A second fast tap.
         close()
+        onSave(change)
     }
     when (val current = editing) {
         null -> {}

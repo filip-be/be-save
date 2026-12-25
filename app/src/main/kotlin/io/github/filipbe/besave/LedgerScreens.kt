@@ -83,7 +83,7 @@ fun LedgerScreens(
     user: String,
     refundsCount: RefundsCountSetting,
     onSignIn: () -> Unit,
-    today: () -> LocalDate = LocalDate::now,
+    today: () -> LocalDate,
 ) {
     val ledger = model.ledger
     var screens by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.Overview)) }
@@ -95,8 +95,16 @@ fun LedgerScreens(
     }
 
     fun close() {
+        if (screens.size == 1) return
         states.removeState(screens.last())
         screens = screens.dropLast(1)
+    }
+
+    /** Saves a form and closes it, once, however fast the User taps. */
+    fun finish(form: Screen, save: () -> Unit) {
+        if (screens.last() != form) return
+        close()
+        save()
     }
     BackHandler(enabled = screens.size > 1) { close() }
 
@@ -164,22 +172,25 @@ fun LedgerScreens(
                     }
 
                     Screen.AddExpense -> ExpenseForm(ledger, edited = null, today) { draft ->
-                        model.save { user, now -> addExpense(draft, user, now) }
-                        close()
+                        finish(screen) {
+                            model.save { user, now -> addExpense(draft, user, now) }
+                        }
                     }
 
                     is Screen.EditExpense -> {
                         val expense = ledger.expenseVersions.first { it.version == screen.version }
                         ExpenseForm(ledger, expense, today) { draft ->
-                            if (draft != expense.toDraft()) model.save { user, now -> editExpense(expense, draft, user, now) }
-                            close()
+                            finish(screen) {
+                                if (draft != expense.toDraft()) model.save { user, now -> editExpense(expense, draft, user, now) }
+                            }
                         }
                     }
 
                     is Screen.AddRefund -> IfPresent(ledger.expenses[screen.expenseId], ::close) { expense ->
                         RefundForm(ledger, expense, edited = null, today) { draft ->
-                            model.save { user, now -> addRefund(draft, expense, user, now) }
-                            close()
+                            finish(screen) {
+                                model.save { user, now -> addRefund(draft, expense, user, now) }
+                            }
                         }
                     }
 
@@ -187,8 +198,9 @@ fun LedgerScreens(
                         val refund = ledger.refundVersions.first { it.version == screen.version }
                         IfPresent(ledger.expenses[refund.expenseId], ::close) { expense ->
                             RefundForm(ledger, expense, refund, today) { draft ->
-                                if (draft != refund.toDraft()) model.save { user, now -> editRefund(refund, draft, user, now) }
-                                close()
+                                finish(screen) {
+                                    if (draft != refund.toDraft()) model.save { user, now -> editRefund(refund, draft, user, now) }
+                                }
                             }
                         }
                     }

@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.ADD_BUTTON_SPACE
+import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.transactions.Transaction
@@ -44,7 +45,14 @@ fun OverviewScreen(
     onRefundsCount: (RefundsCount) -> Unit,
     onOpen: (Transaction) -> Unit,
 ) {
-    var period by rememberSaveable { mutableStateOf<Period>(Period.Month(YearMonth.from(today()))) }
+    // Only a Period the User picked is remembered, so that the next month opens on itself.
+    var picked by rememberSaveable { mutableStateOf<Period?>(null) }
+    var currentMonth by remember { mutableStateOf(YearMonth.from(today())) }
+    LifecycleStartEffect(Unit) {
+        currentMonth = YearMonth.from(today())
+        onStopOrDispose {}
+    }
+    val period = picked ?: Period.Month(currentMonth)
     var openIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val overview = remember(ledger, period, refundsCount) { ledger.overview(period, refundsCount) }
 
@@ -53,7 +61,7 @@ fun OverviewScreen(
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = ADD_BUTTON_SPACE)) {
-        PeriodPicker(period, today, Modifier.padding(horizontal = 16.dp)) { period = it }
+        PeriodPicker(period, today, Modifier.padding(horizontal = 16.dp)) { picked = it }
 
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.total), style = MaterialTheme.typography.labelLarge)

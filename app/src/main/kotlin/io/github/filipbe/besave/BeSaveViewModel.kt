@@ -75,6 +75,8 @@ class BeSaveViewModel(
 
     /** Removes the Ledger from the phone, including changes that have not synced. */
     fun signOut() {
+        // Hides the Ledger at once, so that nobody adds to it while a slow sync ends.
+        signInState = SignInState.Loading
         viewModelScope.launch {
             syncing.withLock {
                 withContext(io) { phone.clear() }

@@ -15,6 +15,7 @@ import io.github.filipbe.besave.access.signin.SignInScreen
 import io.github.filipbe.besave.access.signin.SignInState
 import io.github.filipbe.besave.ledger.syncing.connections
 import io.github.filipbe.besave.overview.RefundsCountSetting
+import java.time.LocalDate
 
 /** Chooses between signing in, unlocking and the Ledger, and keeps syncing while the app is open. */
 @Composable
@@ -24,6 +25,7 @@ fun BeSaveApp(
     check: UserCheck,
     refundsCount: RefundsCountSetting,
     onSignIn: () -> Unit,
+    today: () -> LocalDate = LocalDate::now,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -48,7 +50,7 @@ fun BeSaveApp(
         lock.locked -> LockScreen(check, lock::unlock)
 
         else -> states.SaveableStateProvider("ledger") {
-            LedgerScreens(model, signedIn.user, refundsCount, onSignIn)
+            LedgerScreens(model, signedIn.user, refundsCount, onSignIn, today)
         }
     }
 }

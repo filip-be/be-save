@@ -66,10 +66,14 @@ class PhoneLedger(folder: File) {
         synced += name to file.toSyncedFile()
     }
 
+    /**
+     * Deletes what is known about the remote files first. If the phone stops in between, it downloads everything again.
+     * The other way round, it would take the missing versions for synced ones and overwrite the remote files without them.
+     */
     @Synchronized
     fun clear() {
-        ledgerFolder.deleteRecursively()
         syncedFolder.deleteRecursively()
+        ledgerFolder.deleteRecursively()
         ledger = starterLedger
         synced = emptyMap()
     }
