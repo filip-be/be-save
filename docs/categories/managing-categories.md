@@ -20,7 +20,7 @@ Categories sit in Category Groups. The Ledger starts with the list below. Users 
 
 - All Users share one list. Its names do not follow the phone's language.
 - Renaming or moving a Category also changes how past Transactions appear.
-- Categories are never deleted, only retired. Category Groups can be neither. A group without active Categories is not offered for new Transactions.
+- Categories are never deleted, only retired. Category Groups can be neither. A group without active Categories is not offered for new Expenses.
 - A name cannot be empty or repeat another group, or another Category in the same group.
 - If Users add the same name while offline, each addition stays, and a User can rename or retire the extra ones.
 

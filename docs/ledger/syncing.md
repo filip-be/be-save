@@ -6,13 +6,13 @@ Users add Transactions wherever they are, also without a connection, and all of 
 
 Each phone holds the whole Ledger, so everything works offline. While the app is open and has a connection, it syncs: when it is opened, after every change, when the connection returns, and when the User pulls to refresh. The app shows whether any changes are still waiting.
 
-When several Users changed the same Transaction or Category, the latest edit wins as a whole. Deleting counts as an edit.
+When several Users changed the same Transaction or Category, the latest edit wins as a whole. Deleting counts as an edit. Earlier edits stay in the [History](../transactions/history.md).
 
 ## Rules
 
 - A change is saved on the phone before it syncs, and it is never lost because of a failed sync.
 - Changes to different Transactions never affect each other.
-- An app that is too old to understand the shared Ledger stops syncing and asks for an update. Its own changes wait on the phone.
+- A later version of the app may save details that an older one does not know, such as receipts. The older app would drop them when it uploads, so it stops syncing and asks for an update instead. Its own changes wait on the phone.
 
 ## Out of scope
 

@@ -13,31 +13,35 @@ A person who may open the Ledger.
 _Avoid_: Member, owner, guest
 
 **Transaction**:
-Money a User spent or got back on a given day, in PLN, in exactly one Category. It is either an Expense or a Refund.
+Money a User spent or got back on a given day, in PLN. It is either an Expense or a Refund.
 _Avoid_: Payment, entry, record
 
 **Expense**:
-A Transaction in which money was spent.
+Money spent, in exactly one Category.
 _Avoid_: Cost, purchase
 
 **Refund**:
-A Transaction in which money spent earlier came back. It lowers the totals of the day it arrived, not of the original Expense.
+Money from one Expense that came back, in part or in full. It has its own date and shares the Category of its Expense.
 _Avoid_: Return, income, negative expense
 
+**History**:
+Every saved version of a Transaction, with who saved it and when.
+_Avoid_: Journal, log, audit trail
+
 **Shop**:
-Where the money was spent or came back from, as the User typed it.
+Where an Expense was made, as the User typed it.
 _Avoid_: Merchant, payee, recipient, vendor
 
 **Category**:
-What a Transaction was for, such as Rent. It belongs to one Category Group.
+What an Expense was for, such as Rent. It belongs to one Category Group.
 _Avoid_: Subcategory, tag, label
 
 **Category Group**:
-A named set of Categories, such as Home. Transactions are never put directly in a group.
+A named set of Categories, such as Home. Expenses are never put directly in a group.
 _Avoid_: Parent category, main category
 
 **Retired Category**:
-A Category that can no longer be picked for new Transactions but keeps its past ones.
+A Category that can no longer be picked for new Expenses but keeps its past ones.
 _Avoid_: Deleted, archived, hidden
 
 **Period**:
@@ -45,5 +49,5 @@ The days an Overview covers: a month, a year or a custom range that includes its
 _Avoid_: Time frame, date filter
 
 **Overview**:
-What was spent in a Period, in total and by Category Group and Category. Refunds are subtracted.
+What was spent in a Period, in total and by Category Group and Category. Refunds are subtracted, either on the day of their Expense or on the day the money came back.
 _Avoid_: Report, dashboard, statistics

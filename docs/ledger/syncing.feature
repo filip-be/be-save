@@ -1,12 +1,17 @@
 Feature: Syncing
 
-  @id:ledger/syncing/offline-change-reaches-other-users
-  Scenario: A change made offline reaches other Users
+  @id:ledger/syncing/offline-change-syncs-when-connection-returns
+  Scenario: An Expense added offline syncs when the connection returns
     Given my phone has no connection
-    And I add an Expense
-    And I see that it is waiting to sync
+    And I added an Expense that is waiting to sync
     When the connection returns while the app is open
-    Then another User sees the Expense after their next sync
+    Then the Expense is synced
+
+  @id:ledger/syncing/shows-changes-from-other-users
+  Scenario: A sync brings in what other Users added
+    Given another User added an Expense and it is synced
+    When my app syncs
+    Then I see the Expense
 
   @id:ledger/syncing/new-phone-gets-the-whole-ledger
   Scenario: A new phone gets the whole Ledger
@@ -50,9 +55,10 @@ Feature: Syncing
     And it syncs once a sync succeeds
 
   @id:ledger/syncing/outdated-app-asks-for-update
-  Scenario: An outdated app does not touch a newer Ledger
-    Given another User's newer app has changed the Ledger's format
-    When my older app syncs
+  Scenario: An outdated app asks for an update instead of syncing
+    Given another User has a newer version of the app
+    And it saves details in the Ledger that my version does not know
+    When my app syncs
     Then I am asked to update the app
-    And the shared Ledger is unchanged
-    And my own changes are still on my phone
+    And the other User's details are not lost
+    And my own changes wait on my phone until I update

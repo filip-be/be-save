@@ -1,13 +1,13 @@
 Feature: Period overview
 
   Background:
-    Given these Transactions
-      | date       | kind    | amount | Category Group | Category         |
-      | 2026-10-31 | Expense | 80.00  | Transport      | Paliwo           |
-      | 2026-11-01 | Expense | 200.00 | Jedzenie       | Zakupy spożywcze |
-      | 2026-11-15 | Expense | 300.00 | Osobiste       | Ubrania          |
-      | 2026-11-30 | Expense | 60.00  | Jedzenie       | Restauracje      |
-      | 2026-12-02 | Refund  | 300.00 | Osobiste       | Ubrania          |
+    Given these Expenses
+      | date       | amount | Category Group | Category         |
+      | 2026-10-31 | 80.00  | Transport      | Paliwo           |
+      | 2026-11-01 | 200.00 | Jedzenie       | Zakupy spożywcze |
+      | 2026-11-15 | 300.00 | Osobiste       | Ubrania          |
+      | 2026-11-30 | 60.00  | Jedzenie       | Restauracje      |
+    And a Refund of 100.00 PLN on 2026-12-02 for the Expense in "Ubrania"
 
   @id:overview/period-overview/opens-on-current-month
   Scenario: The Overview opens on the current month
@@ -18,14 +18,31 @@ Feature: Period overview
   @id:overview/period-overview/shows-a-month
   Scenario: Seeing a month
     When I look at November 2026
-    Then the total is 560.00 PLN
-    And I see "Osobiste" with 300.00 PLN, then "Jedzenie" with 260.00 PLN
+    Then the total is 460.00 PLN
+    And I see "Jedzenie" with 260.00 PLN, then "Osobiste" with 200.00 PLN
 
   @id:overview/period-overview/shows-a-year-with-months
   Scenario: Seeing a year with its months
     When I look at the year 2026
-    Then the total is 340.00 PLN
-    And the bars show 80.00 PLN for October, 560.00 PLN for November and -300.00 PLN for December
+    Then the total is 540.00 PLN
+    And the bars show 80.00 PLN for October, 460.00 PLN for November and nothing for December
+
+  @id:overview/period-overview/switches-when-refunds-count
+  Scenario Outline: Choosing when Refunds count
+    When I count Refunds <when>
+    Then the total for November 2026 is <november>
+    And the total for December 2026 is <december>
+
+    Examples:
+      | when                     | november   | december    |
+      | with the purchase        | 460.00 PLN | 0.00 PLN    |
+      | when the money came back | 560.00 PLN | -100.00 PLN |
+
+  @id:overview/period-overview/remembers-when-refunds-count
+  Scenario: The choice is remembered
+    Given I count Refunds when the money came back
+    When I open the app again
+    Then Refunds still count when the money came back
 
   @id:overview/period-overview/custom-period-includes-both-ends
   Scenario: Seeing a custom Period

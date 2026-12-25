@@ -10,7 +10,7 @@ Feature: Managing categories
   @id:categories/managing-categories/adds-a-category
   Scenario: Adding a Category to a new group
     When I add the Category Group "Zwierzęta" with the Category "Weterynarz"
-    Then I can pick "Weterynarz" for a Transaction
+    Then I can pick "Weterynarz" for an Expense
 
   @id:categories/managing-categories/renaming-changes-past-transactions
   Scenario: Renaming a Category also renames it in the past
@@ -28,23 +28,24 @@ Feature: Managing categories
   Scenario: Retiring a Category keeps its past Transactions
     Given an Expense in "Bilety"
     When I retire "Bilety"
-    Then I cannot pick "Bilety" for a new Transaction
+    Then I cannot pick "Bilety" for a new Expense
     And the Expense is still in "Bilety"
 
   @id:categories/managing-categories/brings-back-a-retired-category
   Scenario: Bringing back a Retired Category
     Given the Retired Category "Bilety"
     When I bring it back
-    Then I can pick "Bilety" for a Transaction
+    Then I can pick "Bilety" for an Expense
 
-  @id:categories/managing-categories/refuses-unclear-names
-  Scenario Outline: Names that would be unclear are refused
+  @id:categories/managing-categories/refuses-empty-and-taken-names
+  Scenario Outline: A Category needs a name that is not taken yet
     Given the Category Group "Transport" with the Category "Paliwo"
     When I add the Category "<name>" to "Transport"
-    Then I am told why the name cannot be used
+    Then I am told that <reason>
+    And the Category is not added
 
     Examples:
-      | name   |
-      |        |
-      | Paliwo |
-      | paliwo |
+      | name   | reason                             |
+      |        | a Category needs a name            |
+      | Paliwo | "Transport" already has "Paliwo"   |
+      | paliwo | "Transport" already has "Paliwo"   |

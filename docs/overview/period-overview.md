@@ -8,10 +8,12 @@ The Overview opens on the current month. The User can step to other months, swit
 
 When the Period touches more than one calendar month, bars show the total of each month.
 
+A switch decides when Refunds count: with the purchase, which shows what things really cost, or when the money came back, which matches a bank account. The app starts with the first and remembers the choice on the phone.
+
 ## Rules
 
 - A custom Period includes its first and last day.
-- Refunds are subtracted, so a total can fall below zero.
+- Refunds are always subtracted. A total can fall below zero, mostly when Refunds count on the day the money came back.
 - Retired Categories count like any other.
 - Bars count only the days inside the Period.
 

@@ -1,6 +1,6 @@
 # Phones sync files in Azure Storage, without a server
 
-BeSave is built for two people. They must be able to add Transactions offline, and it has to cost and need close to nothing. Each phone keeps the whole Ledger as JSON files and merges them with the same files in Azure Blob Storage, one Transaction or Category at a time, where the latest edit wins. Azure RBAC decides who may open the files, so there is no server of our own to run or patch.
+BeSave is built for two people. They must be able to add Transactions offline, and it has to cost and need close to nothing. Each phone keeps the whole Ledger as JSON files and merges them with the same files in Azure Blob Storage, one Transaction or Category at a time. Every edit is saved as a new version next to the earlier ones, so merging means keeping the versions of both sides, and the latest version is the one that counts. Azure RBAC decides who may open the files, so there is no server of our own to run or patch.
 
 ## Considered Options
 
@@ -11,7 +11,8 @@ BeSave is built for two people. They must be able to add Transactions offline, a
 ## Consequences
 
 - Each file holds all Transactions added in one month, whatever their dates. A Transaction therefore never moves between files, and changing its date cannot duplicate it. The price is that an Overview has to look through all files, because a December Expense may be added the next summer. The phone holds all of them in memory anyway, and a sync downloads only files that changed.
-- Deleted Transactions stay in the files, marked as deleted, so that other phones learn about the deletion.
+- No edit is ever lost, and the History of a Transaction comes for free. The files also hold every old version, which is little with few edits.
+- A deletion is a version too, marked as deleted, so that other phones learn about it.
 - A whole file is uploaded at once, on condition that its ETag shows nobody else has changed it since it was read. If another phone wrote first, the app downloads the file, merges it Transaction by Transaction, and uploads it again.
 - Every file carries a format version. An app that meets a newer version stops syncing, because writing would drop fields it does not know.
 - "Latest" relies on the phones' clocks, which Android keeps accurate enough here.
