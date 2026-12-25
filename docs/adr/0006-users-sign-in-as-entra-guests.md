@@ -1,12 +1,12 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Users sign in with Google as Microsoft Entra guests
 
-Azure RBAC only works with identities Microsoft Entra knows, while Users must sign in with their Google accounts and must never need Microsoft Authenticator. BeSave has only two Users, so we invite each as a guest into a directory made for this purpose and connect that directory to Google. This stays proposed until it passes a trial on real phones.
+Azure RBAC only works with identities Microsoft Entra knows, while Users must sign in with their Google accounts and must never need Microsoft Authenticator. BeSave has only two Users, so we invite each as a guest into a directory made for this purpose and connect that directory to Google. A trial on a real phone in December 2026 showed that it works.
 
-The trial runs with Entra's security defaults on, as they are in a new directory. Only if they make Users register Authenticator do we decide whether to turn them off or to choose another option below.
+Entra's security defaults stay on, as they are in a new directory. Only if they make Users register Authenticator do we decide whether to turn them off or to choose another option below.
 
 ## Considered Options
 

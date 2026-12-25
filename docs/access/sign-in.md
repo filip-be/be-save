@@ -29,7 +29,7 @@ The scenarios below need real accounts and phones. Run them for both Users, on t
 
 Open the app once more after 8 days. Google ends some authorizations of apps in testing after 7 days, and this shows that ours is not affected.
 
-If all of it passes, set the status of ADR 0006 to `accepted`. If anything fails, stop and decide what to do next, as the ADR describes.
+If anything fails, stop and decide what to do next, as [ADR 0006](../adr/0006-users-sign-in-as-entra-guests.md) describes.
 
 Also rehearse [restoring a file](../infra/restoring-files.md) with `access-check.txt`.
 
