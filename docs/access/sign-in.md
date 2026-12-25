@@ -25,7 +25,7 @@ The scenarios below need real accounts and phones. Run them for both Users, on t
 
 1. `user-signs-in-with-google`: sign in. Google's own page must handle it. Microsoft must not ask for Authenticator, not even in a step you can skip, nor for a password or an email code. A one-time consent screen is fine. The app then shows the User's name and that they can write, list and read files.
 2. `stays-signed-in`: open the app the next day. It must show the same without asking to sign in.
-3. `stranger-is-refused`: sign out, then sign in with a Google account that was not invited. Microsoft's page or the app must refuse it. First add that account as a test user in Google ([step 4 of the onboarding](../infra/onboarding.md)), or Google refuses it before Microsoft can.
+3. `stranger-is-refused`: sign out, then sign in with a Google account that was not invited. Microsoft offers to create an account. Accept, because a real stranger could do the same. Microsoft's page or the app must then refuse it. First add that account as a test user in Google ([step 4 of the onboarding](../infra/onboarding.md)), or Google refuses it before Microsoft can. Afterwards, delete the guest that this created in Entra.
 
 Open the app once more after 8 days. Google ends some authorizations of apps in testing after 7 days, and this shows that ours is not affected.
 
