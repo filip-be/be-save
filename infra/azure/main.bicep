@@ -9,7 +9,7 @@ param budgetEmail string
 
 param location string = resourceGroup().location
 
-resource storage 'Microsoft.Storage/storageAccounts@2025-06-01' = {
+resource storage 'Microsoft.Storage/storageAccounts@2026-09-01' = {
   name: 'besave${uniqueString(resourceGroup().id)}'
   location: location
   kind: 'StorageV2'
@@ -56,7 +56,7 @@ resource storage 'Microsoft.Storage/storageAccounts@2025-06-01' = {
   }
 }
 
-resource budget 'Microsoft.Consumption/budgets@2024-08-01' = {
+resource budget 'Microsoft.Consumption/budgets@2026-06-01' = {
   name: 'besave'
   properties: {
     category: 'Cost'

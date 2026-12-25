@@ -62,7 +62,7 @@ class AzureFiles(private val container: HttpUrl, private val token: suspend () -
     private suspend fun request(url: HttpUrl) = Request.Builder().url(url).headers(
         Headers.Builder()
             .add("Authorization", "Bearer ${token()}")
-            .add("x-ms-version", "2025-01-05")
+            .add("x-ms-version", "2026-04-06")
             .add("x-ms-date", Instant.now())
             .build()
     )
