@@ -58,13 +58,14 @@ az provider register --namespace Microsoft.Consumption
 
 Connect Google first. An invitation sent earlier settles on another sign-in method.
 
-1. In the [Google Cloud console](https://console.cloud.google.com), create a project and set up its OAuth consent screen: user type External, authorized domain `microsoftonline.com`.
-2. Create an OAuth client of type Web application with these redirect URIs:
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project and open Google Auth Platform. Choose Get started and pick the audience External.
+2. Under Branding, add the authorized domain `microsoftonline.com`. The homepage, privacy policy and logo can stay empty.
+3. Under Audience, leave the publishing status on Testing and add the Gmail address of each User as a test user. Publishing would need a homepage and a privacy policy.
+4. Under Clients, create a client of type Web application with these authorized redirect URIs. The Entra admin center shows the directory id and name on its Overview page.
    - `https://login.microsoftonline.com`
    - `https://login.microsoftonline.com/te/<directory id>/oauth2/authresp`
    - `https://login.microsoftonline.com/te/<directory name>.onmicrosoft.com/oauth2/authresp`
-3. Publish the app on the consent screen. While it is in testing, only listed test users can sign in.
-4. In the Entra admin center, open External Identities > All identity providers, choose Configure next to Google, and enter the client's id and secret.
+5. In the Entra admin center, open External Identities > All identity providers, choose Configure next to Google, and enter the client's id and secret.
 
 Then invite each User. The name you give here is the one the app shows.
 
@@ -188,7 +189,9 @@ These steps prove the scenarios of [sign-in](../../docs/access/sign-in.md) that 
 
 1. `user-signs-in-with-google`: sign in. Google's own page must handle it. Microsoft must not ask for Authenticator, not even in a step you can skip, nor for a password or an email code. A one-time consent screen is fine. The app then shows the User's name and that they can write, list and read files.
 2. `stays-signed-in`: open the app the next day. It must show the same without asking to sign in.
-3. `stranger-is-refused`: sign out, then sign in with a Google account that was not invited. Microsoft's page or the app must refuse it.
+3. `stranger-is-refused`: sign out, then sign in with a Google account that was not invited. Microsoft's page or the app must refuse it. First add that account as a test user in Google (step 4), or Google refuses it before Microsoft can.
+
+Open the app once more after 8 days. Google ends some authorizations of apps in testing after 7 days, and this shows that ours is not affected.
 
 If all of it passes, set the status of ADR 0006 to `accepted`. If anything fails, stop and decide what to do next, as the ADR describes.
 
