@@ -5,15 +5,15 @@ An expense tracking app. This file is the glossary of its domain terms.
 ## Language
 
 **Ledger**:
-The single shared record of everything both Members track. Both see and change all of it.
+The single shared record of everything both Users track. Both see and change all of it.
 _Avoid_: Account, budget, household
 
-**Member**:
+**User**:
 One of the two people who share the Ledger.
-_Avoid_: User, owner, guest
+_Avoid_: Member, owner, guest
 
 **Transaction**:
-Money a Member spent or got back on a given day, in PLN, in exactly one Category. It is either an Expense or a Refund.
+Money a User spent or got back on a given day, in PLN, in exactly one Category. It is either an Expense or a Refund.
 _Avoid_: Payment, entry, record
 
 **Expense**:
@@ -25,7 +25,7 @@ A Transaction in which money spent earlier came back. It lowers the totals of th
 _Avoid_: Return, income, negative expense
 
 **Shop**:
-Where the money was spent or came back from, as the Member typed it.
+Where the money was spent or came back from, as the User typed it.
 _Avoid_: Merchant, payee, recipient, vendor
 
 **Category**:

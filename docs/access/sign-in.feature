@@ -1,9 +1,9 @@
 Feature: Sign-in
 
   # Manual: tests cannot sign in to real Google accounts without storing their credentials.
-  @manual @id:access/sign-in/member-signs-in-with-google
-  Scenario: A Member signs in with Google
-    Given I am a Member
+  @manual @id:access/sign-in/user-signs-in-with-google
+  Scenario: A User signs in with Google
+    Given I am a User
     When I sign in with my Google account
     Then I see the Ledger
     And I was not asked for Microsoft Authenticator
@@ -12,7 +12,7 @@ Feature: Sign-in
   # Manual: only Azure itself can prove that it refuses a stranger.
   @manual @id:access/sign-in/stranger-is-refused
   Scenario: A stranger is refused
-    Given a Google account that does not belong to a Member
+    Given a Google account that does not belong to a User
     When someone signs in with it
     Then they are told that they have no access
     And they see nothing from the Ledger

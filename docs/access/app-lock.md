@@ -1,6 +1,6 @@
 # App lock
 
-Protects the Ledger when someone else holds a Member's unlocked phone.
+Protects the Ledger when someone else holds a User's unlocked phone.
 
 ## How it works
 
@@ -9,7 +9,7 @@ The app asks for the phone's fingerprint, face or PIN before it shows the Ledger
 ## Rules
 
 - Nothing from the Ledger is visible while the app is locked, or in Android's recent apps view.
-- On a phone without a screen lock, the app stays locked and asks the Member to set one up.
+- On a phone without a screen lock, the app stays locked and asks the User to set one up.
 
 ## References
 
