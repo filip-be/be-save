@@ -36,10 +36,14 @@
     <string name="refund">Refund</string>
     <string name="add_refund">Add Refund</string>
     <string name="edit_refund">Edit Refund</string>
+    <string name="income">Income</string>
+    <string name="add_income">Add Income</string>
+    <string name="edit_income">Edit Income</string>
     <string name="amount">Amount in PLN</string>
     <string name="category">Category</string>
     <string name="date">Date</string>
     <string name="merchant">Merchant (optional)</string>
+    <string name="payer">Payer (optional)</string>
     <string name="note">Note (optional)</string>
     <string name="retired_category">%s (retired)</string>
     <string name="no_transactions">No Transactions yet</string>
@@ -54,6 +58,7 @@
     <string name="category_missing">Pick a Category</string>
     <string name="delete_expense_title">Delete this Expense?</string>
     <string name="delete_refund_title">Delete this Refund?</string>
+    <string name="delete_income_title">Delete this Income?</string>
     <string name="delete_warning">It cannot be restored.</string>
     <string name="refunded_part">%1$s of %2$s came back</string>
     <string name="refunded_all">All of it came back</string>
@@ -68,6 +73,7 @@
     <string name="change_date">Date: %1$s → %2$s</string>
     <string name="change_category">Category: %1$s → %2$s</string>
     <string name="change_merchant">Merchant: %1$s → %2$s</string>
+    <string name="change_payer">Payer: %1$s → %2$s</string>
     <string name="change_note">Note: %1$s → %2$s</string>
     <string name="add_group">Add a Category Group</string>
     <string name="add_category">Add a Category</string>
@@ -89,6 +95,7 @@
     <string name="period_later">Later</string>
     <string name="period_range">%1$s – %2$s</string>
     <string name="total">Total</string>
+    <string name="left">Left after spending</string>
     <string name="nothing_recorded">Nothing was recorded in this Period</string>
     <string name="refunds_count">Count Refunds</string>
     <string name="refunds_with_purchase">With the purchase</string>

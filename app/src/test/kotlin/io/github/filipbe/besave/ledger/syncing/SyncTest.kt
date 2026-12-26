@@ -43,7 +43,7 @@ class SyncTest {
 
         for (phone in listOf(mine, theirs)) {
             assertEquals(starterLedger, phone.ledger)
-            assertEquals(19, phone.ledger.categories.size)
+            assertEquals(22, phone.ledger.categories.size)
         }
     }
 
@@ -164,7 +164,7 @@ class SyncTest {
         share(expense)
         mine.add(expense("10.00"))
         val newer = File(remoteFolder, "transactions-2026-12.json")
-        newer.writeText("""{"formatVersion":2,"receipts":["new"]}""")
+        newer.writeText("""{"formatVersion":99,"receipts":["new"]}""")
         val before = remote.list()
 
         assertFails<UpdateNeededException> { sync(mine, remote) }

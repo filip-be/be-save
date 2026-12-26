@@ -29,6 +29,9 @@ fun Ledger.categoryNameProblem(name: String, group: CategoryGroup, edited: Categ
         ?.let { NameProblem.Taken(it.name, group) }
 }
 
+/** The groups a Category in [group] can be in. Moving into or out of the Income Group would turn Expenses into Income. */
+fun Ledger.groupsOnTheSideOf(group: CategoryGroup) = sortedGroups().filter { it.isForIncome == group.isForIncome }
+
 // Each function returns the new version, to be added to the Ledger.
 
 fun addGroup(name: String, user: String, now: Instant) = Ledger(

@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.transactions.Expense
+import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.format
 import io.github.filipbe.besave.transactions.formatPLN
@@ -38,8 +39,13 @@ private fun Changes(ledger: Ledger, saved: Transaction, before: Transaction) {
     Change(R.string.change_amount, before.amountPLN.formatPLN(), saved.amountPLN.formatPLN())
     Change(R.string.change_date, before.date.format(), saved.date.format())
     if (saved is Expense && before is Expense) {
-        Change(R.string.change_category, ledger.categoryName(before), ledger.categoryName(saved))
+        Change(R.string.change_category, ledger.categoryName(before.categoryId), ledger.categoryName(saved.categoryId))
         Change(R.string.change_merchant, before.merchant, saved.merchant)
+        Change(R.string.change_note, before.note, saved.note)
+    }
+    if (saved is Income && before is Income) {
+        Change(R.string.change_category, ledger.categoryName(before.categoryId), ledger.categoryName(saved.categoryId))
+        Change(R.string.change_payer, before.payer, saved.payer)
         Change(R.string.change_note, before.note, saved.note)
     }
 }
@@ -57,4 +63,4 @@ private fun Detail(text: String) = Text(
 )
 
 /** Empty if the Category has not arrived yet. */
-private fun Ledger.categoryName(expense: Expense) = categories[expense.categoryId]?.name.orEmpty()
+private fun Ledger.categoryName(id: String) = categories[id]?.name.orEmpty()

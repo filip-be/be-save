@@ -23,14 +23,12 @@ import androidx.lifecycle.Lifecycle
 import io.github.filipbe.besave.access.applock.AppLock
 import io.github.filipbe.besave.access.applock.UserCheck
 import io.github.filipbe.besave.access.signin.SignIn
-import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.LocalFolder
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.RemoteFiles
 import io.github.filipbe.besave.ledger.syncing.sync
 import io.github.filipbe.besave.overview.RefundsCountSetting
 import io.github.filipbe.besave.transactions.Expense
-import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.format
 import java.io.IOException
@@ -154,12 +152,7 @@ abstract class WholeAppTest {
 
     protected fun otherUserAdds(vararg transactions: Transaction) = runBlocking {
         val phone = PhoneLedger(folder.newFolder())
-        phone.add(
-            Ledger(
-                expenseVersions = transactions.filterIsInstance<Expense>().toSet(),
-                refundVersions = transactions.filterIsInstance<Refund>().toSet(),
-            )
-        )
+        phone.add(versionsOf(transactions.asList()))
         sync(phone, remote)
     }
 
@@ -172,6 +165,8 @@ abstract class WholeAppTest {
     protected fun expensesOnOtherPhone() = ledgerOnOtherPhone().expenses.values
 
     protected fun refundsOnOtherPhone() = ledgerOnOtherPhone().refunds.values
+
+    protected fun incomesOnOtherPhone() = ledgerOnOtherPhone().incomes.values
 }
 
 class FakeSignIn(var user: String?) : SignIn {

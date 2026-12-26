@@ -21,7 +21,7 @@ import io.github.filipbe.besave.ledger.Ledger
 /** Everything in the Ledger, newest first. */
 @Composable
 fun TransactionList(ledger: Ledger, onOpen: (Transaction) -> Unit) {
-    val transactions = remember(ledger) { (ledger.expenses.values + ledger.refunds.values).newestFirst() }
+    val transactions = remember(ledger) { ledger.transactions.newestFirst() }
 
     // A list even when it is empty, because only something that scrolls can be pulled to refresh.
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = ADD_BUTTON_SPACE)) {
@@ -35,16 +35,17 @@ fun TransactionList(ledger: Ledger, onOpen: (Transaction) -> Unit) {
 @Composable
 fun TransactionRow(ledger: Ledger, transaction: Transaction, onOpen: (Transaction) -> Unit) {
     val category = ledger.categoryOf(transaction).name
-    val merchant = ledger.expenseOf(transaction).merchant
     ListItem(
         modifier = Modifier.clickable { onOpen(transaction) },
-        supportingContent = { Text(listOf(transaction.date.format(), merchant).filter { it.isNotEmpty() }.joinToString(" · ")) },
+        supportingContent = { Text(listOf(transaction.date.format(), ledger.otherSideOf(transaction)).filter { it.isNotEmpty() }.joinToString(" · ")) },
         trailingContent = { Text(ledgerAmount(transaction), style = MaterialTheme.typography.bodyLarge) },
     ) {
         Text(if (transaction is Refund) stringResource(R.string.refund_of, category) else category)
     }
 }
 
-/** Refunds stand out with a plus, because the money came back. */
-private fun ledgerAmount(transaction: Transaction) =
-    if (transaction is Refund) "+${transaction.amountPLN.formatPLN()}" else transaction.amountPLN.formatPLN()
+/** Money that came in stands out with a plus. */
+private fun ledgerAmount(transaction: Transaction) = when (transaction) {
+    is Expense -> transaction.amountPLN.formatPLN()
+    is Refund, is Income -> "+${transaction.amountPLN.formatPLN()}"
+}

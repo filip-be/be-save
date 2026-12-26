@@ -165,7 +165,7 @@ private fun CategoryDialog(
         NameField(name, problem, missing = R.string.name_missing_category)
         Text(stringResource(R.string.category_group), style = MaterialTheme.typography.labelMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ledger.sortedGroups().forEach {
+            ledger.groupsOnTheSideOf(initialGroup).forEach {
                 FilterChip(selected = it.id == group.id, onClick = { group = it }, label = { Text(it.name) })
             }
         }

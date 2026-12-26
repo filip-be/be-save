@@ -27,7 +27,7 @@ import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.transactions.history.HistoryList
 import io.github.filipbe.besave.transactions.refunds.refundsOf
 
-/** One Expense or Refund with all its details and its History. */
+/** One Transaction with all its details and its History. */
 @Composable
 fun TransactionScreen(
     ledger: Ledger,
@@ -47,10 +47,12 @@ fun TransactionScreen(
         Text(transaction.amountPLN.formatPLN(), style = MaterialTheme.typography.displaySmall)
         Text(ledger.categoryOf(transaction).name, style = MaterialTheme.typography.titleMedium)
         Text(transaction.date.format())
-        if (transaction is Expense) {
-            if (transaction.merchant.isNotEmpty()) Text(transaction.merchant)
-            if (transaction.note.isNotEmpty()) Text(transaction.note)
+        val details = when (transaction) {
+            is Expense -> listOf(transaction.merchant, transaction.note)
+            is Refund -> emptyList()
+            is Income -> listOf(transaction.payer, transaction.note)
         }
+        details.filter { it.isNotEmpty() }.forEach { Text(it) }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onEdit) { Text(stringResource(R.string.edit)) }
@@ -76,7 +78,15 @@ fun TransactionScreen(
         AlertDialog(
             onDismissRequest = { deleting = false },
             title = {
-                Text(stringResource(if (transaction is Refund) R.string.delete_refund_title else R.string.delete_expense_title))
+                Text(
+                    stringResource(
+                        when (transaction) {
+                            is Expense -> R.string.delete_expense_title
+                            is Refund -> R.string.delete_refund_title
+                            is Income -> R.string.delete_income_title
+                        }
+                    )
+                )
             },
             text = {
                 val warning = stringResource(R.string.delete_warning)

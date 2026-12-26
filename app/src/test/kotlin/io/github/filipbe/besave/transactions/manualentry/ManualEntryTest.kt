@@ -13,6 +13,7 @@ import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.parseAmount
+import io.github.filipbe.besave.versionsOf
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -63,9 +64,8 @@ class ManualEntryTest {
     // @id:transactions/manual-entry/suggests-each-merchant-once
     @Test
     fun `suggests each Merchant once, the most used first`() {
-        val ledger = ledgerOf(
-            listOf("Bar Biedra", "biedronka", "Biedronka", "Biedronka", "Orlen", "").map { expense("5").copy(merchant = it) }
-        )
+        val merchants = listOf("Bar Biedra", "biedronka", "Biedronka", "Biedronka", "Orlen", "")
+        val ledger = ledgerOf() + versionsOf(merchants.map { expense("5").copy(merchant = it) })
 
         assertEquals(listOf("Biedronka", "Bar Biedra"), ledger.suggestedMerchants("bied"))
         assertEquals(listOf("Biedronka", "Bar Biedra"), ledger.suggestedMerchants(" BIED "))
@@ -90,7 +90,7 @@ class ManualEntryTest {
     @Test
     fun `deletes an Expense with its Refund, also from every Overview`() {
         val expense = expense("50.00")
-        val ledger = ledgerOf(listOf(expense), listOf(refund("20.00", of = expense)))
+        val ledger = ledgerOf(expense, refund("20.00", of = expense))
 
         val after = ledger + ledger.deleteExpense(expense, "Anna", NOON)
 

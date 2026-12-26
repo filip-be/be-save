@@ -1,14 +1,18 @@
 package io.github.filipbe.besave.overview
 
-import io.github.filipbe.besave.categories.retireCategory
+import androidx.compose.runtime.getValue
 import io.github.filipbe.besave.NOON
+import io.github.filipbe.besave.categories.retireCategory
 import io.github.filipbe.besave.expense
+import io.github.filipbe.besave.income
 import io.github.filipbe.besave.ledgerOf
 import io.github.filipbe.besave.refund
+import io.github.filipbe.besave.versionsOf
 import java.time.LocalDate
 import java.time.Year
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -16,13 +20,11 @@ class PeriodOverviewTest {
     private val clothes = expense("300.00", LocalDate.parse("2026-11-15"), "ubrania")
     private val dinner = expense("60.00", LocalDate.parse("2026-11-30"), "restauracje")
     private val ledger = ledgerOf(
-        listOf(
-            expense("80.00", LocalDate.parse("2026-10-31"), "paliwo"),
-            expense("200.00", LocalDate.parse("2026-11-01"), "zakupy-spozywcze"),
-            clothes,
-            dinner,
-        ),
-        listOf(refund("100.00", of = clothes, date = LocalDate.parse("2026-12-02"))),
+        expense("80.00", LocalDate.parse("2026-10-31"), "paliwo"),
+        expense("200.00", LocalDate.parse("2026-11-01"), "zakupy-spozywcze"),
+        clothes,
+        dinner,
+        refund("100.00", of = clothes, date = LocalDate.parse("2026-12-02")),
     )
     private val november = Period.Month(YearMonth.of(2026, 11))
     private val december = Period.Month(YearMonth.of(2026, 12))
@@ -77,6 +79,29 @@ class PeriodOverviewTest {
 
         assertTrue(overview.groups.isEmpty())
         assertEquals("0.00", overview.total.toString())
+    }
+
+    // @id:overview/period-overview/shows-income-and-what-is-left
+    @Test
+    fun `shows Income next to spending`() {
+        val salary = income("1000.00", LocalDate.parse("2026-11-10"))
+        val withIncome = ledger + versionsOf(listOf(salary))
+
+        val overview = withIncome.overview(november, RefundsCount.WithPurchase)
+
+        assertEquals("460.00", overview.total.toString())
+        assertEquals("1000.00", overview.income!!.total.toString())
+        assertEquals("540.00", overview.left.toString())
+        assertEquals(listOf(salary), overview.income.categories.single().transactions)
+        assertEquals("Bars show only spending", listOf("460.00"), overview.months.map { it.total.toString() })
+        assertNull(withIncome.overview(december, RefundsCount.WithPurchase).income)
+    }
+
+    @Test
+    fun `shows less than nothing left when more was spent than received`() {
+        val withIncome = ledger + versionsOf(listOf(income("400.00", LocalDate.parse("2026-11-10"))))
+
+        assertEquals("-60.00", withIncome.overview(november, RefundsCount.WithPurchase).left.toString())
     }
 
     @Test

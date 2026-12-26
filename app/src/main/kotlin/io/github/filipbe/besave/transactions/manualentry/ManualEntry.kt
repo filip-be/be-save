@@ -11,6 +11,7 @@ import io.github.filipbe.besave.transactions.Problem
 import io.github.filipbe.besave.transactions.amountProblem
 import io.github.filipbe.besave.transactions.parseAmount
 import io.github.filipbe.besave.transactions.refunds.refundsOf
+import io.github.filipbe.besave.transactions.suggestedNames
 import io.github.filipbe.besave.transactions.toLedgerAmount
 import io.github.filipbe.besave.transactions.total
 import java.io.Serializable
@@ -29,19 +30,7 @@ data class ExpenseDraft(
 
 fun Expense.toDraft() = ExpenseDraft(amountPLN.toPlainString(), date, categoryId, merchant, note)
 
-/**
- * Known Merchants whose names contain what the User [typed], the most used first.
- * Names that differ only in case count as one Merchant, which gets its most used spelling.
- */
-fun Ledger.suggestedMerchants(typed: String): List<String> {
-    if (typed.isBlank()) return emptyList()
-    return expenses.values.map { it.merchant }
-        .filter { it.contains(typed.trim(), ignoreCase = true) }
-        .groupBy { it.lowercase() }.values
-        .sortedByDescending { it.size }
-        .take(5)
-        .map { spellings -> spellings.groupingBy { it }.eachCount().maxBy { it.value }.key }
-}
+fun Ledger.suggestedMerchants(typed: String) = suggestedNames(expenses.values.map { it.merchant }, typed)
 
 /** Everything that keeps a new Expense, or an edit of [edited], from being saved. */
 fun Ledger.problemsWith(draft: ExpenseDraft, edited: Expense?, today: LocalDate): List<Problem> = listOfNotNull(
