@@ -5,7 +5,7 @@ An expense tracking app. This file is the glossary of its domain terms.
 ## Language
 
 **Ledger**:
-The single shared record of everything the Users track. Every User sees and can change all of it.
+The single shared record of everything the Users track. Every User sees and can change all of it. The app's texts call it the transaction ledger, in Polish "rejestr transakcji".
 _Avoid_: Account, budget, household
 
 **User**:
@@ -32,9 +32,9 @@ _Avoid_: Return, income, negative expense
 Every saved version of a Transaction, with who saved it and when.
 _Avoid_: Journal, log, audit trail
 
-**Shop**:
-Where an Expense was made, as the User typed it.
-_Avoid_: Merchant, payee, recipient, vendor
+**Merchant**:
+Who an Expense was paid to, such as Biedronka or a landlord. In Polish "kontrahent".
+_Avoid_: Shop, payee, recipient, vendor
 
 **Category**:
 What an Expense was for, such as Rent. It belongs to one Category Group.

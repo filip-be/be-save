@@ -8,7 +8,10 @@ class LocalFolder(private val folder: File) : RemoteFiles {
 
     override suspend fun list() = folder.listFiles().orEmpty().associate { it.name to etag(it.readText()) }
 
-    override suspend fun read(name: String) = File(folder, name).readText()
+    override suspend fun read(name: String): RemoteFile {
+        val content = File(folder, name).readText()
+        return RemoteFile(content, etag(content))
+    }
 
     override suspend fun write(name: String, content: String, replaces: String?): String? = synchronized(this) {
         val file = File(folder, name)

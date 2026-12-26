@@ -182,6 +182,16 @@ Run the workflow "Release" on `main`, approve it, and install `besave.apk` from 
 
 The workflow chooses the version, see [Versions](../../README.md#versions).
 
+### If a User gets a code by email instead of Google
+
+Entra sometimes offers an invited Gmail user a code, [also in other directories](https://learn.microsoft.com/en-us/answers/questions/6100044/entra-b2b-workforce-tenant-google-federation-is-co). We don't know why. A sign-up flow fixed it, and Google kept working after the flow was gone:
+
+1. In the Entra admin center, open the User and choose Reset redemption status. Otherwise Entra keeps using the code.
+2. Under External Identities > External collaboration settings, turn on "Enable guest self-service sign up via user flows".
+3. Under External Identities > User flows, create a flow with Google as the only identity provider you select, and add BeSave under Applications.
+4. The User signs in to the app and lands on Google's page.
+5. Delete the flow and turn the setting off again. While they are on, strangers can create guest accounts in the directory.
+
 ### Later
 
 - Before Google's 2027 rule for apps outside the Play Store reaches Poland, register the application id `io.github.filipbe.besave` and the signing key with Google: through the Play account, or with a free limited distribution account.

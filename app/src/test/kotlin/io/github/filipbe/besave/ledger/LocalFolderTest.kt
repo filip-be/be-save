@@ -20,7 +20,7 @@ class LocalFolderTest {
         val second = files.write("a.json", "2", replaces = first)
         assertNull(files.write("a.json", "3", replaces = first))
 
-        assertEquals("2", files.read("a.json"))
+        assertEquals(RemoteFile("2", second!!), files.read("a.json"))
         assertEquals(mapOf("a.json" to second), files.list())
     }
 }

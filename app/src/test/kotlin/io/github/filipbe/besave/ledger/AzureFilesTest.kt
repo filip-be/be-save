@@ -47,9 +47,9 @@ class AzureFilesTest {
 
     @Test
     fun `reads a file`() = runTest {
-        answer(200, "zażółć")
+        azure.enqueue(MockResponse.Builder().code(200).addHeader("ETag", "\"0x1\"").body("zażółć").build())
 
-        assertEquals("zażółć", files.read("a.json"))
+        assertEquals(RemoteFile("zażółć", "0x1"), files.read("a.json"))
         assertEquals("GET /ledger/a.json HTTP/1.1", azure.takeRequest().requestLine)
     }
 
@@ -91,6 +91,12 @@ class AzureFilesTest {
         answer(503, "x-ms-error-code" to "ServerBusy")
         val failure = assertThrows(IOException::class.java) { runTest { files.read("a.json") } }
         assertEquals("Remote files answered 503 ServerBusy", failure.message)
+    }
+
+    @Test
+    fun `tells a missing connection from an answer`() {
+        azure.close()
+        assertThrows(NoConnectionException::class.java) { runTest { files.list() } }
     }
 
     private fun answer(code: Int, body: String) = azure.enqueue(MockResponse(code, body = body))

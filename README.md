@@ -17,6 +17,14 @@ Needs JDK 21 and the Android SDK, which Android Studio installs. If Gradle canno
 
 The debug build skips the sign-in and keeps the "remote" files in a folder on the phone, so it runs without Azure.
 
+## Screenshots in the docs
+
+[DocsScreenshots](app/src/test/kotlin/io/github/filipbe/besave/DocsScreenshots.kt) draws the screenshots in `docs/` with made-up data. It needs no phone, and is skipped unless asked for:
+
+```sh
+DOCS_SCREENSHOTS=1 ./gradlew testDebugUnitTest --tests '*DocsScreenshots' --rerun
+```
+
 ## Versions
 
 Versions are `major.minor.build`, such as `0.1.4`.
