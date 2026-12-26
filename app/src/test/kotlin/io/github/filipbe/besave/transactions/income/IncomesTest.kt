@@ -1,6 +1,5 @@
 package io.github.filipbe.besave.transactions.income
 
-import androidx.compose.runtime.getValue
 import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.TODAY
 import io.github.filipbe.besave.income
