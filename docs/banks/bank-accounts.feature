@@ -20,6 +20,13 @@ Feature: Bank accounts
     Then I am told that the bank was not connected
     And I can try again
 
+  @id:banks/bank-accounts/unlinked-accounts-connect-nothing
+  Scenario: Forgetting to link accounts at Enable Banking
+    Given none of my accounts at a bank is linked to my application at Enable Banking
+    When I log in to the bank
+    Then I am told to link the accounts first
+    And no Bank Connection is added, and one that I had before stays
+
   @id:banks/bank-accounts/renames-an-account
   Scenario: Renaming a Bank Account
     Given another User connected the Bank Account "Codzienne"
@@ -51,6 +58,13 @@ Feature: Bank accounts
       | state              |
       | ends in five days  |
       | has ended          |
+
+  @id:banks/bank-accounts/renews-under-a-new-name
+  Scenario: The bank has a new name
+    Given a connected bank that is now listed under another name
+    When I renew its Bank Connection
+    Then I am asked to pick the bank again
+    And after I log in, imports continue under the same name and from where they were
 
   @id:banks/bank-accounts/signing-out-ends-connections
   Scenario: Signing out ends the phone's Bank Connections

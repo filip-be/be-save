@@ -1,9 +1,11 @@
 package io.github.filipbe.besave.banks.bankaccounts
 
+import android.content.ClipData
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -24,8 +26,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
@@ -36,6 +40,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val CONTROL_PANEL = "https://enablebanking.com/cp/applications"
+
+/** For the fields of Enable Banking's form that ask for a page about the application. */
+private const val ABOUT_BESAVE = "https://github.com/filip-be/be-save"
 
 /** Leads the User through registering with Enable Banking, which is needed once per phone, or corrects the id they [registered]. */
 @Composable
@@ -50,11 +57,15 @@ fun RegistrationScreen(registered: String?, certificate: () -> String, onRegiste
         Text(stringResource(R.string.register_why))
 
         Text(stringResource(R.string.register_certificate))
-        SaveCertificate(certificate)
+        Certificate(certificate)
 
         Text(stringResource(R.string.register_application))
-        SelectionContainer { Text(BANK_REDIRECT, style = MaterialTheme.typography.titleMedium) }
         OutlinedButton({ browser.openUri(CONTROL_PANEL) }) { Text(stringResource(R.string.open_enable_banking)) }
+        Text(stringResource(R.string.register_redirect))
+        SelectionContainer { Text(BANK_REDIRECT, style = MaterialTheme.typography.titleMedium) }
+        Text(stringResource(R.string.register_details))
+        SelectionContainer { Text(ABOUT_BESAVE, style = MaterialTheme.typography.titleMedium) }
+        Text(stringResource(R.string.register_submit))
 
         Text(stringResource(R.string.register_accounts))
 
@@ -72,20 +83,21 @@ fun RegistrationScreen(registered: String?, certificate: () -> String, onRegiste
     }
 }
 
-/** Saves a file, because Enable Banking's page asks for one. The first time, the phone needs a while to create its key. */
+/** Enable Banking's page wants it pasted. A file helps to bring it to a computer. */
 @Composable
-private fun SaveCertificate(certificate: () -> String) {
+private fun Certificate(certificate: () -> String) {
     val files = LocalContext.current.contentResolver
+    val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var working by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
 
-    val save = rememberLauncherForActivityResult(CreateDocument("application/x-pem-file")) { file ->
-        if (file == null) return@rememberLauncherForActivityResult
+    /** The first time, the phone needs a while to create its key. */
+    fun handOver(receive: suspend (String) -> Unit) {
         scope.launch {
             working = true
             problem = try {
-                withContext(Dispatchers.IO) { files.openOutputStream(file)!!.use { it.write(certificate().toByteArray()) } }
+                receive(withContext(Dispatchers.IO) { certificate() })
                 null
             } catch (e: IOException) {
                 e.message.orEmpty()
@@ -93,6 +105,19 @@ private fun SaveCertificate(certificate: () -> String) {
             working = false
         }
     }
-    OutlinedButton({ save.launch("besave.pem") }, enabled = !working) { Text(stringResource(R.string.save_certificate)) }
+    val save = rememberLauncherForActivityResult(CreateDocument("application/x-pem-file")) { file ->
+        if (file == null) return@rememberLauncherForActivityResult
+        handOver { content ->
+            withContext(Dispatchers.IO) { files.openOutputStream(file)!!.use { it.write(content.toByteArray()) } }
+        }
+    }
+
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+            onClick = { handOver { clipboard.setClipEntry(ClipData.newPlainText("BeSave", it).toClipEntry()) } },
+            enabled = !working,
+        ) { Text(stringResource(R.string.copy_certificate)) }
+        OutlinedButton({ save.launch("besave.pem") }, enabled = !working) { Text(stringResource(R.string.save_certificate)) }
+    }
     problem?.let { Text(stringResource(R.string.certificate_failed, it), color = MaterialTheme.colorScheme.error) }
 }

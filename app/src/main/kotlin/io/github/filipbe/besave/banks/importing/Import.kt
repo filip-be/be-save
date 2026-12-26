@@ -17,11 +17,20 @@ import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
 
-/** Banks may book late or change what they have reported, so each import looks at some days again. */
+/** Banks may book late, so each import looks at some days again. */
 private const val DAYS_AGAIN = 14L
 
-/** Why nothing came from one of the [bank]'s accounts. */
-data class ImportFailure(val bank: String, val problem: String)
+/** Banks may move a payment to another day. Reading further back tells whether it is still where it was. */
+private const val DAYS_MOVED = 14L
+
+/** Most banks open no more than this without another login. */
+private const val DAYS_ALWAYS_OPEN = 89L
+
+/** What went wrong with one of the [bank]'s accounts. */
+data class ImportFailure(val bank: String, val reason: IOException)
+
+/** Everything else was imported. */
+class UndatedException : IOException("The bank reported a payment without a day")
 
 /** Adds what is new at the banks to the Ledger on the phone. A bank that fails does not stop the others. */
 class Import(
@@ -42,36 +51,43 @@ class Import(
         var failure: ImportFailure? = null
         for (account in connection.accounts.filter { it.isImported }) {
             try {
-                importFrom(account, today)
+                importFrom(account, now, today)
             } catch (_: SessionEndedException) {
                 endNow(connection, now)
                 return null // The User is asked to log in again instead.
             } catch (e: IOException) {
-                failure = ImportFailure(connection.bank, e.message.orEmpty())
+                failure = ImportFailure(connection.bank, e)
             }
         }
         return failure
     }
 
-    private suspend fun importFrom(account: ConnectedAccount, today: LocalDate) {
+    private suspend fun importFrom(account: ConnectedAccount, now: Instant, today: LocalDate) {
         val startsOn = account.startsOn!!
-        val from = maxOf(startsOn, account.importedOn?.minusDays(DAYS_AGAIN) ?: startsOn)
-        val reported = account.uids.flatMap { bank.transactions(it, from, today) }
+        // The phone's clock may have been ahead.
+        val lastImport = account.importedOn?.coerceAtMost(today)
+        val since = maxOf(startsOn, lastImport?.minusDays(DAYS_AGAIN) ?: startsOn)
+        // Enable Banking refuses a day that is still to come in UTC, and this one never is.
+        val from = since.minusDays(DAYS_MOVED)
+        val mayBeTooLongAgo = lastImport == null || from < today.minusDays(DAYS_ALWAYS_OPEN)
+        val report = account.uids.map { bank.transactions(it, from, mayBeTooLongAgo) }.reduce(Report::plus)
 
         val stored = phone.ledger.bankTransactions.values.filter { it.bankAccountId == account.id }
-        val new = newBankTransactions(stored, reported, startsOn)
-        val rates = ratesFor(new)
+        val new = newBankTransactions(stored, report, since)
+        val rates = ratesFor(new, now)
         val bankTransactions = toBankTransactions(new, account.id, stored.map { it.id }.toSet()) { it.amountInPLN(rates) }
 
         phone.add(ledgerWith(bankTransactions + bankTransactions.mapNotNull(phone.ledger::recognise)))
+        // Without a new date of the last import, the next one looks at the same days again.
+        if (report.hasUndated) throw UndatedException()
         connections.change { access -> access.withAccount(account.id) { it.copy(importedOn = today) } }
     }
 
-    private suspend fun ratesFor(new: List<Reported>): Map<Pair<LocalDate, String>, BigDecimal?> = new
+    private suspend fun ratesFor(new: List<Reported>, now: Instant): Map<Pair<LocalDate, String>, BigDecimal?> = new
         .filter { it.currency != PLN }
         .map { it.paidOn to it.currency }
         .distinct()
-        .associateWith { (day, currency) -> rates.rateBefore(day, currency) }
+        .associateWith { (day, currency) -> rates.rateBefore(day, currency, now) }
 
     private fun endNow(connection: BankConnection, now: Instant) = connections.change { access ->
         access.copy(connections = access.connections.map { if (it.sessionId == connection.sessionId) it.copy(endsAt = now) else it })

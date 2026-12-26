@@ -76,7 +76,7 @@ class EnableBankingTest {
               {"uid": "u1", "identification_hash": "h1", "account_id": {"iban": "PL 10 0000 0000 0000 0000 0000 0001"},
                "name": "JAN KOWALSKI", "details": "Konto osobiste", "currency": "PLN"},
               {"uid": "u2", "identification_hash": "h1", "account_id": {"iban": "PL10000000000000000000000001"}, "currency": "EUR"},
-              {"uid": "u3", "identification_hash": "h2", "account_id": {"iban": null, "other": {"identification": "777"}}, "name": "JAN KOWALSKI"},
+              {"uid": "u3", "identification_hash": "h2", "account_id": {"iban": null, "other": {"identification": "777"}}, "name": "JAN KOWALSKI", "currency": "XXX"},
               {"uid": null, "identification_hash": "h3"}
             ]}
             """
@@ -88,9 +88,10 @@ class EnableBankingTest {
         assertEquals("s1", connection.sessionId)
         assertEquals(Instant.parse("2027-05-01T12:00:00.123456Z"), connection.endsAt)
         val (everyday, other) = connection.accounts
-        assertEquals(listOf("u1", "u2"), everyday.uids)
+        assertEquals(listOf("u1", "u2") to listOf("PLN", "EUR"), everyday.uids to everyday.currencies)
         assertEquals("Konto osobiste" to "10000000000000000000000001", everyday.name to everyday.number)
         assertEquals("JAN KOWALSKI" to "777", other.name to other.number)
+        assertTrue(other.currencies.isEmpty())
     }
 
     @Test
@@ -133,10 +134,10 @@ class EnableBankingTest {
             """
         )
 
-        val (hotel, salary) = bank.transactions("u1", LocalDate.parse("2026-12-01"), TODAY)
+        val (hotel, salary) = bank.transactions("u1", LocalDate.parse("2026-12-01"), mayBeTooLongAgo = false).transactions
 
-        assertEquals("GET /accounts/u1/transactions?date_from=2026-12-01 HTTP/1.1", server.takeRequest().requestLine)
-        assertEquals("GET /accounts/u1/transactions?date_from=2026-12-01&continuation_key=more HTTP/1.1", server.takeRequest().requestLine)
+        assertEquals("GET /accounts/u1/transactions?date_from=2026-12-01&strategy=default HTTP/1.1", server.takeRequest().requestLine)
+        assertEquals("GET /accounts/u1/transactions?date_from=2026-12-01&strategy=default&continuation_key=more HTTP/1.1", server.takeRequest().requestLine)
         assertEquals(
             Reported(
                 reference = "r1",
@@ -168,27 +169,62 @@ class EnableBankingTest {
             """
         )
 
-        assertEquals("7.00", bank.transactions("u1", TODAY, TODAY).single().amount.toString())
+        assertEquals("7.00", bank.transactions("u1", TODAY, mayBeTooLongAgo = false).transactions.single().amount.toString())
     }
 
     @Test
-    fun `asks for a shorter time if the bank allows no more`() = runTest {
+    fun `asks for the earliest transactions, over pages that can be empty`() = runTest {
+        answer("""{"transactions": [], "continuation_key": "more"}""")
+        answer("""{"transactions": [${payment("2026-12-02")}, ${payment("2026-11-20")}]}""")
+
+        val report = bank.transactions("u1", LocalDate.parse("2026-01-01"), mayBeTooLongAgo = true)
+
+        assertEquals(2, report.transactions.size)
+        assertEquals("The bank showed nothing older", LocalDate.parse("2026-11-20"), report.completeSince)
+        assertEquals("GET /accounts/u1/transactions?date_from=2026-01-01&strategy=longest HTTP/1.1", server.takeRequest().requestLine)
+        assertEquals("more", server.takeRequest().url.queryParameter("continuation_key"))
+    }
+
+    @Test
+    fun `asks for the earliest transactions if the bank refuses the time`() = runTest {
         answer("""{"code": 422, "error": "WRONG_TRANSACTIONS_PERIOD"}""", status = 422)
         answer("""{"transactions": []}""")
 
-        assertTrue(bank.transactions("u1", TODAY.minusDays(200), TODAY).isEmpty())
+        assertTrue(bank.transactions("u1", TODAY, mayBeTooLongAgo = false).transactions.isEmpty())
 
         server.takeRequest()
-        assertEquals(TODAY.minusDays(89).toString(), server.takeRequest().url.queryParameter("date_from"))
+        assertEquals("longest", server.takeRequest().url.queryParameter("strategy"))
+    }
+
+    @Test
+    fun `tells of a booked transaction without a day`() = runTest {
+        answer("""{"transactions": [${payment("2026-12-02")}, {"transaction_amount": {"currency": "PLN", "amount": "5"}, "credit_debit_indicator": "DBIT", "status": "BOOK"}]}""")
+
+        val report = bank.transactions("u1", TODAY, mayBeTooLongAgo = false)
+
+        assertEquals(1, report.transactions.size)
+        assertTrue(report.hasUndated)
+    }
+
+    @Test
+    fun `connects nothing without an account to read`() {
+        answer("""{"session_id": "s1", "accounts": []}""")
+        val unlinked = assertThrows(BankException::class.java) { runTest { bank.connect(login, "my-code") } }
+        assertEquals(NO_ACCOUNTS_ADDED, unlinked.error)
+
+        answer("""{"session_id": "s1", "accounts": [{"uid": null, "identification_hash": "h1"}]}""")
+        assertThrows(NoOpenAccountException::class.java) { runTest { bank.connect(login, "my-code") } }
     }
 
     @Test
     fun `tells an ended session from other refusals, and repeats nothing private`() {
-        answer("""{"code": 401, "message": "Session of JAN KOWALSKI", "error": "EXPIRED_SESSION"}""", status = 401)
-        assertThrows(SessionEndedException::class.java) { runTest { bank.transactions("u1", TODAY, TODAY) } }
+        for (error in listOf("EXPIRED_SESSION", "WRONG_SESSION_STATUS", "SESSION_DOES_NOT_EXIST", "ACCOUNT_DOES_NOT_EXIST")) {
+            answer("""{"code": 401, "message": "Session of JAN KOWALSKI", "error": "$error"}""", status = 401)
+            assertThrows(SessionEndedException::class.java) { runTest { bank.transactions("u1", TODAY, mayBeTooLongAgo = false) } }
+        }
 
         answer("""{"code": 400, "message": "JAN KOWALSKI", "error": "ASPSP_ERROR"}""", status = 400)
-        val refusal = assertThrows(BankException::class.java) { runTest { bank.transactions("u1", TODAY, TODAY) } }
+        val refusal = assertThrows(BankException::class.java) { runTest { bank.transactions("u1", TODAY, mayBeTooLongAgo = false) } }
         assertEquals("Enable Banking answered 400 ASPSP_ERROR", refusal.message)
 
         answer("<html>", status = 502)
@@ -196,7 +232,7 @@ class EnableBankingTest {
         assertEquals("Enable Banking answered 502", failure.message)
 
         answer("""{"transactions": [{"name": "JAN KOWALSKI"}]}""")
-        val nonsense = assertThrows(IOException::class.java) { runTest { bank.transactions("u1", TODAY, TODAY) } }
+        val nonsense = assertThrows(IOException::class.java) { runTest { bank.transactions("u1", TODAY, mayBeTooLongAgo = false) } }
         assertFalse(nonsense.stackTraceToString().contains("KOWALSKI"))
     }
 
@@ -225,6 +261,9 @@ class EnableBankingTest {
             assertTrue(verify(decode(signature)))
         }
     }
+
+    private fun payment(day: String) =
+        """{"transaction_amount": {"currency": "PLN", "amount": "7"}, "credit_debit_indicator": "DBIT", "status": "BOOK", "booking_date": "$day"}"""
 
     private fun decode(text: String) = Base64.getUrlDecoder().decode(text)
 

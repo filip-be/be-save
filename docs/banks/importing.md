@@ -14,16 +14,19 @@ An imported Transaction shows its Bank Account, what the bank wrote about it, an
 
 ## Rules
 
-- Each Bank Transaction is imported once, even if several Users import from the same Bank Account or the bank gives it a new number later. Equal payments on one day stay separate: BeSave always has as many of them as the bank reports. Once its Transaction is deleted, it does not come back.
+- Each Bank Transaction is imported once, even if several Users import from the same Bank Account or the bank later gives it a new number or corrects its booking day by up to two weeks. It then keeps the day it was imported with. If the bank changes both at once, BeSave cannot tell it from a new one, and the User dismisses it in the Review. Equal payments on one day stay separate: BeSave always has as many of them as the bank reports. Once its Transaction is deleted, it does not come back.
 - Only what the bank has booked is imported, so a card payment appears after a day or a few. It is still dated on the day the User paid, or on the booking day if the bank does not report the other.
+- If the bank reports a booked payment without any day, BeSave imports the others and says that it left one out. It is imported once the bank reports its day.
 - The starting date of a Bank Account is compared with the booking day.
 - "The same" Merchant or Payer has the same name, whatever its case, and the money goes in the same direction. The Users' latest decision counts, also one made by hand. Correcting an imported Transaction therefore changes what happens to the next one. If a User corrected a name, the next one gets the corrected name too.
 - An Own Transfer is also recognised by the other account's number. Without that, a Bank Transaction that names nobody, such as a fee, always waits for a Review.
 - A Refund is never recognised by itself, because it needs its Expense. A Retired Category is not used again either. Both wait for a Review.
-- Amounts in other currencies are converted with the latest average rate that the National Bank of Poland published before the day of the Transaction. The User can correct the result. If the bank has no rate for a currency, the Bank Transaction waits for a Review, where the User types the amount in PLN.
+- Amounts in other currencies are converted with the latest average rate that the National Bank of Poland published before the day of the Transaction. The User can correct the result. For a payment dated ahead, that is the latest rate on the day of the import, and it stays. If the bank has no rate for a currency, the Bank Transaction waits for a Review, where the User types the amount in PLN.
 - BeSave does not look for an Expense that was already typed in by hand. The User removes one of the two.
 - An import starts by syncing the Ledger, so that Users who share a Bank Account don't decide the same things twice.
-- If one bank fails, the others are still imported, and BeSave says which one failed.
+- If one bank fails, the others are still imported, and BeSave says which one failed. If the bank wants something from the User first, BeSave sends them to the bank's own app.
+- Many banks allow only four imports a day from an app that does not prove that its User is present. That proof includes the phone's public IP address, which the phone does not know, so BeSave does not give any. When a bank allows no more, BeSave says so and leaves it alone for six hours, unless the User pulls to refresh.
+- The first import of a Bank Account goes back to the starting date, or as far as the bank allows. Later ones look at the last two weeks before the previous import again, for what the bank booked late.
 
 ## Out of scope
 

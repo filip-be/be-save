@@ -166,7 +166,7 @@ fun LedgerScreens(
         model.bankRedirect = null
         val login = model.banks.loginOf(redirect) ?: return@LaunchedEffect
         screens = listOf(Screen.Overview, Screen.BankAccounts)
-        model.finishBankLogin(login, redirect.code) { open(Screen.ChooseAccounts(it.sessionId)) }
+        model.finishBankLogin(login, redirect) { open(Screen.ChooseAccounts(it.sessionId)) }
     }
 
     Scaffold(
@@ -195,7 +195,7 @@ fun LedgerScreens(
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding)) {
             SyncBanner(model.syncState, model.waiting, onSignIn)
-            if (screen in tabs || screen == Screen.BankAccounts) BankBanner(access, model.bankProblem, ::logInTo)
+            if (screen in tabs || screen == Screen.BankAccounts) BankBanner(access, model.bankProblem, ::logInTo) { open(Screen.PickBank) }
             states.SaveableStateProvider(screen) {
                 when (screen) {
                     Screen.Overview -> Refreshable(model) {

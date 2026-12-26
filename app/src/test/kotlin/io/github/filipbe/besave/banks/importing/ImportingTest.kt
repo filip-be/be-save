@@ -179,6 +179,19 @@ class ImportingTest {
         assertEquals(1, mine.phone.ledger.toReview.size)
     }
 
+    // @id:banks/importing/corrected-day-does-not-duplicate
+    @Test
+    fun `recognises a payment on a corrected day, for as long as the bank reports it`() = runTest {
+        mine.connect()
+        everyday.payments += Payment("12.00", "Piekarnia", "1", bookedOn = TODAY.minusDays(3))
+        mine.import()
+
+        everyday.payments[0] = Payment("12.00", "Piekarnia", "1", bookedOn = TODAY)
+        for (days in 0L..20) mine.import(NOON.plusSeconds(86_400 * days), TODAY.plusDays(days))
+
+        assertEquals(TODAY.minusDays(3), mine.phone.ledger.toReview.values.single().bookedOn)
+    }
+
     // @id:banks/importing/equal-payments-stay-separate
     @Test
     fun `keeps two equal payments, whatever the number of the first`() = runTest {
@@ -274,11 +287,11 @@ class ImportingTest {
         everyday.payments += Payment("1.00", "Kiosk", "1")
         shared.payments += Payment("2.00", "Kiosk", "2")
 
-        bank.down += "ING"
-        assertEquals(listOf(ImportFailure("ING", "Enable Banking answered 400 ASPSP_ERROR")), mine.import())
+        bank.errors["ING"] = "ASPSP_ERROR"
+        assertEquals(listOf("ING" to "Enable Banking answered 400 ASPSP_ERROR"), mine.import().map { it.bank to it.reason.message })
         assertEquals(listOf("2.00"), mine.phone.ledger.toReview.values.map { it.amount.toString() })
 
-        bank.down.clear()
+        bank.errors.clear()
         assertTrue(mine.import(NOON.plusSeconds(86_400 * 60), TODAY.plusDays(60)).isEmpty())
         assertEquals(setOf("1.00", "2.00"), mine.phone.ledger.toReview.values.map { it.amount.toString() }.toSet())
     }
@@ -338,6 +351,22 @@ class ImportingTest {
         assertEquals(booked, mine.phone.ledger.imported("2.00").date)
     }
 
+    @Test
+    fun `converts a payment dated ahead with the last known rate, and does not change it later`() = runTest {
+        bank.rates["EUR"] = mapOf(TODAY.minusDays(1) to "4.2500")
+        mine.connect()
+        everyday.payments += Payment("20.00", "Hotel", "1", currency = "EUR", paidOn = TODAY.plusDays(5))
+        everyday.payments += Payment("7.00", "Kiosk", "2")
+        assertTrue(mine.import().isEmpty())
+        val imported = mine.phone.ledger
+
+        bank.rates["EUR"] = mapOf(TODAY.minusDays(1) to "4.2500", TODAY.plusDays(4) to "4.9000")
+        mine.import(NOON.plusSeconds(86_400 * 6), TODAY.plusDays(6))
+
+        assertEquals(imported, mine.phone.ledger)
+        assertEquals(setOf("85.00", "7.00"), imported.toReview.values.map { it.amountPLN.toString() }.toSet())
+    }
+
     // @id:banks/importing/currency-without-a-rate
     @Test
     fun `leaves a payment without a rate to a Review, even from a familiar Merchant`() = runTest {
@@ -349,6 +378,43 @@ class ImportingTest {
 
         assertEquals("paliwo", (mine.phone.ledger.imported("180.00") as Expense).categoryId)
         assertEquals(null, mine.phone.ledger.toReview.values.single().amountPLN)
+    }
+
+    // @id:banks/importing/payment-without-a-day
+    @Test
+    fun `leaves out a payment without a day, says so, and imports it once it has one`() = runTest {
+        mine.connect()
+        everyday.payments += Payment("12.00", "Piekarnia", "1", bookedOn = null)
+        everyday.payments += Payment("7.00", "Kiosk", "2")
+
+        assertTrue(mine.import().single().reason is UndatedException)
+        assertEquals(listOf("7.00"), mine.phone.ledger.toReview.values.map { it.amount.toString() })
+
+        // Even if that takes long, and the day is a while ago.
+        everyday.payments[0] = Payment("12.00", "Piekarnia", "1", bookedOn = TODAY)
+        assertTrue(mine.import(NOON.plusSeconds(86_400 * 40), TODAY.plusDays(40)).isEmpty())
+        assertEquals(2, mine.phone.ledger.toReview.size)
+    }
+
+    @Test
+    fun `reads as far back as the bank allows, the first time and after a long break`() = runTest {
+        mine.connect(startsOn = TODAY.minusDays(300))
+        everyday.payments += Payment("1.00", "Kiosk", "1", bookedOn = TODAY.minusDays(299))
+        assertTrue(mine.import().isEmpty())
+
+        everyday.payments += Payment("2.00", "Kiosk", "2", bookedOn = TODAY.plusDays(1))
+        assertTrue(mine.import(NOON.plusSeconds(86_400 * 120), TODAY.plusDays(120)).isEmpty())
+        assertEquals(setOf("1.00", "2.00"), mine.phone.ledger.toReview.values.map { it.amount.toString() }.toSet())
+    }
+
+    @Test
+    fun `goes on after the phone's clock was ahead`() = runTest {
+        mine.connect()
+        assertTrue(mine.import(NOON.plusSeconds(86_400 * 60), TODAY.plusDays(60)).isEmpty())
+        everyday.payments += Payment("12.00", "Piekarnia", "1")
+
+        assertTrue(mine.import().isEmpty())
+        assertEquals(1, mine.phone.ledger.toReview.size)
     }
 
     @Test
@@ -397,7 +463,7 @@ class ImportingTest {
 
         suspend fun connect(name: String = "ING", startsOn: LocalDate = TODAY.withDayOfMonth(1)) {
             val redirect = bank.logInOn(banks.startLogin(name, NOON))
-            val connection = banks.finishLogin(banks.loginOf(redirect)!!, redirect.code)!!
+            val connection = banks.finishLogin(banks.loginOf(redirect)!!, redirect)!!
             val names = mapOf(everyday.name to "Codzienne", savings.name to "Oszczędności")
             for (account in connection.accounts) {
                 save { nameBankAccount(account, name, names[account.name] ?: account.name, user, NOON) }
@@ -405,7 +471,10 @@ class ImportingTest {
             }
         }
 
-        suspend fun import(now: Instant = NOON, today: LocalDate = TODAY) = banks.import(phone, now, today)
+        suspend fun import(now: Instant = NOON, today: LocalDate = TODAY): List<ImportFailure> {
+            bank.today = today
+            return banks.import(phone, now, today)
+        }
 
         fun save(change: Ledger.() -> Ledger) = phone.add(phone.ledger.change())
 

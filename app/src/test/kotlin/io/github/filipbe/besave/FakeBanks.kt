@@ -19,6 +19,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import okhttp3.HttpUrl
 
 /** A payment as the bank shows it. */
 data class Payment(
@@ -27,25 +28,50 @@ data class Payment(
     val reference: String? = null,
     val currency: String = PLN,
     val incoming: Boolean = false,
-    val bookedOn: LocalDate = TODAY,
+    val bookedOn: LocalDate? = TODAY,
     val paidOn: LocalDate? = null,
     val status: String = "BOOK",
     val otherAccount: String? = null,
     val text: String = "",
 )
 
-class FakeAccount(val name: String, val iban: String) {
+class FakeAccount(
+    val name: String,
+    val iban: String,
+    /** Enable Banking says this too when it does not know. */
+    val currency: String = "XXX",
+    val hash: String = "hash of $iban",
+) {
     val payments = mutableListOf<Payment>()
+
+    /** Whether the User linked it to their application at Enable Banking. */
+    var linked = true
+
+    /** Whether the bank has blocked or closed it. */
+    var closed = false
 }
 
-/** Stands in for Enable Banking with the banks behind it, and for the National Bank of Poland. All data is made up. */
+/** Without [LONGEST], banks refuse to go back further than this. */
+private const val DAYS_OPEN = 90L
+private const val LONGEST = "longest"
+
+/**
+ * Stands in for Enable Banking with the banks behind it, and for the National Bank of Poland, and refuses what their
+ * documentation says they refuse. All data is made up.
+ */
 class FakeBanks : AutoCloseable {
     private val server = MockWebServer()
 
     val accounts = mutableMapOf<String, List<FakeAccount>>()
 
-    /** Banks that do not answer. */
-    val down = mutableSetOf<String>()
+    /** The errors that banks answer with instead of transactions. */
+    val errors = mutableMapOf<String, String>()
+
+    var today: LocalDate = LocalDate.now()
+
+    /** How often anyone asked for transactions. */
+    var imports = 0
+        private set
 
     /** Rates in PLN by currency, each published on a day. */
     val rates = mutableMapOf<String, Map<LocalDate, String>>()
@@ -80,12 +106,7 @@ class FakeBanks : AutoCloseable {
         return when {
             path == listOf("aspsps") -> json { putJsonArray("aspsps") { accounts.keys.forEach { add(buildJsonObject { put("name", it) }) } } }
 
-            path == listOf("auth") -> {
-                val body = request.body!!.utf8()
-                val state = Regex(""""state":"([^"]*)"""").find(body)!!.groupValues[1]
-                val bank = accounts.keys.first { "\"$it\"" in body }
-                json { put("url", "https://login.example/$bank/$state") }
-            }
+            path == listOf("auth") -> startLogin(request.body!!.utf8())
 
             path == listOf("sessions") -> openSession(accounts.keys.first { "\"$it\"" in request.body!!.utf8() })
 
@@ -94,10 +115,17 @@ class FakeBanks : AutoCloseable {
                 json {}
             }
 
-            path[0] == "accounts" -> transactions(path[1], LocalDate.parse(request.url.queryParameter("date_from")))
+            path[0] == "accounts" -> transactions(path[1], request.url)
 
             else -> rates(path[4], LocalDate.parse(path[5])..LocalDate.parse(path[6]), path[3])
         }
+    }
+
+    private fun startLogin(body: String): MockResponse {
+        val state = Regex(""""state":"([^"]*)"""").find(body)!!.groupValues[1]
+        val bank = accounts.keys.find { "\"$it\"" in body } ?: return refusal(422, "WRONG_ASPSP_PROVIDED")
+        if (!Regex(""""valid_until":"[^".]*Z"""").containsMatchIn(body)) return refusal(422, "WRONG_REQUEST_PARAMETERS")
+        return json { put("url", "https://login.example/$bank/$state") }
     }
 
     private fun openSession(bank: String): MockResponse {
@@ -106,12 +134,14 @@ class FakeBanks : AutoCloseable {
         return json {
             put("session_id", session)
             putJsonArray("accounts") {
-                accounts.getValue(bank).forEach { account ->
+                accounts.getValue(bank).forEachIndexed { index, account ->
+                    if (!account.linked) return@forEachIndexed
                     add(
                         buildJsonObject {
                             // Every session has its own uids.
-                            put("uid", "${account.iban}-$session")
-                            put("identification_hash", "hash of ${account.iban}")
+                            put("uid", "$index-$session".takeUnless { account.closed })
+                            put("identification_hash", account.hash)
+                            put("currency", account.currency)
                             putJsonObject("account_id") { put("iban", account.iban) }
                             put("name", "JAN KOWALSKI")
                             put("details", account.name)
@@ -122,16 +152,29 @@ class FakeBanks : AutoCloseable {
         }
     }
 
-    private fun transactions(uid: String, from: LocalDate): MockResponse {
-        val (iban, session) = uid.split("-")
+    private fun transactions(uid: String, url: HttpUrl): MockResponse {
+        imports++
+        val (index, session) = uid.split("-")
+        val from = LocalDate.parse(url.queryParameter("date_from"))
         val bank = sessions[session] ?: return refusal(401, "CLOSED_SESSION")
-        if (bank in down) return refusal(400, "ASPSP_ERROR")
+        errors[bank]?.let { return refusal(if (it == "ASPSP_RATE_LIMIT_EXCEEDED") 429 else 400, it) }
+        if (from > today) return refusal(422, "DATE_FROM_IN_FUTURE")
+        if (url.queryParameter("strategy") != LONGEST) {
+            if (from < today.minusDays(DAYS_OPEN)) return refusal(422, "WRONG_TRANSACTIONS_PERIOD")
+        } else if (url.queryParameter("continuation_key") == null) {
+            // Nothing yet, but there is more to ask for.
+            return json {
+                putJsonArray("transactions") {}
+                put("continuation_key", "more")
+            }
+        }
 
-        val payments = accounts.getValue(bank).first { it.iban == iban }.payments.filter { it.bookedOn >= from }
+        val payments = accounts.getValue(bank)[index.toInt()].payments.filter { it.bookedOn == null || it.bookedOn >= from }
         return json { putJsonArray("transactions") { payments.forEach { add(it.toJson()) } } }
     }
 
     private fun rates(currency: String, days: ClosedRange<LocalDate>, table: String): MockResponse {
+        if (days.endInclusive > today) return MockResponse(400, body = "400 BadRequest - Błędny zakres dat / Invalid date range")
         val published = rates[currency].orEmpty().filterKeys { it in days }
         if (table != "a" || published.isEmpty()) return MockResponse(404)
         return json {
@@ -159,7 +202,7 @@ private fun Payment.toJson() = buildJsonObject {
     }
     put("credit_debit_indicator", if (incoming) "CRDT" else "DBIT")
     put("status", status)
-    put("booking_date", bookedOn.toString())
+    put("booking_date", bookedOn?.toString())
     put("transaction_date", paidOn?.toString())
     val side = if (incoming) "debtor" else "creditor"
     putJsonObject(side) { put("name", name) }

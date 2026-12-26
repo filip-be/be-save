@@ -2,6 +2,7 @@ package io.github.filipbe.besave.banks.importing
 
 import io.github.filipbe.besave.TODAY
 import io.github.filipbe.besave.bankTransaction
+import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.PLN
 import java.time.LocalDate
@@ -39,7 +40,7 @@ class NewBankTransactionsTest {
         val stored = listOf(stored("a", name = "Kino Muza"))
         val reported = listOf(reported("x", name = "Piekarnia"), reported("y", name = "KINO MUZA"))
 
-        assertEquals(listOf("x"), newBankTransactions(stored, reported, TODAY).map { it.reference })
+        assertEquals(listOf("x"), newOf(stored, reported).map { it.reference })
     }
 
     @Test
@@ -50,14 +51,14 @@ class NewBankTransactionsTest {
             reported("x").copy(direction = Direction.In),
             reported("x").copy(currency = "EUR"),
         )
-        for (other in others) assertEquals(listOf(other), newBankTransactions(listOf(stored("a")), listOf(other), TODAY))
+        for (other in others) assertEquals(listOf(other), newOf(listOf(stored("a")), listOf(other)))
     }
 
     @Test
     fun `keeps both sides of an exchange with one reference`() {
         val exchange = listOf(reported("a").copy(currency = "EUR"), reported("a").copy(direction = Direction.In))
 
-        val new = newBankTransactions(emptyList(), exchange, TODAY)
+        val new = newOf(emptyList(), exchange)
 
         assertEquals(exchange, new)
         assertEquals(2, save(new).map { it.id }.toSet().size)
@@ -67,31 +68,31 @@ class NewBankTransactionsTest {
     fun `keeps different payments with one reference, such as a transfer and its fee`() {
         val payments = listOf(reported("a"), reported("a", amount = "5.00"), reported("a", bookedOn = TODAY.plusDays(1)))
 
-        val new = newBankTransactions(emptyList(), payments, TODAY)
+        val new = newOf(emptyList(), payments)
         assertEquals(payments, new)
         val saved = save(new)
         assertEquals(3, saved.map { it.id }.toSet().size)
 
-        assertTrue(newBankTransactions(saved, payments, TODAY).isEmpty())
-        assertEquals(payments.drop(1), newBankTransactions(saved.take(1), payments, TODAY))
+        assertTrue(newOf(saved, payments).isEmpty())
+        assertEquals(payments.drop(1), newOf(saved.take(1), payments))
     }
 
     @Test
     fun `counts equal payments that have no reference`() {
         val one = reported(null)
-        val first = save(newBankTransactions(emptyList(), listOf(one, one), TODAY))
+        val first = save(newOf(emptyList(), listOf(one, one)))
         assertEquals(2, first.map { it.id }.toSet().size)
         assertEquals("Another phone gives them the same ids", first, save(listOf(one, one)))
 
-        assertTrue(newBankTransactions(first, listOf(one, one), TODAY).isEmpty())
+        assertTrue(newOf(first, listOf(one, one)).isEmpty())
 
-        val third = newBankTransactions(first, listOf(one, one, one), TODAY).single()
+        val third = newOf(first, listOf(one, one, one)).single()
         assertEquals(3, (first + save(listOf(third), first.map { it.id }.toSet())).map { it.id }.toSet().size)
     }
 
     @Test
     fun `leaves out what moves no money, such as the check of a card`() {
-        assertTrue(newBankTransactions(emptyList(), listOf(reported("a", amount = "0.00")), TODAY).isEmpty())
+        assertTrue(newOf(emptyList(), listOf(reported("a", amount = "0.00"))).isEmpty())
     }
 
     @Test
@@ -102,9 +103,51 @@ class NewBankTransactionsTest {
         assertNotEquals(one.version, other.version)
     }
 
+    @Test
+    fun `recognises a payment that the bank moved to another day`() {
+        for (day in listOf(TODAY.plusDays(3), TODAY.minusDays(3))) {
+            assertEquals(emptyList<Reported>(), newOf(listOf(stored("a")), listOf(reported("a", bookedOn = day)), since = TODAY.minusDays(9)))
+        }
+    }
+
+    @Test
+    fun `lets a moved payment explain only one, and only while it is gone from its old day`() {
+        val moved = reported("a", bookedOn = TODAY.plusDays(1))
+        val another = reported("a", bookedOn = TODAY.plusDays(2))
+
+        assertEquals(listOf(another), newOf(listOf(stored("a")), listOf(moved, another)))
+        assertEquals(listOf(moved), newOf(listOf(stored("a")), listOf(reported("a"), moved)))
+    }
+
+    @Test
+    fun `takes a reused reference for a new payment if the old one is too long ago to be reported`() {
+        val new = reported("a", bookedOn = TODAY.plusDays(20))
+        assertEquals(listOf(new), newBankTransactions(listOf(stored("a")), Report(listOf(new), completeSince = TODAY.plusDays(1)), TODAY))
+    }
+
+    @Test
+    fun `keeps a transfer and its fee apart when the bank moves one of them`() {
+        val transfer = reported("a", bookedOn = TODAY.plusDays(1))
+        val fee = reported("a", amount = "1.00", bookedOn = TODAY.plusDays(1))
+
+        assertEquals(listOf(fee), newOf(listOf(stored("a")), listOf(transfer, fee)))
+    }
+
+    @Test
+    fun `follows the reference before the day when both could explain a payment`() {
+        val stored = listOf(stored("a"), stored("b").copy(bookedOn = TODAY.plusDays(1)))
+        val reported = listOf(reported("a", bookedOn = TODAY.plusDays(1)), reported("c", bookedOn = TODAY.plusDays(1)))
+
+        assertEquals(emptyList<Reported>(), newOf(stored, reported))
+    }
+
+    /** As if the bank showed everything [since] that day. */
+    private fun newOf(stored: List<BankTransaction>, reported: List<Reported>, since: LocalDate = TODAY) =
+        newBankTransactions(stored, Report(reported, completeSince = since), since)
+
     /** Equal payments of 12.00 PLN on one day, told apart only by their references. */
     private fun new(stored: List<String>, reported: List<String>) =
-        newBankTransactions(stored.map { stored(it) }, reported.map { reported(it) }, TODAY).map { it.reference }
+        newOf(stored.map { stored(it) }, reported.map { reported(it) }).map { it.reference }
 
     private fun stored(reference: String, name: String = "Piekarnia") =
         bankTransaction("12.00", name, day = TODAY, reference = reference)

@@ -52,6 +52,12 @@ Feature: Importing
     When the bank reports it under a new number and no longer under the old one
     Then it still appears once
 
+  @id:banks/importing/corrected-day-does-not-duplicate
+  Scenario: The bank corrects the day of a payment
+    Given an imported payment of 12.00 PLN to "Piekarnia"
+    When the bank reports it under the same number, but booked three days later
+    Then it still appears once
+
   @id:banks/importing/equal-payments-stay-separate
   Scenario Outline: Paying the same amount twice on one day
     Given an imported payment of 12.00 PLN to "Piekarnia"
@@ -96,6 +102,21 @@ Feature: Importing
     Then the other one is imported
     And I am told which one failed
     And what was missed is imported next time
+
+  @id:banks/importing/bank-allows-no-more
+  Scenario: The bank allows no more imports for now
+    Given a bank that refuses because BeSave has asked too often
+    When BeSave imports
+    Then I am told that the bank allows no more for now
+    And BeSave leaves the bank alone for six hours, unless I pull to refresh
+
+  @id:banks/importing/payment-without-a-day
+  Scenario: The bank does not say when a payment happened
+    Given the bank reports a payment without any day, and another one as usual
+    When BeSave imports
+    Then the other one is imported
+    And I am told that one was left out
+    And it is imported once the bank reports its day
 
   @id:banks/importing/nameless-waits-for-review
   Scenario: The bank does not say who was paid

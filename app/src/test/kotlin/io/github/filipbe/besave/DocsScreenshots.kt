@@ -90,8 +90,8 @@ class DocsScreenshots : WholeAppTest() {
 
     @Test
     fun bankAccounts() {
-        val shared = FakeAccount("Konto wspólne", "PL10000000000000000000000417")
-        banks.accounts["ING"] = listOf(shared, FakeAccount("Konto oszczędnościowe", "PL10000000000000000000000852"))
+        val shared = FakeAccount("Konto wspólne", "PL10000000000000000000000417", currency = "PLN")
+        banks.accounts["ING"] = listOf(shared, FakeAccount("Konto oszczędnościowe", "PL10000000000000000000000852", currency = "PLN"))
         otherUserAdds(Ledger(bankAccountVersions = setOf(everyday, savings)))
         open()
         model.banks.register("made-up")
@@ -113,6 +113,15 @@ class DocsScreenshots : WholeAppTest() {
         screen.onNodeWithContentDescription("More").performClick()
         tap("Bank Accounts")
         shoot("banks/bank-accounts")
+    }
+
+    @Test
+    fun registration() {
+        open()
+        screen.onNodeWithContentDescription("More").performClick()
+        tap("Bank Accounts")
+        tap("Connect a bank")
+        shoot("banks/bank-accounts-registration")
     }
 
     @Test

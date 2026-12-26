@@ -63,8 +63,13 @@ class MainActivity : ComponentActivity() {
 
     /** Takes the User back from the bank's page. Anyone can send this, so it counts only with the state of a pending login. */
     private fun receive(intent: Intent) {
-        val redirect = intent.data ?: return
-        model.bankRedirect = BankRedirect(redirect.getQueryParameter("state"), redirect.getQueryParameter("code"))
+        val redirect = intent.data?.takeIf { it.isHierarchical } ?: return
+        model.bankRedirect = BankRedirect(
+            state = redirect.getQueryParameter("state"),
+            code = redirect.getQueryParameter("code"),
+            error = redirect.getQueryParameter("error"),
+            errorDescription = redirect.getQueryParameter("error_description"),
+        )
     }
 }
 

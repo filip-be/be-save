@@ -1,5 +1,6 @@
 package io.github.filipbe.besave
 
+import android.content.ClipboardManager
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -47,6 +48,9 @@ class BanksAppTest : WholeAppTest() {
         openBankAccounts()
         tap("Connect a bank")
         see("besave://bank")
+        tap("Copy the certificate")
+        val clipboard = screen.activity.getSystemService(ClipboardManager::class.java)
+        screen.waitUntil { clipboard.primaryClip?.getItemAt(0)?.text == "certificate" }
         fill("Application id", "my-application")
         tap("Save")
         tap("ING")
@@ -69,7 +73,7 @@ class BanksAppTest : WholeAppTest() {
         open()
         register()
         logInTo("ING")
-        model.bankRedirect = banks.logInOn(openPage!!).copy(code = null)
+        model.bankRedirect = banks.logInOn(openPage!!).copy(code = null, error = "access_denied", errorDescription = "Cancelled by user")
 
         see("ING was not connected.")
         assertTrue(banks.sessions.isEmpty())
@@ -77,6 +81,76 @@ class BanksAppTest : WholeAppTest() {
         logInTo("ING")
         comeBackFromTheBank()
         see("Konto osobiste")
+    }
+
+    @Test
+    fun `says why the login was refused, in one short line`() {
+        open()
+        register()
+        logInTo("ING")
+        val back = banks.logInOn(openPage!!).copy(code = null, error = "server_error")
+        model.bankRedirect = back.copy(errorDescription = "Try\nagain " + "x".repeat(500))
+        see("ING was not connected: Try again " + "x".repeat(190))
+
+        for (cancelled in listOf("Denied data sharing consent", null)) {
+            logInTo("ING")
+            model.bankRedirect = banks.logInOn(openPage!!).copy(code = null, error = "access_denied", errorDescription = cancelled)
+            see("ING was not connected.")
+        }
+        logInTo("ING")
+        model.bankRedirect = banks.logInOn(openPage!!).copy(code = null, error = "access_denied", errorDescription = "Service closed")
+        see("ING was not connected: Service closed")
+    }
+
+    // @id:banks/bank-accounts/unlinked-accounts-connect-nothing
+    @Test
+    fun `asks to link accounts first, and connects nothing`() {
+        unlinkAll()
+        open()
+        register()
+        logInTo("ING")
+        comeBackFromTheBank()
+
+        seePart("None of the accounts is linked to your application.")
+        assertTrue(model.banks.access.connections.isEmpty())
+    }
+
+    // @id:banks/bank-accounts/unlinked-accounts-connect-nothing
+    @Test
+    fun `keeps the Bank Connection when a renewal finds no accounts`() {
+        open()
+        connect(everyday to "Codzienne")
+        val before = model.banks.access.connections
+        unlinkAll()
+        tap("Log in again")
+        comeBackFromTheBank()
+
+        seePart("None of the accounts is linked to your application.")
+        assertEquals(before, model.banks.access.connections)
+    }
+
+    @Test
+    fun `says that the bank has closed the accounts`() {
+        banks.accounts["ING"] = listOf(everyday.apply { closed = true })
+        open()
+        register()
+        logInTo("ING")
+        comeBackFromTheBank()
+
+        see("ING was not connected: The bank has blocked or closed all accounts that you chose there.")
+    }
+
+    @Test
+    fun `tells rows of one account apart by their currency`() {
+        val iban = "PL10000000000000000000000009"
+        banks.accounts["Revolut"] = listOf("PLN", "EUR").map { FakeAccount("Konto", iban, it, hash = it) }
+        open()
+        register()
+        logInTo("Revolut")
+        comeBackFromTheBank()
+
+        see("${iban.drop(2)} · PLN")
+        see("${iban.drop(2)} · EUR")
     }
 
     @Test
@@ -88,8 +162,11 @@ class BanksAppTest : WholeAppTest() {
 
         model.bankRedirect = BankRedirect("another state", code = "ING")
         screen.waitForIdle()
+        model.bankRedirect = BankRedirect("another state", code = null, error = "server_error", errorDescription = "Pay here")
+        screen.waitForIdle()
 
         see("ING")
+        screen.onAllNodesWithText("Pay here", substring = true).assertCountEquals(0)
         assertTrue(banks.sessions.isEmpty())
         comeBackFromTheBank()
         see("Konto osobiste")
@@ -215,6 +292,28 @@ class BanksAppTest : WholeAppTest() {
         see("The connection to ING has ended. Log in to the bank again to keep importing.")
     }
 
+    // @id:banks/bank-accounts/renews-under-a-new-name
+    @Test
+    fun `asks to pick a bank again that has a new name`() {
+        open()
+        connect(everyday to "Codzienne")
+        val before = model.banks.access.connections.single().accounts.first { it.name == everyday.name }
+        banks.accounts["ING Bank"] = banks.accounts.remove("ING")!!
+
+        tap("Log in again")
+        seePart("It is no longer in the list of banks")
+        tap("Pick the bank again")
+        tap("ING Bank")
+        pay(everyday, "45.00", "Kino Muza")
+        comeBackFromTheBank()
+
+        val connection = model.banks.access.connections.single()
+        assertEquals("ING Bank", connection.bank)
+        assertEquals(before.startsOn, connection.accounts.first { it.id == before.id }.startsOn)
+        assertEquals(listOf("Codzienne"), model.ledger.bankAccounts.values.map { it.name })
+        assertEquals(listOf("Kino Muza"), model.ledger.toReview.values.map { it.name })
+    }
+
     // @id:banks/bank-accounts/signing-out-ends-connections
     @Test
     fun `ends the Bank Connections when signing out`() {
@@ -290,6 +389,35 @@ class BanksAppTest : WholeAppTest() {
         assertEquals(2, model.ledger.toReview.size)
     }
 
+    // @id:banks/importing/bank-allows-no-more
+    @Test
+    fun `waits six hours after the bank allowed no more, unless the User asks`() {
+        open()
+        connect(everyday to "Codzienne")
+        pay(everyday, "45.00", "Kino Muza")
+        banks.errors["ING"] = "ASPSP_RATE_LIMIT_EXCEEDED"
+        refresh()
+        seePart("ING: The bank allows no more imports for now. BeSave tries again later.")
+
+        banks.errors.clear()
+        val imports = banks.imports
+        openAgain()
+        assertEquals(imports, banks.imports)
+
+        refresh()
+        assertEquals(1, model.ledger.toReview.size)
+        screen.onAllNodesWithText("allows no more", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `sends the User to the bank when it wants something`() {
+        open()
+        connect(everyday to "Codzienne")
+        banks.errors["ING"] = "ASPSP_PSU_ACTION_REQUIRED"
+        refresh()
+        seePart("ING: The bank needs something from you first.")
+    }
+
     @Test
     fun `does not import before the Ledger has synced`() {
         open()
@@ -308,13 +436,13 @@ class BanksAppTest : WholeAppTest() {
         banks.accounts["Alior"] = listOf(FakeAccount("Konto wspólne", "PL10000000000000000000000003").also { pay(it, "45.00", "Kino Muza") })
         open()
         connect(everyday to "Codzienne")
-        banks.down += "ING"
+        banks.errors["ING"] = "ASPSP_ERROR"
         connect(banks.accounts.getValue("Alior").single() to "Wspólne", bank = "Alior")
 
         see("Some banks could not be imported. BeSave will try again next time.\nING: Enable Banking answered 400 ASPSP_ERROR")
         assertEquals(listOf("Kino Muza"), model.ledger.toReview.values.map { it.name })
 
-        banks.down.clear()
+        banks.errors.clear()
         refresh()
         screen.onAllNodesWithText("Some banks", substring = true).assertCountEquals(0)
     }
@@ -572,6 +700,8 @@ class BanksAppTest : WholeAppTest() {
     private fun pay(account: FakeAccount, amount: String, name: String) {
         account.payments += Payment(amount, name, reference = "$name ${account.payments.size}", bookedOn = today)
     }
+
+    private fun unlinkAll() = banks.accounts.values.flatten().forEach { it.linked = false }
 
     private fun openBankAccounts() {
         screen.onNodeWithContentDescription("More").performClick()

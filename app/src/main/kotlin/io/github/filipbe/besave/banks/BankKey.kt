@@ -33,7 +33,7 @@ class BankKey {
         }
     }
 
-    /** What the User uploads to Enable Banking, so that it knows this phone's signature. Creates the key the first time. */
+    /** What the User gives to Enable Banking, so that it knows this phone's signature. Creates the key the first time. */
     fun certificate(): String = usingTheKey {
         if (!store().containsAlias(ALIAS)) createKey()
         store().getCertificate(ALIAS).toPem()

@@ -8,6 +8,7 @@ import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -20,8 +21,26 @@ private val MARGIN = Duration.ofMinutes(1)
 /** Signing out waits no longer than this for the banks. */
 private val FAREWELL = 10.seconds
 
-/** What the browser brings back from the bank: a [code], or nothing if the login did not work. */
-data class BankRedirect(val state: String?, val code: String?)
+private const val LONGEST_REASON = 200
+
+/** What Enable Banking says when the User gave up, on its own page or on the bank's. */
+private val CANCELLED = setOf("Denied data sharing consent", "Cancelled by user")
+
+/** What the browser brings back from the bank: a [code], or an [error] if the login did not work. */
+data class BankRedirect(val state: String?, val code: String?, val error: String? = null, val errorDescription: String? = null) {
+    val isCancelled get() = code == null &&
+        (error == null || error == "access_denied" && (errorDescription.isNullOrBlank() || errorDescription in CANCELLED))
+
+    /** Anyone could have written it, so it becomes one short line. */
+    val reason get() = (errorDescription?.takeIf { it.isNotBlank() } ?: error.orEmpty())
+        .replace(Regex("""[\s\p{C}]+"""), " ").trim().take(LONGEST_REASON)
+}
+
+/** The bank or Enable Banking ended the login. The message is what they said. */
+class LoginRefusedException(reason: String) : IOException(reason)
+
+/** Banks are known by their names only, so one with a new name has to be picked again. */
+class BankNotListedException : IOException("The bank is not in the list")
 
 /** The banks that this phone reads for its User. */
 class Banks(
@@ -42,8 +61,10 @@ class Banks(
 
     /** Returns the page where the User logs in to the bank called [name], for the first time or to renew. */
     suspend fun startLogin(name: String, now: Instant): String {
-        val longest = available().find { it.name == name }?.maximumConsentValidity?.let(Duration::ofSeconds)
-        val login = PendingLogin(newId(), name, endsAt = now + minOf(longest ?: LONGEST_CONNECTION, LONGEST_CONNECTION) - MARGIN)
+        val bankToday = available().find { it.name == name } ?: throw BankNotListedException()
+        val longest = bankToday.maximumConsentValidity?.let(Duration::ofSeconds) ?: LONGEST_CONNECTION
+        val endsAt = (now + minOf(longest, LONGEST_CONNECTION) - MARGIN).truncatedTo(ChronoUnit.SECONDS)
+        val login = PendingLogin(newId(), name, endsAt)
         val page = bank.startLogin(name, login.state, login.endsAt)
         connections.change { it.copy(login = login) }
         return page
@@ -52,10 +73,11 @@ class Banks(
     /** The login that [redirect] answers, or null if this phone did not ask for it. */
     fun loginOf(redirect: BankRedirect) = access.login?.takeIf { it.state == redirect.state }
 
-    /** Returns the new Bank Connection, or null if the User did not log in. */
-    suspend fun finishLogin(login: PendingLogin, code: String?): BankConnection? {
+    /** Returns the new Bank Connection, or null if the User gave up. If it fails, earlier Bank Connections stay as they are. */
+    suspend fun finishLogin(login: PendingLogin, redirect: BankRedirect): BankConnection? {
         connections.change { it.copy(login = null) }
-        if (code == null) return null
+        if (redirect.isCancelled) return null
+        val code = redirect.code ?: throw LoginRefusedException(redirect.reason)
 
         val new = bank.connect(login, code)
         connections.change { it.copy(connections = it.connections.with(new)) }

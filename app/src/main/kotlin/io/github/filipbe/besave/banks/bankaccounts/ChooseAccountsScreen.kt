@@ -50,6 +50,7 @@ fun ChooseAccountsScreen(ledger: Ledger, connection: BankConnection, today: () -
                     choices = choices.map { if (it.accountId == changed.accountId) changed else it }
                 }
             }
+            Text(stringResource(R.string.account_missing), style = MaterialTheme.typography.bodySmall)
         }
         Button(
             onClick = { onChoose(choices.filter { it.chosen }) },
@@ -68,7 +69,8 @@ private fun AccountFields(account: ConnectedAccount?, choice: AccountChoice, tod
         Checkbox(choice.chosen, onCheckedChange = null, Modifier.padding(end = 12.dp))
         Column {
             Text(account?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
-            account?.number?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            val details = listOfNotNull(account?.number) + account?.currencies.orEmpty()
+            if (details.isNotEmpty()) Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
         }
     }
     if (choice.chosen) {

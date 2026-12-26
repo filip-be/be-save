@@ -22,6 +22,22 @@ data class Reported(
     val description: String,
 )
 
+/** What the bank reports about an account. */
+data class Report(
+    val transactions: List<Reported>,
+    /** The day since which the bank left nothing out. */
+    val completeSince: LocalDate,
+    /** Whether the bank also reported something without a day, which BeSave cannot import. */
+    val hasUndated: Boolean = false,
+)
+
+/** Several currencies of one account. */
+operator fun Report.plus(other: Report) = Report(
+    transactions = transactions + other.transactions,
+    completeSince = maxOf(completeSince, other.completeSince),
+    hasUndated = hasUndated || other.hasUndated,
+)
+
 /** A bank may use one reference for several movements, such as a transfer and its fee, or both sides of an exchange. */
 private data class Key(
     val reference: String,
@@ -35,15 +51,16 @@ private val Reported.key get() = reference?.let { Key(it, direction, amount, cur
 private val BankTransaction.key get() = reference?.let { Key(it, direction, amount, currency, bookedOn) }
 
 /**
- * What the bank [reported] and is not among the [stored] Bank Transactions of the same Bank Account.
+ * What the bank booked [since] a day and is not among the [stored] Bank Transactions of the same Bank Account.
  *
- * Banks may change a reference later. So a stored one whose reference is no longer reported explains one with
- * a new reference and the same day, amount and direction. It explains only one, so that equal payments stay separate.
+ * Banks may correct the booking day later, or change a reference. So a stored one that is no longer reported explains
+ * one with the same amount and direction, and either the same reference or the same day. It explains only one, so that
+ * equal payments stay separate.
  */
-fun newBankTransactions(stored: Collection<BankTransaction>, reported: List<Reported>, startsOn: LocalDate): List<Reported> {
-    val relevant = reported.filter { it.amount.signum() != 0 && it.bookedOn >= startsOn }
+fun newBankTransactions(stored: Collection<BankTransaction>, report: Report, since: LocalDate): List<Reported> {
+    val relevant = report.transactions.filter { it.amount.signum() != 0 && it.bookedOn >= since }
     val storedKeys = stored.mapNotNull { it.key }.toSet()
-    val reportedKeys = relevant.mapNotNull { it.key }.toSet()
+    val reportedKeys = report.transactions.mapNotNull { it.key }.toSet()
 
     val unknown = relevant.filter { it.key == null || it.key !in storedKeys }.distinctBy { it.key ?: Any() }
     val unexplained = stored.filter { it.key == null || it.key !in reportedKeys }.toMutableList()
@@ -53,12 +70,13 @@ fun newBankTransactions(stored: Collection<BankTransaction>, reported: List<Repo
         return unexplained.remove(explanation)
     }
     return unknown
-        .filterNot { new -> isExplained(new) { isSameName(it.name, new.name) } }
-        .filterNot { new -> isExplained(new) { true } }
+        .filterNot { new -> isExplained(new) { it.reference != null && it.reference == new.reference && it.bookedOn >= report.completeSince } }
+        .filterNot { new -> isExplained(new) { it.bookedOn == new.bookedOn && isSameName(it.name, new.name) } }
+        .filterNot { new -> isExplained(new) { it.bookedOn == new.bookedOn } }
 }
 
 private fun BankTransaction.isLike(new: Reported) =
-    bookedOn == new.bookedOn && amount.compareTo(new.amount) == 0 && currency == new.currency && direction == new.direction
+    amount.compareTo(new.amount) == 0 && currency == new.currency && direction == new.direction
 
 /**
  * Turns [new] ones into Bank Transactions, the same ones on every phone.

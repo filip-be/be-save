@@ -20,5 +20,6 @@ The decision is accepted once a trial with the Users' real banks has worked.
 - Enable Banking is free here only because of [its terms](https://enablebanking.com/terms/) for private use, as read in December 2026. They cover accounts of the person who linked them, so Users cannot share one registration. Enable Banking may limit the number of accounts or end the access.
 - Every account is linked twice: once in Enable Banking's Control Panel, which allows the application to see it, and once in BeSave.
 - A new phone has a new key, so its User registers again and connects their banks again.
+- BeSave sends none of the headers that say that a User is present. Enable Banking accepts either all that a bank requires or none, and one of them is the User's public IP address, which a phone does not know without asking yet another service. So banks treat every import as one in the background, and [many allow only four a day](https://enablebanking.com/docs/faq/).
 - Imports happen only while the app is open. Users log in to each bank again when its Bank Connection ends, usually after 180 days.
 - What a bank reports is stored in the Ledger, where all Users see it.

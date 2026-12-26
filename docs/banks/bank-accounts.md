@@ -4,12 +4,18 @@ Users have accounts at several banks, some of their own and some shared. Each Us
 
 ## How it works
 
-Before the first bank, each User registers once with Enable Banking, a licensed company that connects apps to banks. BeSave shows the steps and gives the User the certificate to upload there. The User then types the application's id into BeSave.
+Before the first bank, each User registers once with Enable Banking, a licensed company that connects apps to banks. BeSave shows the steps:
 
-To connect a bank, the User picks it from a list and logs in on the bank's own page. BeSave then shows the accounts found there. For each one the User chooses whether to import from it, a name, and the date to start from, which begins as the first day of the current month.
+1. Copy the phone's certificate in BeSave, or save it as a file to take it to a computer.
+2. In Enable Banking's [form for a new application](https://enablebanking.com/cp/applications), choose "Production" and "Generate outside the browser and import public certificate", paste the certificate and fill in the other fields. The form asks for a redirect URL, a description, an email address and the addresses of a privacy policy and terms. BeSave says what to enter in each. Enable Banking [does not check](https://enablebanking.com/docs/faq/) the last three while an application reads only its owner's accounts.
+3. Tap "Activate by linking accounts" there and log in to the bank. Every account that BeSave should see has to be linked, not only one per bank.
+4. Type the application's ID into BeSave.
+
+To connect a bank, the User picks it from a list and logs in on the bank's own page. BeSave then shows the accounts found there. Each row shows its currency if the bank reports one, because some banks list one account once per currency. For each one the User chooses whether to import from it, a name, and the date to start from, which begins as the first day of the current month.
 
 All Users see the list of Bank Accounts and can rename them. The User who connected a Bank Account can pause its imports and turn them on again. BeSave says when a Bank Connection ends within a week or has ended, and the User renews it by logging in to the bank again.
 
+<img src="bank-accounts-registration.png" width="260" alt="The steps for registering with Enable Banking, with the certificate and what to enter in each field">
 <img src="bank-accounts-choose.png" width="260" alt="Two accounts found at a bank, one of them chosen, with a name and a starting date">
 <img src="bank-accounts.png" width="260" alt="The Bank Accounts of all Users, one of which this phone imports from, and its Bank Connection">
 
@@ -19,6 +25,10 @@ All Users see the list of Bank Accounts and can rename them. The User who connec
 - The key that opens a User's Bank Connections is created on their phone and cannot be copied from it. Bank Connections are never part of the Ledger.
 - When several Users connect the same shared account, it is one Bank Account with one name.
 - Renewing a Bank Connection keeps the names and starting dates, and imports what was missed as far back as the bank allows.
+- Enable Banking leaves out accounts that are not linked there. If none is left, BeSave adds no Bank Connection, keeps the one that was being renewed, and tells the User to link the accounts first.
+- If the login does not work, BeSave shows the reason that the bank gave, unless the User cancelled it. The reason is shown as short, plain text, and only for a login that this phone has started.
+- Banks are known by name. If one to renew is no longer in the list, the User picks it again under its new name. Its accounts are recognised by their numbers, so names, starting dates and everything imported stay.
+- If Enable Banking no longer knows a Bank Connection or its account, BeSave asks the User to log in to the bank again.
 - BeSave asks to renew a Bank Connection only while it imports something through it, so not if all its Bank Accounts are paused.
 - Signing out of BeSave ends the phone's Bank Connections. The Bank Accounts and everything imported stay in the Ledger.
 
@@ -32,7 +42,7 @@ All Users see the list of Bank Accounts and can rename them. The User who connec
 
 The scenario `imports-from-a-real-bank` needs real accounts. Run it for every bank, on the phone of the User who owns the account.
 
-1. Connect the bank and pick its account, with a starting date a week ago.
+1. Connect the bank and pick its account, with a starting date a week ago. If the account holds several currencies, note whether it appears in one row or several.
 2. Compare the imported Bank Transactions with the bank's own app: none missing, none twice, with the same amounts and days.
 3. Open the app again the next day and compare again.
 

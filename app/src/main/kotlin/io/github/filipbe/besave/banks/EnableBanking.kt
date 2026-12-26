@@ -1,5 +1,6 @@
 package io.github.filipbe.besave.banks
 
+import io.github.filipbe.besave.banks.importing.Report
 import io.github.filipbe.besave.banks.importing.Reported
 import io.github.filipbe.besave.ledger.idFrom
 import io.github.filipbe.besave.transactions.Direction
@@ -30,17 +31,32 @@ const val BANK_REDIRECT = "besave://bank"
 
 private const val COUNTRY = "PL"
 
-/** Some banks open no more than this without another login. */
-private const val DAYS_ALWAYS_OPEN = 89L
+/** What Enable Banking gives in place of a currency if the bank reports none, or if the account has several. */
+private const val NO_CURRENCY = "XXX"
 
-private val ENDED_SESSION = setOf("CLOSED_SESSION", "EXPIRED_SESSION", "REVOKED_SESSION")
-private val PERIOD_TOO_LONG = setOf("WRONG_TRANSACTIONS_PERIOD", "PERIOD_INVALID")
+const val NO_ACCOUNTS_ADDED = "NO_ACCOUNTS_ADDED"
+const val RATE_LIMIT_EXCEEDED = "ASPSP_RATE_LIMIT_EXCEEDED"
+const val ACTION_REQUIRED = "ASPSP_PSU_ACTION_REQUIRED"
+private const val WRONG_PERIOD = "WRONG_TRANSACTIONS_PERIOD"
+
+/** An account's id is valid only within its session, so an unknown one needs a new login too. */
+private val ENDED_SESSION = setOf(
+    "CLOSED_SESSION",
+    "EXPIRED_SESSION",
+    "REVOKED_SESSION",
+    "WRONG_SESSION_STATUS",
+    "SESSION_DOES_NOT_EXIST",
+    "ACCOUNT_DOES_NOT_EXIST",
+)
 
 /** Enable Banking or the bank behind it refused. The [error] is its code, which contains no private data. */
 open class BankException(status: Int, val error: String) : IOException("Enable Banking answered $status $error".trim())
 
 /** The Bank Connection is over, and the User has to log in again. */
 class SessionEndedException(status: Int, error: String) : BankException(status, error)
+
+/** The bank has blocked or closed every account that the User allowed BeSave to read. */
+class NoOpenAccountException : IOException("All accounts are blocked or closed")
 
 /** Reads the User's accounts through Enable Banking, which opens them with a [token] signed on this phone. */
 class EnableBanking(
@@ -72,16 +88,28 @@ class EnableBanking(
         return send<LoginAnswer>(request("auth").post(body)).url
     }
 
-    /** Opens the Bank Connection that the User allowed at the bank. */
+    /**
+     * Opens the Bank Connection that the User allowed at the bank. Enable Banking leaves out accounts that are not
+     * linked in its Control Panel, and may answer with none at all.
+     */
     suspend fun connect(login: PendingLogin, code: String): BankConnection {
         val session: SessionAnswer = send(request("sessions").post(buildJsonObject { put("code", code) }))
+        if (session.accounts.isEmpty()) throw BankException(200, NO_ACCOUNTS_ADDED)
+        val open = session.accounts.filter { it.uid != null }
+        if (open.isEmpty()) throw NoOpenAccountException()
         return BankConnection(
             bank = login.bank,
             sessionId = session.sessionId,
             endsAt = session.access?.validUntil?.let { OffsetDateTime.parse(it).toInstant() } ?: login.endsAt,
-            accounts = session.accounts.filter { it.uid != null }.groupBy { it.id() }.map { (id, currencies) ->
-                val account = currencies.first()
-                ConnectedAccount(id, currencies.map { it.uid!! }, account.label(), account.accountId?.number())
+            accounts = open.groupBy { it.id() }.map { (id, parts) ->
+                val account = parts.first()
+                ConnectedAccount(
+                    id = id,
+                    uids = parts.map { it.uid!! },
+                    currencies = parts.mapNotNull { it.currency }.filter { it.isNotBlank() && it != NO_CURRENCY }.distinct(),
+                    name = account.label(),
+                    number = account.accountId?.number(),
+                )
             },
         )
     }
@@ -90,30 +118,44 @@ class EnableBanking(
         send(request("sessions/$sessionId").delete()) {}
     }
 
-    /** Everything the bank booked since [from], or since as long ago as it allows. */
-    suspend fun transactions(uid: String, from: LocalDate, today: LocalDate): List<Reported> = try {
-        allPages(uid, from)
-    } catch (e: BankException) {
-        val latest = today.minusDays(DAYS_ALWAYS_OPEN)
-        if (e.error !in PERIOD_TOO_LONG || from >= latest) throw e
-        allPages(uid, latest)
+    /**
+     * Everything the bank booked since [from]. If that [mayBeTooLongAgo], or turns out to be, Enable Banking looks for
+     * the earliest day that the bank still shows, which may take it more requests.
+     */
+    suspend fun transactions(uid: String, from: LocalDate, mayBeTooLongAgo: Boolean): Report {
+        if (mayBeTooLongAgo) return sinceEarliest(uid, from)
+        return try {
+            allPages(uid, from, strategy = "default")
+        } catch (e: BankException) {
+            if (e.error != WRONG_PERIOD) throw e
+            sinceEarliest(uid, from)
+        }
     }
 
-    private suspend fun allPages(uid: String, from: LocalDate): List<Reported> {
+    private suspend fun sinceEarliest(uid: String, from: LocalDate): Report {
+        val report = allPages(uid, from, strategy = "longest")
+        // The bank does not say how far back it went, except by what it reports.
+        val earliest = report.transactions.minOfOrNull { it.bookedOn } ?: from
+        return report.copy(completeSince = maxOf(from, earliest))
+    }
+
+    private suspend fun allPages(uid: String, from: LocalDate, strategy: String): Report {
         val transactions = mutableListOf<TransactionAnswer>()
         var next: String? = null
         do {
             val page: TransactionsAnswer = send(
                 request("accounts/$uid/transactions") {
                     addQueryParameter("date_from", from.toString())
+                    addQueryParameter("strategy", strategy)
                     next?.let { addQueryParameter("continuation_key", it) }
                 }
             )
             // The others can still change, and may not even have a day yet.
             transactions += page.transactions.orEmpty().filter { it.status == "BOOK" }
-            next = page.continuationKey
+            next = page.continuationKey // A page can be empty and still have a next one.
         } while (!next.isNullOrEmpty())
-        return understand { transactions.map { it.toReported() } }
+        val reported = understand { transactions.map { it.toReported() } }
+        return Report(reported.filterNotNull(), completeSince = from, hasUndated = null in reported)
     }
 
     private fun request(path: String, query: HttpUrl.Builder.() -> Unit = {}) = Request.Builder()
@@ -182,7 +224,7 @@ private data class AccessAnswer(val validUntil: String? = null)
 
 @Serializable
 private data class AccountAnswer(
-    /** Null if the User has not linked the account in Enable Banking's Control Panel. */
+    /** Null if nothing can be read, such as when the bank has blocked or closed the account. */
     val uid: String? = null,
     val identificationHash: String? = null,
     val accountId: AccountIdAnswer? = null,
@@ -190,6 +232,7 @@ private data class AccountAnswer(
     val name: String? = null,
     val details: String? = null,
     val product: String? = null,
+    val currency: String? = null,
 ) {
     /** The hash is the same in every session, also of another User. */
     fun id() = idFrom(identificationHash ?: accountId?.number() ?: uid)
@@ -229,14 +272,15 @@ private data class TransactionAnswer(
     val debtorAccount: AccountIdAnswer? = null,
     val remittanceInformation: List<String>? = null,
 ) {
-    fun toReported(): Reported {
+    /** Null if it has no day. */
+    fun toReported(): Reported? {
+        val bookedOn = (bookingDate ?: valueDate ?: transactionDate)?.toDay() ?: return null
         val direction = when (creditDebitIndicator) {
             "DBIT" -> Direction.Out
             "CRDT" -> Direction.In
             else -> error("Neither in nor out")
         }
         val (party, account) = if (direction == Direction.Out) creditor to creditorAccount else debtor to debtorAccount
-        val bookedOn = (bookingDate ?: valueDate ?: transactionDate)!!.toDay()
         return Reported(
             reference = entryReference?.takeIf { it.isNotBlank() },
             direction = direction,
