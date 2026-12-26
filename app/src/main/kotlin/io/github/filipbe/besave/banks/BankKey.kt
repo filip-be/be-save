@@ -26,7 +26,8 @@ private val TOKEN_VALID_FOR = Duration.ofMinutes(5)
 class BankKey {
     fun sign(content: ByteArray): ByteArray = usingTheKey {
         Signature.getInstance("SHA256withRSA").run {
-            initSign(store().getKey(ALIAS, null) as PrivateKey)
+            val key = store().getKey(ALIAS, null) ?: throw IOException("This phone has no certificate yet")
+            initSign(key as PrivateKey)
             update(content)
             sign()
         }

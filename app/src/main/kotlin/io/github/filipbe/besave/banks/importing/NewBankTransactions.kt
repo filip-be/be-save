@@ -9,9 +9,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** A movement of money as the bank reports it today, before BeSave knows whether it is new. */
+/** A booked movement of money as the bank reports it today, before BeSave knows whether it is new. */
 data class Reported(
-    val booked: Boolean,
     val reference: String?,
     val direction: Direction,
     val amount: BigDecimal,
@@ -23,11 +22,17 @@ data class Reported(
     val description: String,
 )
 
-/** A bank may give both sides of a currency exchange the same reference. */
-private data class Reference(val text: String, val direction: Direction, val currency: String)
+/** A bank may use one reference for several movements, such as a transfer and its fee, or both sides of an exchange. */
+private data class Key(
+    val reference: String,
+    val direction: Direction,
+    val amount: BigDecimal,
+    val currency: String,
+    val bookedOn: LocalDate,
+)
 
-private val Reported.key get() = reference?.let { Reference(it, direction, currency) }
-private val BankTransaction.key get() = reference?.let { Reference(it, direction, currency) }
+private val Reported.key get() = reference?.let { Key(it, direction, amount, currency, bookedOn) }
+private val BankTransaction.key get() = reference?.let { Key(it, direction, amount, currency, bookedOn) }
 
 /**
  * What the bank [reported] and is not among the [stored] Bank Transactions of the same Bank Account.
@@ -36,11 +41,11 @@ private val BankTransaction.key get() = reference?.let { Reference(it, direction
  * a new reference and the same day, amount and direction. It explains only one, so that equal payments stay separate.
  */
 fun newBankTransactions(stored: Collection<BankTransaction>, reported: List<Reported>, startsOn: LocalDate): List<Reported> {
-    val booked = reported.filter { it.booked && it.amount.signum() != 0 && it.bookedOn >= startsOn }
+    val relevant = reported.filter { it.amount.signum() != 0 && it.bookedOn >= startsOn }
     val storedKeys = stored.mapNotNull { it.key }.toSet()
-    val reportedKeys = booked.mapNotNull { it.key }.toSet()
+    val reportedKeys = relevant.mapNotNull { it.key }.toSet()
 
-    val unknown = booked.filter { it.key == null || it.key !in storedKeys }.distinctBy { it.key ?: Any() }
+    val unknown = relevant.filter { it.key == null || it.key !in storedKeys }.distinctBy { it.key ?: Any() }
     val unexplained = stored.filter { it.key == null || it.key !in reportedKeys }.toMutableList()
 
     fun isExplained(new: Reported, isSame: (BankTransaction) -> Boolean): Boolean {
@@ -92,8 +97,7 @@ fun toBankTransactions(
     }
 }
 
-/** Without a reference, equal payments are told apart only by how many there are. */
+/** Equal payments without a reference are told apart only by how many there are. */
 private fun Reported.ids(bankAccountId: String): Sequence<String> = generateSequence(1) { it + 1 }.map { count ->
-    val identity = reference ?: "$bookedOn $amount $name #$count"
-    idFrom(bankAccountId, identity, direction, currency)
+    idFrom(bankAccountId, reference ?: name, direction, amount, currency, bookedOn, count)
 }

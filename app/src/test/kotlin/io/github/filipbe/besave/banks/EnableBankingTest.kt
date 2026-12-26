@@ -127,7 +127,7 @@ class EnableBankingTest {
         answer(
             """
             {"continuation_key": null, "transactions": [{
-              "transaction_amount": {"currency": "PLN", "amount": "5000"}, "credit_debit_indicator": "CRDT", "status": "PDNG",
+              "transaction_amount": {"currency": "PLN", "amount": "5000"}, "credit_debit_indicator": "CRDT", "status": "BOOK",
               "booking_date": null, "value_date": "2026-12-03T00:00:00", "debtor": {"name": "Pracodawca"}, "remittance_information": null
             }]}
             """
@@ -139,7 +139,6 @@ class EnableBankingTest {
         assertEquals("GET /accounts/u1/transactions?date_from=2026-12-01&continuation_key=more HTTP/1.1", server.takeRequest().requestLine)
         assertEquals(
             Reported(
-                booked = true,
                 reference = "r1",
                 direction = Direction.Out,
                 amount = "20.50".toBigDecimal(),
@@ -152,10 +151,24 @@ class EnableBankingTest {
             ),
             hotel,
         )
-        assertFalse(salary.booked)
         assertEquals(Direction.In to "Pracodawca", salary.direction to salary.name)
         assertEquals(LocalDate.parse("2026-12-03") to LocalDate.parse("2026-12-03"), salary.bookedOn to salary.paidOn)
         assertEquals(null, salary.reference)
+    }
+
+    @Test
+    fun `leaves out what is not booked yet, which may have no day`() = runTest {
+        answer(
+            """
+            {"transactions": [
+              {"transaction_amount": {"currency": "PLN", "amount": "5"}, "credit_debit_indicator": "DBIT", "status": "PDNG"},
+              {"transaction_amount": {"currency": "PLN", "amount": "7"}, "credit_debit_indicator": "DBIT", "status": "BOOK",
+               "booking_date": "2026-12-02"}
+            ]}
+            """
+        )
+
+        assertEquals("7.00", bank.transactions("u1", TODAY, TODAY).single().amount.toString())
     }
 
     @Test

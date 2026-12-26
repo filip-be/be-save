@@ -90,7 +90,7 @@ class EnableBanking(
         send(request("sessions/$sessionId").delete()) {}
     }
 
-    /** Everything the bank reports since [from], or since as long ago as it allows. */
+    /** Everything the bank booked since [from], or since as long ago as it allows. */
     suspend fun transactions(uid: String, from: LocalDate, today: LocalDate): List<Reported> = try {
         allPages(uid, from)
     } catch (e: BankException) {
@@ -109,7 +109,8 @@ class EnableBanking(
                     next?.let { addQueryParameter("continuation_key", it) }
                 }
             )
-            transactions += page.transactions.orEmpty()
+            // The others can still change, and may not even have a day yet.
+            transactions += page.transactions.orEmpty().filter { it.status == "BOOK" }
             next = page.continuationKey
         } while (!next.isNullOrEmpty())
         return understand { transactions.map { it.toReported() } }
@@ -237,7 +238,6 @@ private data class TransactionAnswer(
         val (party, account) = if (direction == Direction.Out) creditor to creditorAccount else debtor to debtorAccount
         val bookedOn = (bookingDate ?: valueDate ?: transactionDate)!!.toDay()
         return Reported(
-            booked = status == "BOOK",
             reference = entryReference?.takeIf { it.isNotBlank() },
             direction = direction,
             // The Ledger keeps two decimals, and only a few far-off currencies have three.

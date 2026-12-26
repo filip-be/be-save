@@ -69,7 +69,8 @@ fun ReviewScreen(
         else -> bankTransaction.amountPLN
     }?.toPlainString().orEmpty()
     val date = if (before is Transaction) before.date else bankTransaction.date
-    val name = if (before is Transaction) ledger.otherSideOf(before) else bankTransaction.name
+    // A Refund has no name of its own, and its Expense may be gone by now.
+    val name = if (before is Transaction && before !is Refund) ledger.otherSideOf(before) else bankTransaction.name
 
     fun save(isChanged: Boolean = true, decide: (user: String, now: Instant) -> Transaction) =
         if (isChanged) onSave { user, now -> decide(before, decide(user, now), now) } else onClose()

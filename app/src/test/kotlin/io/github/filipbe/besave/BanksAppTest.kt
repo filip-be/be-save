@@ -9,6 +9,7 @@ import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.BankRedirect
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
+import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.format
@@ -484,6 +485,25 @@ class BanksAppTest : WholeAppTest() {
         tap("Save")
         see("Amount: 300.00 PLN → 299.00 PLN")
         assertEquals("299.00", expensesOnOtherPhone().single().amountPLN.toString())
+    }
+
+    @Test
+    fun `can still decide about a Refund whose Expense disappears meanwhile`() {
+        val moneyBack = moneyFromZalando
+        val refund = refund("80.00", of = jacket, date = today, savedAt = Instant.now().minusSeconds(60))
+        otherUserAdds(jacket, moneyBack, refund.copy(id = moneyBack.id, addedAt = moneyBack.addedAt, replaces = moneyBack.version))
+        open()
+        tap("Transactions")
+        tap("+80.00 PLN")
+        tap("Edit")
+
+        otherUserAdds(jacket.copy(version = newId(), replaces = jacket.version, savedAt = Instant.now(), deleted = true))
+        leaveFor(Duration.ofSeconds(1))
+        see("Pick the Expense it belongs to")
+
+        tap("Own Transfer")
+        tap("Save")
+        assertEquals(1, model.ledger.ownTransfers.size)
     }
 
     @Test

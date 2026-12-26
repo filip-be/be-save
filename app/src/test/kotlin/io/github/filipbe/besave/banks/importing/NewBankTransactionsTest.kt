@@ -64,6 +64,19 @@ class NewBankTransactionsTest {
     }
 
     @Test
+    fun `keeps different payments with one reference, such as a transfer and its fee`() {
+        val payments = listOf(reported("a"), reported("a", amount = "5.00"), reported("a", bookedOn = TODAY.plusDays(1)))
+
+        val new = newBankTransactions(emptyList(), payments, TODAY)
+        assertEquals(payments, new)
+        val saved = save(new)
+        assertEquals(3, saved.map { it.id }.toSet().size)
+
+        assertTrue(newBankTransactions(saved, payments, TODAY).isEmpty())
+        assertEquals(payments.drop(1), newBankTransactions(saved.take(1), payments, TODAY))
+    }
+
+    @Test
     fun `counts equal payments that have no reference`() {
         val one = reported(null)
         val first = save(newBankTransactions(emptyList(), listOf(one, one), TODAY))
@@ -97,7 +110,6 @@ class NewBankTransactionsTest {
         bankTransaction("12.00", name, day = TODAY, reference = reference)
 
     private fun reported(reference: String?, name: String = "Piekarnia", amount: String = "12.00", bookedOn: LocalDate = TODAY) = Reported(
-        booked = true,
         reference = reference,
         direction = Direction.Out,
         amount = amount.toBigDecimal(),
