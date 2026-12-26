@@ -48,9 +48,21 @@ Feature: Importing
 
   @id:banks/importing/changed-details-do-not-duplicate
   Scenario: The bank changes how it identifies a payment
-    Given an imported payment
-    When the bank reports it under another number with the same day and amount
+    Given an imported payment of 12.00 PLN to "Piekarnia"
+    When the bank reports it under a new number and no longer under the old one
     Then it still appears once
+
+  @id:banks/importing/equal-payments-stay-separate
+  Scenario Outline: Paying the same amount twice on one day
+    Given an imported payment of 12.00 PLN to "Piekarnia"
+    And I paid 12.00 PLN there again on the same day
+    When the bank reports both payments, the first one under <number>
+    Then both of them are in the Ledger
+
+    Examples:
+      | number         |
+      | its old number |
+      | a new number   |
 
   @id:banks/importing/deleted-stays-deleted
   Scenario: A deleted Transaction does not come back

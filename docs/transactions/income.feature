@@ -26,11 +26,12 @@ Feature: Income
   @id:transactions/income/refuses-wrong-input
   Scenario Outline: What cannot be right is refused
     When I add an Income <mistake>
-    Then I am told what is wrong
+    Then I am told that <reason>
     And nothing is saved
 
     Examples:
-      | mistake            |
-      | of 0 PLN           |
-      | dated tomorrow     |
-      | without a Category |
+      | mistake            | reason                              |
+      | of 0 PLN           | the amount must be above zero       |
+      | of 1.234 PLN       | an amount has at most two decimals  |
+      | dated tomorrow     | the date cannot be in the future    |
+      | without a Category | an Income needs a Category          |

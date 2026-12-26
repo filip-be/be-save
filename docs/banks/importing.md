@@ -12,7 +12,7 @@ An imported Transaction shows its Bank Account, what the bank wrote about it, an
 
 ## Rules
 
-- Each Bank Transaction is imported once, even if several Users import from the same Bank Account or the bank changes its details later. Once its Transaction is deleted, it does not come back.
+- Each Bank Transaction is imported once, even if several Users import from the same Bank Account or the bank gives it a new number later. Equal payments on one day stay separate: BeSave always has as many of them as the bank reports. Once its Transaction is deleted, it does not come back.
 - Only what the bank has booked is imported, so a card payment appears after a day or a few. It is still dated on the day the User paid, or on the booking day if the bank does not report the other.
 - The starting date of a Bank Account is compared with the booking day.
 - "The same" Merchant or Payer has the same name, whatever its case, and the money goes in the same direction. The Users' latest decision counts, also one made by hand. Correcting an imported Transaction therefore changes what happens to the next one.
