@@ -458,7 +458,7 @@ class BeSaveAppTest : WholeAppTest() {
         open()
 
         signOut()
-        see("The Transaction Ledger will be removed from this phone. You get it back when you sign in again.")
+        see("The transaction ledger will be removed from this phone. You get it back when you sign in again.")
         screen.onNodeWithText("Sign out").performClick()
 
         see("Sign in with Google")
@@ -523,7 +523,7 @@ class BeSaveAppTest : WholeAppTest() {
         check.screenLock = false
         open()
 
-        see("Your phone has no screen lock. Set one up to protect the Transaction Ledger.")
+        see("Your phone has no screen lock. Set one up to protect the transaction ledger.")
         see("Set up a screen lock")
         seeNothingFromTheLedger()
     }

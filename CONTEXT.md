@@ -5,7 +5,7 @@ An expense tracking app. This file is the glossary of its domain terms.
 ## Language
 
 **Ledger**:
-The single shared record of everything the Users track. Every User sees and can change all of it. The app's texts call it the Transaction Ledger, in Polish "rejestr transakcji".
+The single shared record of everything the Users track. Every User sees and can change all of it. The app's texts call it the transaction ledger, in Polish "rejestr transakcji".
 _Avoid_: Account, budget, household
 
 **User**:
