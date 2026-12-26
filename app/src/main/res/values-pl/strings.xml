@@ -139,7 +139,7 @@
     <string name="register_redirect">„Allowed redirect URLs (one per line)”:</string>
     <string name="register_details">„Application name” i „Application description”: BeSave.\n\n„Email for data protection matters”: Twój własny adres e-mail.\n\n„Privacy URL of the application” i „Terms URL of the application” nie są sprawdzane, dopóki odczytujesz tylko własne konta. W obu wpisz:</string>
     <string name="register_submit">Na koniec naciśnij „Register”.</string>
-    <string name="register_accounts">3. Przy nowej aplikacji naciśnij „Activate by linking accounts”, wybierz swój bank i zaloguj się w nim. Powtarzaj to przyciskiem „Link accounts”, aż połączysz KAŻDE konto, które chcesz mieć w BeSave. Pozostałych BeSave nie zobaczy.</string>
+    <string name="register_accounts">3. Przy nowej aplikacji naciśnij „Activate by linking accounts”, wybierz Polskę („Poland”), swój bank i „personal”, a potem zaloguj się w banku. Powtarzaj to przyciskiem „Link accounts”, aż połączysz KAŻDE konto, które chcesz mieć w BeSave. Pozostałych BeSave nie zobaczy. To dopiero ich połączenie z aplikacją: bank połączysz potem w BeSave, logując się jeszcze raz.</string>
     <string name="register_id">4. Skopiuj identyfikator aplikacji (ID) i wpisz go tutaj.</string>
     <string name="open_enable_banking">Otwórz Enable Banking</string>
     <string name="application_id">Identyfikator aplikacji</string>

@@ -140,7 +140,7 @@
     <string name="register_redirect">“Allowed redirect URLs (one per line)”:</string>
     <string name="register_details">“Application name” and “Application description”: BeSave.\n\n“Email for data protection matters”: your own email address.\n\n“Privacy URL of the application” and “Terms URL of the application” are not checked while you read only your own accounts. Enter this in both:</string>
     <string name="register_submit">Then tap “Register”.</string>
-    <string name="register_accounts">3. At the new application, tap “Activate by linking accounts”, pick your bank and log in there. Do the same with “Link accounts” until EVERY account that you want in BeSave is linked. BeSave cannot see the others.</string>
+    <string name="register_accounts">3. At the new application, tap “Activate by linking accounts”, choose Poland, your bank and “personal”, and log in there. Do the same with “Link accounts” until EVERY account that you want in BeSave is linked. BeSave cannot see the others. This only links them: you connect the bank in BeSave afterwards, with another login.</string>
     <string name="register_id">4. Copy the application\'s ID and enter it here.</string>
     <string name="open_enable_banking">Open Enable Banking</string>
     <string name="application_id">Application id</string>

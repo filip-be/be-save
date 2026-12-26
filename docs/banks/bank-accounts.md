@@ -8,7 +8,7 @@ Before the first bank, each User registers once with Enable Banking, a licensed 
 
 1. Copy the phone's certificate in BeSave, or save it as a file to take it to a computer.
 2. In Enable Banking's [form for a new application](https://enablebanking.com/cp/applications), choose "Production" and "Generate outside the browser and import public certificate", paste the certificate and fill in the other fields. The form asks for a redirect URL, a description, an email address and the addresses of a privacy policy and terms. BeSave says what to enter in each. Enable Banking [does not check](https://enablebanking.com/docs/faq/) the last three while an application reads only its owner's accounts.
-3. Tap "Activate by linking accounts" there and log in to the bank. Every account that BeSave should see has to be linked, not only one per bank.
+3. Tap "Activate by linking accounts" there, choose Poland, the bank and "personal", and log in to the bank. Every account that BeSave should see has to be linked, not only one per bank. This only allows BeSave to see them. Connecting the bank in BeSave takes another login.
 4. Type the application's ID into BeSave.
 
 To connect a bank, the User picks it from a list and logs in on the bank's own page. The bank then sends the browser to [a small page of BeSave](login.html), which opens the app, or shows a button for it if the browser waits for a tap. BeSave then shows the accounts found there. Each row shows its currency if the bank reports one. Some banks, such as Revolut, list an account once per currency, and each of those is a Bank Account of its own. For each one the User chooses whether to import from it, a name, and the date to start from, which begins as the first day of the current month.
