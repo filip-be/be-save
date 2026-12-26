@@ -73,7 +73,7 @@ What was spent and received in a Period, in total and by Category Group and Cate
 _Avoid_: Report, dashboard, statistics
 
 **Bank Account**:
-An account at a bank whose transactions are imported into the Ledger, under a name the Users choose. An account in several currencies is one Bank Account.
+An account at a bank whose transactions are imported into the Ledger, under a name the Users choose. If the bank lists an account once per currency, as Revolut does, each currency is a Bank Account of its own.
 _Avoid_: Account, wallet
 
 **Bank Connection**:

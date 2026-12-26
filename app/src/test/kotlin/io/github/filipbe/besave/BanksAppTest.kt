@@ -142,17 +142,31 @@ class BanksAppTest : WholeAppTest() {
         see("ING was not connected: The bank has blocked or closed all accounts that you chose there.")
     }
 
+    // @id:banks/bank-accounts/separates-currencies
     @Test
-    fun `tells rows of one account apart by their currency`() {
+    fun `keeps the currencies of one account apart`() {
         val iban = "PL10000000000000000000000009"
-        banks.accounts["Revolut"] = listOf("PLN", "EUR").map { FakeAccount("Konto", iban, it, hash = it) }
+        val (zloty, euro) = listOf("PLN", "EUR").map { FakeAccount("Konto w $it", iban, it, hash = it) }
+        banks.accounts["Revolut"] = listOf(zloty, euro)
+        banks.rates["EUR"] = mapOf(TODAY.minusDays(1) to "4.25")
+        zloty.payments += Payment("45.00", "Kino Muza", "1")
+        euro.payments += Payment("20.00", "Hotel", "2", currency = "EUR")
         open()
         register()
         logInTo("Revolut")
         comeBackFromTheBank()
-
         see("${iban.drop(2)} · PLN")
         see("${iban.drop(2)} · EUR")
+        for (account in listOf(zloty, euro)) {
+            tap(account.name)
+            fill("Name in BeSave", account.name, "Revolut ${account.currency}")
+        }
+        tap("Import")
+
+        val names = model.ledger.bankAccounts.mapValues { it.value.name }
+        val payments = model.ledger.toReview.values.map { names[it.bankAccountId] to it.name }
+        assertEquals(setOf("Revolut PLN", "Revolut EUR"), names.values.toSet())
+        assertEquals(listOf("Revolut EUR" to "Hotel", "Revolut PLN" to "Kino Muza"), payments.sortedBy { it.second })
     }
 
     @Test

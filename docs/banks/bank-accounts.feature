@@ -14,6 +14,13 @@ Feature: Bank accounts
     Then "Codzienne" is among the Bank Accounts
     And nothing is imported from "Konto wakacyjne"
 
+  @id:banks/bank-accounts/separates-currencies
+  Scenario: An account in several currencies
+    Given my bank lists one account once in PLN and once in EUR
+    When I connect both, named "Revolut PLN" and "Revolut EUR"
+    Then they are two Bank Accounts
+    And each payment appears once, in the one with its currency
+
   @id:banks/bank-accounts/refused-login-connects-nothing
   Scenario: Cancelling at the bank
     When I cancel the login on the bank's page
