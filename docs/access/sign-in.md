@@ -6,7 +6,7 @@ The Ledger holds private financial data, so only its Users may open it. They use
 
 A User signs in with Google once per phone. The phone then downloads the Ledger. The User stays signed in as long as the app syncs at least once every 90 days, which is Microsoft's limit. If the sign-in expires, or the Administrator ends it, the User can keep using the Ledger on the phone, and the app asks them to sign in again before it syncs.
 
-Signing out removes the Ledger from the phone. If some changes have not synced yet, the app says so first and lets the User cancel.
+Signing out removes the Ledger from the phone and ends its [Bank Connections](../banks/bank-accounts.md). If some changes have not synced yet, the app says so first and lets the User cancel.
 
 <img src="sign-in.png" width="260" alt="The first screen with a button to sign in with Google">
 

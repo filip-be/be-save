@@ -28,16 +28,17 @@ import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Refund
 import java.time.LocalDate
 
-/** Adds a Refund to [expense], or edits the [edited] one. Problems show up after the first try to save. */
+/** Adds a Refund to [expense], or edits the [edited] one, beginning with [start]. Problems show up after the first try to save. */
 @Composable
 fun RefundForm(
     ledger: Ledger,
     expense: Expense,
     edited: Refund?,
     today: () -> LocalDate,
+    start: RefundDraft = edited?.toDraft() ?: RefundDraft(date = today()),
     onSave: (RefundDraft) -> Unit,
 ) {
-    var draft by rememberSaveable { mutableStateOf(edited?.toDraft() ?: RefundDraft(date = today())) }
+    var draft by rememberSaveable { mutableStateOf(start) }
     var tried by rememberSaveable { mutableStateOf(false) }
     val problems = if (tried) ledger.problemsWith(draft, expense, edited, today()) else emptyList()
 

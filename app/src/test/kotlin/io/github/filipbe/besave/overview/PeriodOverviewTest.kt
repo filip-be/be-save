@@ -6,7 +6,7 @@ import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.income
 import io.github.filipbe.besave.ledgerOf
 import io.github.filipbe.besave.refund
-import io.github.filipbe.besave.versionsOf
+import io.github.filipbe.besave.ledger.ledgerWith
 import java.time.LocalDate
 import java.time.Year
 import java.time.YearMonth
@@ -84,7 +84,7 @@ class PeriodOverviewTest {
     @Test
     fun `shows Income next to spending`() {
         val salary = income("1000.00", LocalDate.parse("2026-11-10"))
-        val withIncome = ledger + versionsOf(listOf(salary))
+        val withIncome = ledger + ledgerWith(listOf(salary))
 
         val overview = withIncome.overview(november, RefundsCount.WithPurchase)
 
@@ -98,7 +98,7 @@ class PeriodOverviewTest {
 
     @Test
     fun `shows less than nothing left when more was spent than received`() {
-        val withIncome = ledger + versionsOf(listOf(income("400.00", LocalDate.parse("2026-11-10"))))
+        val withIncome = ledger + ledgerWith(listOf(income("400.00", LocalDate.parse("2026-11-10"))))
 
         assertEquals("-60.00", withIncome.overview(november, RefundsCount.WithPurchase).left.toString())
     }

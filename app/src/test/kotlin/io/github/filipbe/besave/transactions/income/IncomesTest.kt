@@ -10,6 +10,7 @@ import io.github.filipbe.besave.overview.overview
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateProblem
+import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.history.historyOf
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
@@ -38,7 +39,7 @@ class IncomesTest {
 
         val edited = ledger + ledger.editIncome(income, income.toDraft().copy(amount = "5200"), "Anna", NOON)
         val corrected = edited.incomes.getValue(income.id)
-        assertEquals(listOf("5000.00", "5200.00"), edited.historyOf(corrected).map { it.saved.amountPLN.toString() })
+        assertEquals(listOf("5000.00", "5200.00"), edited.historyOf(corrected).map { (it.saved as Income).amountPLN.toString() })
 
         val deleted = edited + edited.deleteIncome(corrected, "Anna", NOON)
         assertTrue(deleted.incomes.isEmpty())

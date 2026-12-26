@@ -1,5 +1,6 @@
 package io.github.filipbe.besave.categories
 
+import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Ledger
 import java.time.Instant
 
@@ -51,7 +52,7 @@ private fun group(id: String, name: String) = CategoryGroup(
     version = "starter-$id",
     replaces = null,
     name = name,
-    savedBy = "BeSave",
+    savedBy = BESAVE,
     savedAt = Instant.EPOCH,
 )
 
@@ -62,6 +63,6 @@ private fun category(groupId: String, id: String, name: String) = Category(
     groupId = groupId,
     name = name,
     retired = false,
-    savedBy = "BeSave",
+    savedBy = BESAVE,
     savedAt = Instant.EPOCH,
 )

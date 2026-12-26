@@ -13,7 +13,7 @@ import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.parseAmount
-import io.github.filipbe.besave.versionsOf
+import io.github.filipbe.besave.ledger.ledgerWith
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -65,7 +65,7 @@ class ManualEntryTest {
     @Test
     fun `suggests each Merchant once, the most used first`() {
         val merchants = listOf("Bar Biedra", "biedronka", "Biedronka", "Biedronka", "Orlen", "")
-        val ledger = ledgerOf() + versionsOf(merchants.map { expense("5").copy(merchant = it) })
+        val ledger = ledgerOf() + ledgerWith(merchants.map { expense("5").copy(merchant = it) })
 
         assertEquals(listOf("Biedronka", "Bar Biedra"), ledger.suggestedMerchants("bied"))
         assertEquals(listOf("Biedronka", "Bar Biedra"), ledger.suggestedMerchants(" BIED "))

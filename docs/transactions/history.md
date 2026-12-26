@@ -4,7 +4,7 @@ Everyone can change everything in the Ledger, so Users want to see who changed a
 
 ## How it works
 
-The app keeps every saved version of a Transaction. Opening a Transaction shows its History: who added it, who changed or deleted it, when, and what changed.
+The app keeps every saved version of a Transaction. Opening a Transaction shows its History: who added it, who changed or deleted it, when, and what changed. The History of an [imported](../banks/importing.md) one begins with what the bank reported, and also shows what BeSave recognised by itself.
 
 <img src="history.png" width="260" alt="An Expense that Ben added and Anna changed, with the old and new amount and note">
 

@@ -10,6 +10,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -23,13 +25,15 @@ import androidx.lifecycle.Lifecycle
 import io.github.filipbe.besave.access.applock.AppLock
 import io.github.filipbe.besave.access.applock.UserCheck
 import io.github.filipbe.besave.access.signin.SignIn
+import io.github.filipbe.besave.ledger.Dated
+import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.LocalFolder
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.RemoteFiles
+import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.syncing.sync
 import io.github.filipbe.besave.overview.RefundsCountSetting
 import io.github.filipbe.besave.transactions.Expense
-import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.format
 import java.io.IOException
 import java.time.Duration
@@ -37,6 +41,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -62,6 +67,20 @@ abstract class WholeAppTest {
     protected var calendar = today
     protected val lock = AppLock { now }
 
+    protected val banks = FakeBanks()
+    protected lateinit var model: BeSaveViewModel
+
+    /** The page that the app opened last. */
+    protected var openPage: String? = null
+    private val browser = object : UriHandler {
+        override fun openUri(uri: String) {
+            openPage = uri
+        }
+    }
+
+    @After
+    fun closeBanks() = banks.close()
+
     private var starts by mutableIntStateOf(0)
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -69,11 +88,12 @@ abstract class WholeAppTest {
         screen.setContent {
             key(starts) {
                 val model = remember {
-                    BeSaveViewModel(signIn, PhoneLedger(phoneFolder), remote, Dispatchers.Unconfined)
+                    BeSaveViewModel(signIn, PhoneLedger(phoneFolder), remote, banks.on(phoneFolder), Dispatchers.Unconfined)
+                        .also { model = it }
                 }
                 BeSaveTheme {
                     // Android animates ripples in real time, which would make each screenshot different.
-                    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                    CompositionLocalProvider(LocalRippleConfiguration provides null, LocalUriHandler provides browser) {
                         BeSaveApp(
                             model = model,
                             lock = lock,
@@ -123,6 +143,10 @@ abstract class WholeAppTest {
     protected fun fill(label: String, text: String) =
         screen.onNode(hasText(label) and hasSetTextAction()).performTextReplacement(text)
 
+    /** For a label that several fields have. */
+    protected fun fill(label: String, current: String, text: String) =
+        screen.onNode(hasText(label) and hasText(current) and hasSetTextAction()).performTextReplacement(text)
+
     protected fun pickCategory(name: String) {
         tap("Category")
         tap(name)
@@ -150,13 +174,15 @@ abstract class WholeAppTest {
         screen.onAllNodesWithText("PLN", substring = true).assertCountEquals(0)
     }
 
-    protected fun otherUserAdds(vararg transactions: Transaction) = runBlocking {
+    protected fun otherUserAdds(vararg versions: Dated) = otherUserAdds(ledgerWith(versions.asList()))
+
+    protected fun otherUserAdds(versions: Ledger) = runBlocking {
         val phone = PhoneLedger(folder.newFolder())
-        phone.add(versionsOf(transactions.asList()))
+        phone.add(versions)
         sync(phone, remote)
     }
 
-    private fun ledgerOnOtherPhone() = runBlocking {
+    protected fun ledgerOnOtherPhone() = runBlocking {
         val phone = PhoneLedger(folder.newFolder())
         sync(phone, remote)
         phone.ledger

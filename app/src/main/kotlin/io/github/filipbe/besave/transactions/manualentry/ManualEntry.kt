@@ -60,11 +60,10 @@ private fun Ledger.dateProblem(draft: ExpenseDraft, edited: Expense?, today: Loc
     return if (draft.date > firstRefund) DateProblem.AfterRefund(firstRefund) else null
 }
 
-// Each function returns the new version, to be added to the Ledger. Drafts must have no problems.
-
-fun addExpense(draft: ExpenseDraft, user: String, now: Instant): Ledger {
+/** The first version of what the User filled in. */
+fun newExpense(draft: ExpenseDraft, user: String, now: Instant): Expense {
     val addedAt = now.truncatedTo(ChronoUnit.MILLIS)
-    val expense = Expense(
+    return Expense(
         id = newId(),
         version = newId(),
         replaces = null,
@@ -78,8 +77,11 @@ fun addExpense(draft: ExpenseDraft, user: String, now: Instant): Ledger {
         savedAt = addedAt,
         deleted = false,
     )
-    return Ledger(expenseVersions = setOf(expense))
 }
+
+// Each function returns the new version, to be added to the Ledger. Drafts must have no problems.
+
+fun addExpense(draft: ExpenseDraft, user: String, now: Instant) = Ledger(expenseVersions = setOf(newExpense(draft, user, now)))
 
 fun Ledger.editExpense(expense: Expense, draft: ExpenseDraft, user: String, now: Instant) = saveExpense(
     expense.copy(
@@ -103,7 +105,7 @@ private fun Ledger.saveExpense(edited: Expense, user: String, now: Instant) = Le
             version = newId(),
             replaces = edited.version,
             savedBy = user,
-            savedAt = expenseVersions.nextSavedAt(edited.id, now),
+            savedAt = datedVersions.nextSavedAt(edited.id, now),
         )
     )
 )

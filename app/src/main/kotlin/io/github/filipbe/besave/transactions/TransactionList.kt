@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,16 +17,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.ADD_BUTTON_SPACE
 import io.github.filipbe.besave.R
+import io.github.filipbe.besave.banks.BankTransaction
+import io.github.filipbe.besave.banks.reviewing.BankTransactionRow
 import io.github.filipbe.besave.ledger.Ledger
 
-/** Everything in the Ledger, newest first. */
+/** Everything in the Ledger, newest first, below the Bank Transactions that wait for a Review. */
 @Composable
-fun TransactionList(ledger: Ledger, onOpen: (Transaction) -> Unit) {
+fun TransactionList(ledger: Ledger, onReview: (BankTransaction) -> Unit, onOpen: (Transaction) -> Unit) {
     val transactions = remember(ledger) { ledger.transactions.newestFirst() }
+    val toReview = remember(ledger) { ledger.toReview.values.sortedByDescending { it.date } }
 
     // A list even when it is empty, because only something that scrolls can be pulled to refresh.
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = ADD_BUTTON_SPACE)) {
-        if (transactions.isEmpty()) {
+        if (toReview.isNotEmpty()) {
+            item {
+                Text(stringResource(R.string.to_review, toReview.size), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            items(toReview, key = { it.id }) { BankTransactionRow(ledger, it, onReview) }
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+        }
+        if (transactions.isEmpty() && toReview.isEmpty()) {
             item { Text(stringResource(R.string.no_transactions), Modifier.padding(16.dp)) }
         }
         items(transactions, key = { it.id }) { TransactionRow(ledger, it, onOpen) }
@@ -34,18 +45,19 @@ fun TransactionList(ledger: Ledger, onOpen: (Transaction) -> Unit) {
 
 @Composable
 fun TransactionRow(ledger: Ledger, transaction: Transaction, onOpen: (Transaction) -> Unit) {
-    val category = ledger.categoryOf(transaction).name
+    val title = ledger.categoryOf(transaction)?.name ?: stringResource(R.string.own_transfer)
+    val details = listOfNotNull(transaction.date.format(), ledger.otherSideOf(transaction), ledger.bankAccountOf(transaction)?.name)
     ListItem(
         modifier = Modifier.clickable { onOpen(transaction) },
-        supportingContent = { Text(listOf(transaction.date.format(), ledger.otherSideOf(transaction)).filter { it.isNotEmpty() }.joinToString(" · ")) },
+        supportingContent = { Text(details.filter { it.isNotEmpty() }.joinToString(" · ")) },
         trailingContent = { Text(ledgerAmount(transaction), style = MaterialTheme.typography.bodyLarge) },
     ) {
-        Text(if (transaction is Refund) stringResource(R.string.refund_of, category) else category)
+        Text(if (transaction is Refund) stringResource(R.string.refund_of, title) else title)
     }
 }
 
 /** Money that came in stands out with a plus. */
-private fun ledgerAmount(transaction: Transaction) = when (transaction) {
-    is Expense -> transaction.amountPLN.formatPLN()
-    is Refund, is Income -> "+${transaction.amountPLN.formatPLN()}"
+private fun ledgerAmount(transaction: Transaction) = when (transaction.direction) {
+    Direction.Out -> transaction.amountPLN.formatPLN()
+    Direction.In -> "+${transaction.amountPLN.formatPLN()}"
 }

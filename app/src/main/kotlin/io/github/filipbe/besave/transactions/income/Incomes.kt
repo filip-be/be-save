@@ -36,11 +36,10 @@ fun problemsWith(draft: IncomeDraft, today: LocalDate): List<Problem> = listOfNo
     CategoryMissing.takeIf { draft.categoryId == null },
 )
 
-// Each function returns the new version, to be added to the Ledger. Drafts must have no problems.
-
-fun addIncome(draft: IncomeDraft, user: String, now: Instant): Ledger {
+/** The first version of what the User filled in. */
+fun newIncome(draft: IncomeDraft, user: String, now: Instant): Income {
     val addedAt = now.truncatedTo(ChronoUnit.MILLIS)
-    val income = Income(
+    return Income(
         id = newId(),
         version = newId(),
         replaces = null,
@@ -54,8 +53,11 @@ fun addIncome(draft: IncomeDraft, user: String, now: Instant): Ledger {
         savedAt = addedAt,
         deleted = false,
     )
-    return Ledger(incomeVersions = setOf(income))
 }
+
+// Each function returns the new version, to be added to the Ledger. Drafts must have no problems.
+
+fun addIncome(draft: IncomeDraft, user: String, now: Instant) = Ledger(incomeVersions = setOf(newIncome(draft, user, now)))
 
 fun Ledger.editIncome(income: Income, draft: IncomeDraft, user: String, now: Instant) = saveIncome(
     income.copy(
@@ -78,7 +80,7 @@ private fun Ledger.saveIncome(edited: Income, user: String, now: Instant) = Ledg
             version = newId(),
             replaces = edited.version,
             savedBy = user,
-            savedAt = incomeVersions.nextSavedAt(edited.id, now),
+            savedAt = datedVersions.nextSavedAt(edited.id, now),
         )
     )
 )

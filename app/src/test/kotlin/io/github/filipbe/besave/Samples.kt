@@ -1,14 +1,20 @@
 package io.github.filipbe.besave
 
+import io.github.filipbe.besave.banks.BankAccount
+import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.categories.starterLedger
-import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.ledger.BESAVE
+import io.github.filipbe.besave.ledger.Dated
+import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.newId
+import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
+import io.github.filipbe.besave.transactions.PLN
 import io.github.filipbe.besave.transactions.Refund
-import io.github.filipbe.besave.transactions.Transaction
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 val YESTERDAY_NOON: Instant = Instant.parse("2026-12-24T12:00:00Z")
 val NOON: Instant = Instant.parse("2026-12-25T12:00:00Z")
@@ -71,12 +77,41 @@ fun income(
     deleted = false,
 )
 
-/** Only these versions, without the starter Categories. */
-fun versionsOf(transactions: Iterable<Transaction>) = Ledger(
-    expenseVersions = transactions.filterIsInstance<Expense>().toSet(),
-    refundVersions = transactions.filterIsInstance<Refund>().toSet(),
-    incomeVersions = transactions.filterIsInstance<Income>().toSet(),
+fun bankAccount(name: String, number: String? = null, id: String = newId(), by: String = "Anna") =
+    BankAccount(id, newId(), replaces = null, bank = "ING", name = name, number = number, savedBy = by, savedAt = YESTERDAY_NOON)
+
+/** A payment as an import saves it, a day before anyone decides about it. */
+fun bankTransaction(
+    amount: String,
+    name: String = "",
+    direction: Direction = Direction.Out,
+    day: LocalDate = TODAY.minusDays(2),
+    reference: String? = newId(),
+    amountPLN: String? = amount,
+    currency: String = PLN,
+    bankAccount: BankAccount? = null,
+    otherAccount: String? = null,
+    description: String = "",
+) = BankTransaction(
+    id = newId(),
+    version = newId(),
+    replaces = null,
+    addedAt = day.atStartOfDay().toInstant(ZoneOffset.UTC),
+    bankAccountId = bankAccount?.id ?: "account",
+    reference = reference,
+    direction = direction,
+    amount = amount.toBigDecimal(),
+    currency = currency,
+    amountPLN = amountPLN?.toBigDecimal(),
+    date = day,
+    bookedOn = day,
+    name = name,
+    otherAccount = otherAccount,
+    description = description,
+    dismissed = false,
+    savedBy = BESAVE,
+    savedAt = day.atStartOfDay().toInstant(ZoneOffset.UTC),
 )
 
-/** The starter Categories with these Transactions. */
-fun ledgerOf(vararg transactions: Transaction) = starterLedger + versionsOf(transactions.asList())
+/** The starter Categories with these Transactions and Bank Transactions. */
+fun ledgerOf(vararg versions: Dated) = starterLedger + ledgerWith(versions.asList())

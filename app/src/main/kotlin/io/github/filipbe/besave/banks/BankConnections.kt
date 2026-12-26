@@ -1,0 +1,106 @@
+@file:UseSerializers(InstantAsText::class, LocalDateAsText::class)
+
+package io.github.filipbe.besave.banks
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.filipbe.besave.ledger.InstantAsText
+import io.github.filipbe.besave.ledger.LocalDateAsText
+import io.github.filipbe.besave.ledger.replace
+import java.io.File
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.json.Json
+
+private val IMPORT_EVERY = Duration.ofHours(6)
+private val RENEW_BEFORE = Duration.ofDays(7)
+
+/** What this phone needs to reach its User's banks. */
+@Serializable
+data class BankAccess(
+    /** What Enable Banking calls the User's application, or null until they register it. */
+    val applicationId: String? = null,
+    val login: PendingLogin? = null,
+    val connections: List<BankConnection> = emptyList(),
+    val importedAt: Instant? = null,
+)
+
+/** A login that the User has begun in the browser. Only an answer with the same [state] belongs to it. */
+@Serializable
+data class PendingLogin(val state: String, val bank: String, val endsAt: Instant)
+
+@Serializable
+data class BankConnection(val bank: String, val sessionId: String, val endsAt: Instant, val accounts: List<ConnectedAccount>)
+
+@Serializable
+data class ConnectedAccount(
+    /** The id of its Bank Account. */
+    val id: String,
+    /** What Enable Banking calls it in this session, once for each currency. */
+    val uids: List<String>,
+    /** The bank's own name for it. */
+    val name: String,
+    val number: String?,
+    /** Null until the User chooses to import from it. */
+    val startsOn: LocalDate? = null,
+    val paused: Boolean = false,
+    /** The day of the last import that worked. */
+    val importedOn: LocalDate? = null,
+)
+
+val ConnectedAccount.isImported get() = startsOn != null && !paused
+
+/** Whether the User has to log in again soon, so that imports go on. */
+fun BankConnection.needsRenewal(now: Instant) = endsAt < now + RENEW_BEFORE && accounts.any { it.isImported }
+
+fun BankAccess.isImportDue(now: Instant): Boolean {
+    val isRecent = importedAt != null && importedAt in now - IMPORT_EVERY..now
+    return !isRecent && hasImports(now)
+}
+
+fun BankAccess.hasImports(now: Instant) = connections.any { it.endsAt > now && it.accounts.any(ConnectedAccount::isImported) }
+
+/**
+ * Adds a connection that a login has just opened. Accounts that were already connected move into it with everything
+ * the User chose for them, and a connection that has none left goes away.
+ */
+fun List<BankConnection>.with(new: BankConnection): List<BankConnection> {
+    val known = flatMap { it.accounts }.associateBy { it.id }
+    val accounts = new.accounts.map { account -> known[account.id]?.copy(uids = account.uids) ?: account }
+    val others = map { old -> old.copy(accounts = old.accounts.filter { account -> accounts.none { it.id == account.id } }) }
+    return others.filter { old -> old.accounts.any { it.startsOn != null } } + new.copy(accounts = accounts)
+}
+
+fun BankAccess.withAccount(id: String, change: (ConnectedAccount) -> ConnectedAccount) = copy(
+    connections = connections.map { connection ->
+        connection.copy(accounts = connection.accounts.map { if (it.id == id) change(it) else it })
+    }
+)
+
+/** Keeps the phone's [BankAccess] in its own file. It never becomes part of the Ledger. */
+class BankConnections(folder: File) {
+    private val file = File(folder, "bank-connections.json")
+
+    var access by mutableStateOf(BankAccess())
+        private set
+
+    /** Reads the file. Call it once, before anything else. */
+    @Synchronized
+    fun open() {
+        if (file.exists()) access = json.decodeFromString(file.readText())
+    }
+
+    @Synchronized
+    fun change(edit: (BankAccess) -> BankAccess) {
+        val changed = edit(access)
+        if (changed == access) return
+        replace(file, json.encodeToString(changed))
+        access = changed
+    }
+}
+
+private val json = Json { ignoreUnknownKeys = true }

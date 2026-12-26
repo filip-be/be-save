@@ -28,5 +28,5 @@ class HistoryTest {
         assertEquals("gift", (latest.saved as Expense).note)
     }
 
-    private fun HistoryEntry.amountChange() = "${saved.savedBy} ${before!!.amountPLN} → ${saved.amountPLN}"
+    private fun HistoryEntry.amountChange() = "${saved.savedBy} ${(before as Expense).amountPLN} → ${(saved as Expense).amountPLN}"
 }

@@ -1,9 +1,12 @@
 package io.github.filipbe.besave.ledger
 
+import io.github.filipbe.besave.banks.BankAccount
+import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.categories.Category
 import io.github.filipbe.besave.categories.CategoryGroup
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
+import io.github.filipbe.besave.transactions.OwnTransfer
 import io.github.filipbe.besave.transactions.Refund
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -19,24 +22,47 @@ data class Ledger(
     @SerialName("expenses") val expenseVersions: Set<Expense> = emptySet(),
     @SerialName("refunds") val refundVersions: Set<Refund> = emptySet(),
     @SerialName("incomes") val incomeVersions: Set<Income> = emptySet(),
+    @SerialName("ownTransfers") val ownTransferVersions: Set<OwnTransfer> = emptySet(),
+    @SerialName("bankTransactions") val bankTransactionVersions: Set<BankTransaction> = emptySet(),
+    @SerialName("bankAccounts") val bankAccountVersions: Set<BankAccount> = emptySet(),
 ) {
+    /** Transactions of every kind together with Bank Transactions. */
+    val datedVersions: List<Dated> by lazy {
+        listOf(expenseVersions, refundVersions, incomeVersions, ownTransferVersions, bankTransactionVersions).flatten()
+    }
+
     // What the Ledger says now, by id.
 
     val groups by lazy { groupVersions.latest() }
 
     val categories by lazy { categoryVersions.latest() }
 
+    val bankAccounts by lazy { bankAccountVersions.latest() }
+
+    /**
+     * A Transaction made from a Bank Transaction has the same id, and so has every later decision about it.
+     * Only the latest one counts, whatever its kind, so nothing is ever counted twice.
+     */
+    private val counting by lazy { datedVersions.latest() }
+
     /** Leaves out an Expense whose new Category has not arrived yet. */
-    val expenses by lazy { expenseVersions.latest().filterValues { !it.deleted && it.categoryId in categories } }
+    val expenses by lazy { counting.only<Expense>().filterValues { !it.deleted && it.categoryId in categories } }
 
     /** Leaves out Refunds whose Expense is deleted or has not arrived yet. */
-    val refunds by lazy { refundVersions.latest().filterValues { !it.deleted && it.expenseId in expenses } }
+    val refunds by lazy { counting.only<Refund>().filterValues { !it.deleted && it.expenseId in expenses } }
 
     /** Leaves out an Income whose new Category has not arrived yet. */
-    val incomes by lazy { incomeVersions.latest().filterValues { !it.deleted && it.categoryId in categories } }
+    val incomes by lazy { counting.only<Income>().filterValues { !it.deleted && it.categoryId in categories } }
 
-    val size
-        get() = groupVersions.size + categoryVersions.size + expenseVersions.size + refundVersions.size + incomeVersions.size
+    val ownTransfers by lazy { counting.only<OwnTransfer>().filterValues { !it.deleted } }
+
+    /** What the banks reported, whatever was decided about it later. */
+    val bankTransactions by lazy { bankTransactionVersions.latest() }
+
+    /** The Bank Transactions that wait for a Review. */
+    val toReview by lazy { counting.only<BankTransaction>().filterValues { !it.dismissed } }
+
+    val size get() = groupVersions.size + categoryVersions.size + bankAccountVersions.size + datedVersions.size
 
     operator fun plus(other: Ledger) = Ledger(
         groupVersions + other.groupVersions,
@@ -44,6 +70,9 @@ data class Ledger(
         expenseVersions + other.expenseVersions,
         refundVersions + other.refundVersions,
         incomeVersions + other.incomeVersions,
+        ownTransferVersions + other.ownTransferVersions,
+        bankTransactionVersions + other.bankTransactionVersions,
+        bankAccountVersions + other.bankAccountVersions,
     )
 
     operator fun minus(other: Ledger) = Ledger(
@@ -52,5 +81,20 @@ data class Ledger(
         expenseVersions - other.expenseVersions,
         refundVersions - other.refundVersions,
         incomeVersions - other.incomeVersions,
+        ownTransferVersions - other.ownTransferVersions,
+        bankTransactionVersions - other.bankTransactionVersions,
+        bankAccountVersions - other.bankAccountVersions,
     )
 }
+
+private inline fun <reified V : Version> Map<String, Version>.only(): Map<String, V> =
+    values.filterIsInstance<V>().associateBy { it.id }
+
+/** A part of the Ledger with only these versions. */
+fun ledgerWith(versions: Iterable<Dated>) = Ledger(
+    expenseVersions = versions.filterIsInstance<Expense>().toSet(),
+    refundVersions = versions.filterIsInstance<Refund>().toSet(),
+    incomeVersions = versions.filterIsInstance<Income>().toSet(),
+    ownTransferVersions = versions.filterIsInstance<OwnTransfer>().toSet(),
+    bankTransactionVersions = versions.filterIsInstance<BankTransaction>().toSet(),
+)

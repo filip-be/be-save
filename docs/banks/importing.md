@@ -10,12 +10,14 @@ BeSave does with it what the Users did last time with the same Merchant or Payer
 
 An imported Transaction shows its Bank Account, what the bank wrote about it, and the original amount if it was not in PLN. It can be edited and deleted like any other.
 
+<img src="importing.png" width="260" alt="An imported Expense with its Bank Account, the original amount in EUR, what the bank wrote and its History">
+
 ## Rules
 
 - Each Bank Transaction is imported once, even if several Users import from the same Bank Account or the bank gives it a new number later. Equal payments on one day stay separate: BeSave always has as many of them as the bank reports. Once its Transaction is deleted, it does not come back.
 - Only what the bank has booked is imported, so a card payment appears after a day or a few. It is still dated on the day the User paid, or on the booking day if the bank does not report the other.
 - The starting date of a Bank Account is compared with the booking day.
-- "The same" Merchant or Payer has the same name, whatever its case, and the money goes in the same direction. The Users' latest decision counts, also one made by hand. Correcting an imported Transaction therefore changes what happens to the next one.
+- "The same" Merchant or Payer has the same name, whatever its case, and the money goes in the same direction. The Users' latest decision counts, also one made by hand. Correcting an imported Transaction therefore changes what happens to the next one. If a User corrected a name, the next one gets the corrected name too.
 - An Own Transfer is also recognised by the other account's number. Without that, a Bank Transaction that names nobody, such as a fee, always waits for a Review.
 - A Refund is never recognised by itself, because it needs its Expense. A Retired Category is not used again either. Both wait for a Review.
 - Amounts in other currencies are converted with the latest average rate that the National Bank of Poland published before the day of the Transaction. The User can correct the result. If the bank has no rate for a currency, the Bank Transaction waits for a Review, where the User types the amount in PLN.
@@ -31,3 +33,4 @@ An imported Transaction shows its Bank Account, what the bank wrote about it, an
 ## References
 
 - [Scenarios](importing.feature)
+- Code: [banks/importing](../../app/src/main/kotlin/io/github/filipbe/besave/banks/importing)

@@ -4,9 +4,13 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.filipbe.besave.banks.BankConnections
+import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
+import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import java.io.File
+import java.time.Instant
 import java.time.ZoneOffset
 import java.util.TimeZone
 import org.junit.After
@@ -85,6 +89,60 @@ class DocsScreenshots : WholeAppTest() {
     }
 
     @Test
+    fun bankAccounts() {
+        val shared = FakeAccount("Konto wspólne", "PL10000000000000000000000417")
+        banks.accounts["ING"] = listOf(shared, FakeAccount("Konto oszczędnościowe", "PL10000000000000000000000852"))
+        otherUserAdds(Ledger(bankAccountVersions = setOf(everyday, savings)))
+        open()
+        model.banks.register("made-up")
+        model.logInToBank("ING") { openPage = it }
+        screen.waitForIdle()
+        model.bankRedirect = banks.logInOn(openPage!!)
+        screen.waitForIdle()
+        tap(shared.name)
+        fill("Name in BeSave", "Dom")
+        shoot("banks/bank-accounts-choose")
+
+        tap("Import")
+        BankConnections(phoneFolder).run {
+            open()
+            // The end would otherwise be another day in every screenshot.
+            change { access -> access.copy(connections = access.connections.map { it.copy(endsAt = Instant.parse("2099-06-22T12:00:00Z")) }) }
+        }
+        openAgain()
+        screen.onNodeWithContentDescription("More").performClick()
+        tap("Bank Accounts")
+        shoot("banks/bank-accounts")
+    }
+
+    @Test
+    fun importingAndReviewing() {
+        val hotel = bankTransaction(
+            "120.00", "HOTEL BERLIN", day = TODAY.withDayOfMonth(20), currency = "EUR", amountPLN = "510.00",
+            bankAccount = everyday, description = "Płatność kartą 20.12.2026 Berlin DE",
+        )
+        val decision = expense("510.00", hotel.date, "podroze", id = hotel.id)
+            .copy(addedAt = hotel.addedAt, replaces = hotel.version, merchant = "Hotel Berlin", savedAt = NOON)
+        val cinema = bankTransaction(
+            "45.00", "KINO MUZA", day = TODAY.withDayOfMonth(23), bankAccount = everyday, description = "Płatność kartą 23.12.2026 Poznań PL",
+        )
+        val moneyBack = bankTransaction("80.00", "ZALANDO SE", Direction.In, day = TODAY.withDayOfMonth(22), bankAccount = everyday)
+        otherUserAdds(Ledger(bankAccountVersions = setOf(everyday, savings)))
+        otherUserAdds(*decemberTransactions, hotel, decision, cinema, moneyBack)
+        open()
+        tap("Transactions")
+        shoot("banks/reviewing-list")
+
+        tap("KINO MUZA")
+        pickCategory("Wyjścia")
+        shoot("banks/reviewing")
+        screen.onNodeWithContentDescription("Back").performClick()
+
+        tap("510.00 PLN")
+        shoot("banks/importing")
+    }
+
+    @Test
     fun categories() {
         open()
         tap("Categories")
@@ -113,6 +171,9 @@ class DocsScreenshots : WholeAppTest() {
         open()
         shoot("access/app-lock")
     }
+
+    private val everyday = bankAccount("Codzienne", "10000000000000000000000123")
+    private val savings = bankAccount("Oszczędności", "10000000000000000000000456")
 
     private val jacket = shopping("240.00", 5, "ubrania", "Reserved", by = "Ben")
     private val dinner = shopping("55.00", 19, "restauracje", "Pizzeria", by = "Ben")

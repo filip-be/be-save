@@ -84,7 +84,7 @@ private fun RemoteFile.toSyncedFile() = SyncedFile(ledgerFrom(content), etag)
 private fun File.ledgerFiles() = listFiles().orEmpty().filter { isLedgerFile(it.name) }
 
 /** Leaves either the old file or the new one, also if the phone switches off in between. */
-private fun replace(file: File, content: String) {
+fun replace(file: File, content: String) {
     file.parentFile!!.mkdirs()
     val new = File(file.path + ".new")
     FileOutputStream(new).use {

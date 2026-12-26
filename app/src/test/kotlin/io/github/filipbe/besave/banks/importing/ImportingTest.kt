@@ -1,0 +1,424 @@
+package io.github.filipbe.besave.banks.importing
+
+import io.github.filipbe.besave.FakeAccount
+import io.github.filipbe.besave.FakeBanks
+import io.github.filipbe.besave.NOON
+import io.github.filipbe.besave.Payment
+import io.github.filipbe.besave.TODAY
+import io.github.filipbe.besave.banks.bankaccounts.nameBankAccount
+import io.github.filipbe.besave.banks.reviewing.OwnTransferDraft
+import io.github.filipbe.besave.banks.reviewing.decide
+import io.github.filipbe.besave.banks.reviewing.newOwnTransfer
+import io.github.filipbe.besave.categories.retireCategory
+import io.github.filipbe.besave.expense
+import io.github.filipbe.besave.income
+import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.ledger.LocalFolder
+import io.github.filipbe.besave.ledger.PhoneLedger
+import io.github.filipbe.besave.ledger.ledgerWith
+import io.github.filipbe.besave.ledger.syncing.sync
+import io.github.filipbe.besave.overview.Period
+import io.github.filipbe.besave.overview.RefundsCount
+import io.github.filipbe.besave.overview.overview
+import io.github.filipbe.besave.refund
+import io.github.filipbe.besave.transactions.Direction
+import io.github.filipbe.besave.transactions.Expense
+import io.github.filipbe.besave.transactions.Transaction
+import io.github.filipbe.besave.transactions.bankAccountOf
+import io.github.filipbe.besave.transactions.manualentry.deleteExpense
+import io.github.filipbe.besave.transactions.manualentry.editExpense
+import io.github.filipbe.besave.transactions.manualentry.toDraft
+import io.github.filipbe.besave.transactions.transactions
+import java.time.Instant
+import java.time.LocalDate
+import java.time.Year
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+private const val MY_OTHER_ACCOUNT = "10000000000000000000000009"
+
+/** Importing through the real clients, from made-up banks. */
+class ImportingTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val bank = FakeBanks()
+    private val everyday = FakeAccount("Konto osobiste", "PL10000000000000000000000001")
+    private val savings = FakeAccount("Konto oszczędnościowe", "PL10000000000000000000000002")
+    private val mine by lazy { Phone("Anna") }
+    private val remote by lazy { LocalFolder(folder.newFolder()) }
+
+    init {
+        bank.accounts["ING"] = listOf(everyday, savings)
+    }
+
+    @After
+    fun stop() = bank.close()
+
+    // @id:banks/importing/does-the-same-as-last-time
+    @Test
+    fun `handles a familiar name like last time`() = runTest {
+        val before = TODAY.minusDays(9)
+        val fuel = expense("200.00", before, "paliwo").copy(merchant = "Orlen")
+        val salary = income("5000.00", before, "wynagrodzenie", payer = "Pracodawca")
+        val exchange = newOwnTransfer(OwnTransferDraft("100", before, "Kantor"), Direction.Out, "Anna", NOON)
+        mine.connect()
+        mine.phone.add(ledgerWith(listOf(fuel, salary, exchange)))
+
+        everyday.payments += Payment("180.00", "ORLEN", "1")
+        everyday.payments += Payment("5100.00", "Pracodawca", "2", incoming = true)
+        everyday.payments += Payment("300.00", "Kantor", "3")
+        mine.import()
+
+        val ledger = mine.phone.ledger
+        assertEquals("paliwo", (ledger.imported("180.00") as Expense).categoryId)
+        assertEquals("wynagrodzenie", ledger.incomes.getValue(ledger.imported("5100.00").id).categoryId)
+        assertTrue(ledger.imported("300.00").id in ledger.ownTransfers)
+        for (amount in listOf("180.00", "5100.00", "300.00")) {
+            assertEquals("Codzienne", ledger.bankAccountOf(ledger.imported(amount))!!.name)
+        }
+        assertTrue(ledger.toReview.isEmpty())
+    }
+
+    // @id:banks/importing/latest-decision-counts
+    @Test
+    fun `follows a correction of an imported Expense`() = runTest {
+        mine.connect()
+        mine.phone.add(ledgerWith(listOf(expense("50.00", categoryId = "ubrania").copy(merchant = "Allegro"))))
+        everyday.payments += Payment("10.00", "Allegro", "1")
+        mine.import()
+
+        val wrong = mine.phone.ledger.imported("10.00") as Expense
+        assertEquals("ubrania", wrong.categoryId)
+        mine.save { editExpense(wrong, wrong.toDraft().copy(categoryId = "hobby"), "Anna", NOON) }
+        everyday.payments += Payment("20.00", "Allegro", "2")
+        mine.import()
+
+        assertEquals("hobby", (mine.phone.ledger.imported("20.00") as Expense).categoryId)
+    }
+
+    // @id:banks/importing/latest-decision-counts
+    @Test
+    fun `remembers a corrected Merchant by the name the bank sends`() = runTest {
+        mine.connect()
+        everyday.payments += Payment("10.00", "BIEDRONKA 1234 WARSZAWA", "1")
+        mine.import()
+        mine.decide("10.00", expense("10.00", categoryId = "zakupy-spozywcze").copy(merchant = "Biedronka"))
+
+        everyday.payments += Payment("20.00", "BIEDRONKA 1234 WARSZAWA", "2")
+        mine.import()
+
+        assertEquals("Biedronka", (mine.phone.ledger.imported("20.00") as Expense).merchant)
+    }
+
+    // @id:banks/importing/unfamiliar-waits-for-review
+    @Test
+    fun `leaves what it cannot decide to a Review`() = runTest {
+        mine.connect()
+        val jacket = expense("200.00").copy(merchant = "Zalando")
+        val ticket = expense("4.40", categoryId = "bilety").copy(merchant = "MPK")
+        mine.phone.add(ledgerWith(listOf(jacket, refund("50.00", of = jacket), ticket)))
+        mine.save { retireCategory(categories.getValue("bilety"), "Anna", NOON) }
+        val before = mine.phone.ledger.thisYear()
+
+        everyday.payments += Payment("45.00", "Kino Muza", "1")
+        everyday.payments += Payment("4.40", "MPK", "2")
+        everyday.payments += Payment("80.00", "Zalando", "3", incoming = true)
+        mine.import()
+
+        assertEquals(setOf("Kino Muza", "MPK", "Zalando"), mine.phone.ledger.toReview.values.map { it.name }.toSet())
+        assertEquals(before, mine.phone.ledger.thisYear())
+    }
+
+    // @id:banks/importing/transfer-between-bank-accounts
+    @Test
+    fun `sees money that moved between Bank Accounts`() = runTest {
+        mine.connect()
+        val before = mine.phone.ledger.thisYear()
+
+        everyday.payments += Payment("500.00", "Anna", "1", otherAccount = "10 0000 0000 0000 0000 0000 0002")
+        savings.payments += Payment("500.00", "Anna", "1", otherAccount = everyday.iban, incoming = true)
+        mine.import()
+
+        val transfers = mine.phone.ledger.ownTransfers.values
+        assertEquals(listOf("500.00", "500.00"), transfers.map { it.amountPLN.toString() })
+        assertEquals(setOf("Codzienne", "Oszczędności"), transfers.map { mine.phone.ledger.bankAccountOf(it)!!.name }.toSet())
+        assertEquals(before, mine.phone.ledger.thisYear())
+    }
+
+    // @id:banks/importing/imports-each-once
+    @Test
+    fun `adds nothing twice`() = runTest {
+        mine.connect()
+        everyday.payments += Payment("12.00", "Piekarnia", "1")
+        everyday.payments += Payment("12.00", "Piekarnia", "2")
+        mine.import()
+        val once = mine.phone.ledger
+
+        mine.import()
+
+        assertEquals(once, mine.phone.ledger)
+        assertEquals(2, mine.phone.ledger.toReview.size)
+    }
+
+    // @id:banks/importing/changed-details-do-not-duplicate
+    @Test
+    fun `recognises a payment under a new number`() = runTest {
+        mine.connect()
+        everyday.payments += Payment("12.00", "Piekarnia", "old")
+        mine.import()
+
+        everyday.payments[0] = Payment("12.00", "Piekarnia", "new")
+        repeat(2) { mine.import() }
+
+        assertEquals(1, mine.phone.ledger.toReview.size)
+    }
+
+    // @id:banks/importing/equal-payments-stay-separate
+    @Test
+    fun `keeps two equal payments, whatever the number of the first`() = runTest {
+        for (numberOfFirst in listOf("old", "new")) {
+            val phone = Phone("Anna").apply { connect() }
+            everyday.payments.clear()
+            everyday.payments += Payment("12.00", "Piekarnia", "old")
+            phone.import()
+
+            everyday.payments[0] = Payment("12.00", "Piekarnia", numberOfFirst)
+            everyday.payments += Payment("12.00", "Piekarnia", "second")
+            repeat(2) { phone.import() }
+
+            assertEquals(numberOfFirst, 2, phone.phone.ledger.toReview.size)
+        }
+    }
+
+    // @id:banks/importing/deleted-stays-deleted
+    @Test
+    fun `does not bring back what was deleted`() = runTest {
+        mine.connect()
+        mine.phone.add(ledgerWith(listOf(expense("50.00", categoryId = "paliwo").copy(merchant = "Orlen"))))
+        everyday.payments += Payment("180.00", "Orlen", "1")
+        mine.import()
+
+        mine.save { deleteExpense(imported("180.00") as Expense, "Anna", NOON) }
+        mine.import()
+
+        assertEquals(listOf("50.00"), mine.phone.ledger.transactions.map { it.amountPLN.toString() })
+        assertTrue(mine.phone.ledger.toReview.isEmpty())
+    }
+
+    // @id:banks/importing/edits-survive-another-users-import
+    @Test
+    fun `keeps an edit when another User imports the same later, also without having synced`() = runTest {
+        for (syncsFirst in listOf(true, false)) {
+            val remote = LocalFolder(folder.newFolder())
+            val mine = Phone("Anna").apply { connect() }
+            val theirs = Phone("Ben").apply { connect() }
+            val fuel = expense("50.00", categoryId = "paliwo").copy(merchant = "Orlen")
+            for (phone in listOf(mine, theirs)) phone.phone.add(ledgerWith(listOf(fuel)))
+            everyday.payments.clear()
+            everyday.payments += Payment("180.00", "Orlen", "1")
+
+            mine.import()
+            mine.save { (imported("180.00") as Expense).let { editExpense(it, it.toDraft().copy(categoryId = "podroze"), "Anna", NOON) } }
+            sync(mine.phone, remote)
+            if (syncsFirst) sync(theirs.phone, remote)
+            theirs.import(NOON.plusSeconds(3600))
+            for (phone in listOf(theirs, mine)) sync(phone.phone, remote)
+
+            for (phone in listOf(mine, theirs)) {
+                assertEquals("podroze", (phone.phone.ledger.imported("180.00") as Expense).categoryId)
+                assertEquals(2, phone.phone.ledger.transactions.size)
+            }
+        }
+    }
+
+    // @id:banks/importing/ignores-pending
+    @Test
+    fun `waits until the bank books a payment`() = runTest {
+        mine.connect()
+        everyday.payments += Payment("12.00", "Piekarnia", "1", status = "PDNG")
+        mine.import()
+        assertTrue(mine.phone.ledger.bankTransactions.isEmpty())
+
+        everyday.payments[0] = Payment("12.00", "Piekarnia", "1")
+        mine.import()
+        assertEquals(1, mine.phone.ledger.toReview.size)
+    }
+
+    // @id:banks/importing/converts-other-currencies
+    @Test
+    fun `converts with the last rate from before the day`() = runTest {
+        val monday = LocalDate.parse("2026-11-16")
+        bank.rates["EUR"] = mapOf(monday.minusDays(4) to "4.1000", monday.minusDays(3) to "4.2500", monday to "4.9000")
+        mine.connect(startsOn = monday.withDayOfMonth(1))
+        everyday.payments += Payment("20.00", "Hotel", "1", currency = "EUR", bookedOn = monday.plusDays(1), paidOn = monday)
+        mine.import()
+
+        val hotel = mine.phone.ledger.toReview.values.single()
+        assertEquals("85.00", hotel.amountPLN.toString())
+        assertEquals("20.00 EUR", "${hotel.amount} ${hotel.currency}")
+    }
+
+    // @id:banks/importing/one-bank-fails
+    @Test
+    fun `imports from the other banks when one fails, and catches up later`() = runTest {
+        val shared = FakeAccount("Konto wspólne", "PL10000000000000000000000003")
+        bank.accounts["Alior"] = listOf(shared)
+        mine.connect()
+        mine.connect("Alior")
+        everyday.payments += Payment("1.00", "Kiosk", "1")
+        shared.payments += Payment("2.00", "Kiosk", "2")
+
+        bank.down += "ING"
+        assertEquals(listOf(ImportFailure("ING", "Enable Banking answered 400 ASPSP_ERROR")), mine.import())
+        assertEquals(listOf("2.00"), mine.phone.ledger.toReview.values.map { it.amount.toString() })
+
+        bank.down.clear()
+        assertTrue(mine.import(NOON.plusSeconds(86_400 * 60), TODAY.plusDays(60)).isEmpty())
+        assertEquals(setOf("1.00", "2.00"), mine.phone.ledger.toReview.values.map { it.amount.toString() }.toSet())
+    }
+
+    // @id:banks/importing/nameless-waits-for-review
+    @Test
+    fun `does not take one nameless payment for another`() = runTest {
+        mine.connect()
+        everyday.payments += Payment("200.00", reference = "1", text = "Wypłata z bankomatu")
+        mine.import()
+        mine.decideOwnTransfer("200.00")
+
+        everyday.payments += Payment("5.00", reference = "2", text = "Opłata za kartę")
+        mine.import()
+
+        assertEquals(listOf("5.00"), mine.phone.ledger.toReview.values.map { it.amount.toString() })
+    }
+
+    // @id:banks/importing/recognises-own-account-number
+    @Test
+    fun `recognises an account that is not connected`() = runTest {
+        mine.connect()
+        everyday.payments += Payment("100.00", "Anna", "1", otherAccount = MY_OTHER_ACCOUNT)
+        mine.import()
+        mine.decideOwnTransfer("100.00")
+
+        everyday.payments += Payment("150.00", reference = "2", otherAccount = "PL$MY_OTHER_ACCOUNT")
+        mine.import()
+
+        assertTrue(mine.phone.ledger.imported("150.00").id in mine.phone.ledger.ownTransfers)
+    }
+
+    @Test
+    fun `does not go by the account number for an Expense, because payment services share theirs`() = runTest {
+        mine.connect()
+        everyday.payments += Payment("100.00", "Allegro", "1", otherAccount = MY_OTHER_ACCOUNT)
+        mine.import()
+        mine.decide("100.00", expense("100.00"))
+
+        everyday.payments += Payment("150.00", "Kino Muza", "2", otherAccount = MY_OTHER_ACCOUNT)
+        mine.import()
+
+        assertEquals("Kino Muza", mine.phone.ledger.toReview.values.single().name)
+    }
+
+    // @id:banks/importing/dated-when-paid
+    @Test
+    fun `dates a payment on the day it was made, if the bank says so`() = runTest {
+        mine.connect()
+        mine.phone.add(ledgerWith(listOf(expense("50.00", categoryId = "paliwo").copy(merchant = "Orlen"))))
+        val booked = LocalDate.parse("2026-12-02")
+        everyday.payments += Payment("1.00", "Orlen", "1", bookedOn = booked, paidOn = LocalDate.parse("2026-11-30"))
+        everyday.payments += Payment("2.00", "Orlen", "2", bookedOn = booked)
+        mine.import()
+
+        assertEquals(LocalDate.parse("2026-11-30"), mine.phone.ledger.imported("1.00").date)
+        assertEquals(booked, mine.phone.ledger.imported("2.00").date)
+    }
+
+    // @id:banks/importing/currency-without-a-rate
+    @Test
+    fun `leaves a payment without a rate to a Review, even from a familiar Merchant`() = runTest {
+        mine.connect()
+        mine.phone.add(ledgerWith(listOf(expense("50.00", categoryId = "paliwo").copy(merchant = "Orlen"))))
+        everyday.payments += Payment("7.00", "Orlen", "1", currency = "XYZ")
+        everyday.payments += Payment("180.00", "Orlen", "2")
+        mine.import()
+
+        assertEquals("paliwo", (mine.phone.ledger.imported("180.00") as Expense).categoryId)
+        assertEquals(null, mine.phone.ledger.toReview.values.single().amountPLN)
+    }
+
+    @Test
+    fun `imports only what was booked from the starting date on`() = runTest {
+        mine.connect(startsOn = TODAY)
+        // Paid on the starting date, but only the booking day counts.
+        everyday.payments += Payment("1.00", "Kiosk", "1", bookedOn = TODAY.minusDays(1), paidOn = TODAY)
+        everyday.payments += Payment("2.00", "Kiosk", "2", bookedOn = TODAY, paidOn = TODAY.minusDays(1))
+        mine.import()
+
+        assertEquals(listOf("2.00"), mine.phone.ledger.toReview.values.map { it.amount.toString() })
+    }
+
+    @Test
+    fun `phones end up with the same Ledger, whoever imports and syncs first`() = runTest {
+        everyday.payments += Payment("180.00", "Orlen", "1")
+        everyday.payments += Payment("45.00", "Kino Muza", null)
+        everyday.payments += Payment("45.00", "Kino Muza", null)
+        val decisions = listOf("paliwo", "podroze").map { expense("50.00", categoryId = it).copy(merchant = "Orlen") }
+
+        val shown = listOf(listOf(0, 1, 0), listOf(1, 0, 1)).map { order ->
+            val remote = LocalFolder(folder.newFolder())
+            val phones = listOf(Phone("Anna"), Phone("Ben"))
+            phones.zip(decisions).forEach { (phone, decision) ->
+                phone.connect()
+                phone.phone.add(ledgerWith(listOf(decision)))
+            }
+            // Offline, so each phone follows only the decision of its own User.
+            for (index in order) phones[index].import()
+            for (index in order) sync(phones[index].phone, remote)
+
+            assertEquals(phones[0].phone.ledger, phones[1].phone.ledger)
+            assertEquals(2, phones[0].phone.ledger.toReview.size)
+            phones[0].phone.ledger.imported("180.00")
+        }
+        assertEquals(shown[0], shown[1])
+    }
+
+    // ---- What Users do
+
+    /** A phone whose User is connected to banks. */
+    private inner class Phone(val user: String) {
+        private val phoneFolder = folder.newFolder()
+        val phone = PhoneLedger(phoneFolder)
+        private val banks = bank.on(phoneFolder)
+
+        suspend fun connect(name: String = "ING", startsOn: LocalDate = TODAY.withDayOfMonth(1)) {
+            val redirect = bank.logInOn(banks.startLogin(name, NOON))
+            val connection = banks.finishLogin(banks.loginOf(redirect)!!, redirect.code)!!
+            val names = mapOf(everyday.name to "Codzienne", savings.name to "Oszczędności")
+            for (account in connection.accounts) {
+                save { nameBankAccount(account, name, names[account.name] ?: account.name, user, NOON) }
+                banks.startImporting(account.id, startsOn)
+            }
+        }
+
+        suspend fun import(now: Instant = NOON, today: LocalDate = TODAY) = banks.import(phone, now, today)
+
+        fun save(change: Ledger.() -> Ledger) = phone.add(phone.ledger.change())
+
+        fun decide(amount: String, decision: Transaction) = save {
+            decide(toReview.values.first { it.amount.toString() == amount }, decision, NOON)
+        }
+
+        fun decideOwnTransfer(amount: String) =
+            decide(amount, newOwnTransfer(OwnTransferDraft(amount, TODAY, ""), Direction.Out, user, NOON))
+    }
+
+    private fun Ledger.imported(amount: String) =
+        transactions.single { it.amountPLN.toString() == amount && it.id in bankTransactions }
+
+    private fun Ledger.thisYear() = RefundsCount.entries.map { overview(Period.WholeYear(Year.from(TODAY)), it) }
+}

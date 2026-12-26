@@ -1,0 +1,602 @@
+package io.github.filipbe.besave
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import io.github.filipbe.besave.banks.BankConnections
+import io.github.filipbe.besave.banks.BankRedirect
+import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.ledger.NoConnectionException
+import io.github.filipbe.besave.transactions.Direction
+import io.github.filipbe.besave.transactions.Expense
+import io.github.filipbe.besave.transactions.format
+import java.io.File
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.annotation.Config
+
+/** Banks as a User sees them. */
+@Config(qualifiers = "w411dp-h3000dp")
+class BanksAppTest : WholeAppTest() {
+    private val everyday = FakeAccount("Konto osobiste", "PL10000000000000000000000001")
+    private val holidays = FakeAccount("Konto wakacyjne", "PL10000000000000000000000002")
+
+    init {
+        banks.accounts["ING"] = listOf(everyday, holidays)
+    }
+
+    // ---- Bank accounts
+
+    // @id:banks/bank-accounts/connects-chosen-accounts
+    @Test
+    fun `registers, connects a bank and imports only from the chosen account`() {
+        pay(everyday, "45.00", "Kino Muza")
+        pay(holidays, "900.00", "Hotel")
+        open()
+
+        openBankAccounts()
+        tap("Connect a bank")
+        see("besave://bank")
+        fill("Application id", "my-application")
+        tap("Save")
+        tap("ING")
+        comeBackFromTheBank()
+
+        tap("Konto osobiste")
+        fill("Name in BeSave", "Codzienne")
+        see("Date: ${today.withDayOfMonth(1).format()}")
+        tap("Import")
+
+        see("Codzienne")
+        screen.onNodeWithText("Konto wakacyjne").assertDoesNotExist()
+        assertEquals(listOf("Codzienne"), ledgerOnOtherPhone().bankAccounts.values.map { it.name })
+        assertEquals(listOf("Kino Muza"), ledgerOnOtherPhone().toReview.values.map { it.name })
+    }
+
+    // @id:banks/bank-accounts/refused-login-connects-nothing
+    @Test
+    fun `says that a cancelled login connected nothing, and tries again`() {
+        open()
+        register()
+        logInTo("ING")
+        model.bankRedirect = banks.logInOn(openPage!!).copy(code = null)
+
+        see("ING was not connected.")
+        assertTrue(banks.sessions.isEmpty())
+
+        logInTo("ING")
+        comeBackFromTheBank()
+        see("Konto osobiste")
+    }
+
+    @Test
+    fun `ignores a way back that this phone did not ask for`() {
+        open()
+        register()
+        logInTo("ING")
+        tap("Connect a bank")
+
+        model.bankRedirect = BankRedirect("another state", code = "ING")
+        screen.waitForIdle()
+
+        see("ING")
+        assertTrue(banks.sessions.isEmpty())
+        comeBackFromTheBank()
+        see("Konto osobiste")
+    }
+
+    @Test
+    fun `finishes a login after Android closed the app`() {
+        open()
+        register()
+        logInTo("ING")
+
+        openAgain()
+        comeBackFromTheBank()
+
+        see("Konto osobiste")
+    }
+
+    // @id:banks/bank-accounts/renames-an-account
+    @Test
+    fun `renames a Bank Account that another User connected`() {
+        val account = bankAccount("Codzienne", by = "Ben")
+        val payment = bankTransaction("45.00", "Kino Muza", day = yesterday, bankAccount = account)
+        val fuel = bankTransaction("180.00", "Orlen", day = yesterday, bankAccount = account)
+        otherUserAdds(Ledger(bankAccountVersions = setOf(account)))
+        otherUserAdds(payment, fuel, expense("180.00", yesterday, "paliwo", id = fuel.id))
+        open()
+
+        openBankAccounts()
+        tap("Codzienne")
+        fill("Name", "Wspólne")
+        tap("Save")
+        goBack()
+
+        tap("Transactions")
+        screen.onAllNodesWithText("${yesterday.format()} · Wspólne").assertCountEquals(2)
+        screen.onAllNodesWithText("Codzienne", substring = true).assertCountEquals(0)
+        assertEquals("Wspólne", ledgerOnOtherPhone().bankAccounts.values.single().name)
+    }
+
+    // @id:banks/bank-accounts/pauses-imports
+    @Test
+    fun `imports what was missed after a pause`() {
+        open()
+        connect(everyday to "Codzienne", holidays to "Wakacje")
+        screen.onNodeWithContentDescription("Import from Codzienne").performClick()
+
+        pay(everyday, "45.00", "Kino Muza")
+        pay(holidays, "900.00", "Hotel")
+        refresh()
+        assertEquals(listOf("Hotel"), model.ledger.toReview.values.map { it.name })
+
+        screen.onNodeWithContentDescription("Import from Codzienne").performClick()
+        screen.waitForIdle()
+        assertEquals(setOf("Hotel", "Kino Muza"), model.ledger.toReview.values.map { it.name }.toSet())
+    }
+
+    // @id:banks/bank-accounts/shared-account-appears-once
+    @Test
+    fun `finds the name that another User gave a shared account`() {
+        pay(everyday, "45.00", "Kino Muza")
+        open()
+        connect(everyday to "Dom")
+        signOutForGood()
+
+        // Another User on another phone.
+        phoneFolder.deleteRecursively()
+        openAgain()
+        tap("Sign in with Google")
+        register()
+        logInTo("ING")
+        comeBackFromTheBank()
+        tap("Konto osobiste")
+        see("Dom")
+        tap("Import")
+
+        assertEquals(listOf("Dom"), ledgerOnOtherPhone().bankAccounts.values.map { it.name })
+        assertEquals(1, ledgerOnOtherPhone().bankAccountVersions.size)
+        assertEquals(1, ledgerOnOtherPhone().bankTransactions.size)
+    }
+
+    // @id:banks/bank-accounts/asks-to-renew
+    @Test
+    fun `asks to renew a connection that ends soon or has ended`() {
+        open()
+        connect(everyday to "Codzienne")
+        screen.onNodeWithText("Log in to ING").assertDoesNotExist()
+
+        for (end in listOf(Duration.ofDays(5), Duration.ofDays(-1))) {
+            val endsAt = Instant.now() + end
+            BankConnections(phoneFolder).run {
+                open()
+                change { access -> access.copy(connections = access.connections.map { it.copy(endsAt = endsAt) }) }
+            }
+            openAgain()
+            tap("Overview")
+            val endsOn = endsAt.atZone(ZoneId.systemDefault()).toLocalDate().format()
+            see(
+                if (end.isNegative) {
+                    "The connection to ING has ended. Log in to the bank again to keep importing."
+                } else {
+                    "The connection to ING ends on $endsOn. Log in to the bank again to keep importing."
+                }
+            )
+
+            pay(everyday, "45.00", "Kino after $end")
+            tap("Log in to ING")
+            comeBackFromTheBank()
+
+            screen.onNodeWithText("Log in to ING").assertDoesNotExist()
+            assertTrue(model.ledger.toReview.values.any { it.name == "Kino after $end" })
+            assertEquals(listOf("Codzienne"), model.ledger.bankAccounts.values.map { it.name })
+        }
+    }
+
+    @Test
+    fun `asks to renew when the bank ended the session`() {
+        open()
+        connect(everyday to "Codzienne")
+        banks.sessions.clear()
+
+        refresh()
+
+        see("The connection to ING has ended. Log in to the bank again to keep importing.")
+    }
+
+    // @id:banks/bank-accounts/signing-out-ends-connections
+    @Test
+    fun `ends the Bank Connections when signing out`() {
+        pay(everyday, "45.00", "Kino Muza")
+        open()
+        connect(everyday to "Codzienne")
+        assertEquals(1, banks.sessions.size)
+
+        signOutForGood()
+        see("Sign in with Google")
+
+        assertTrue(banks.sessions.isEmpty())
+        val left = phoneFolder.walk().filter { it.isFile }.associate { it.name to it.readText() }
+        assertEquals(mapOf("bank-connections.json" to """{"applicationId":"my-application"}"""), left)
+
+        tap("Sign in with Google")
+        pay(everyday, "30.00", "Teatr")
+        refresh()
+        assertEquals(listOf("Kino Muza"), model.ledger.toReview.values.map { it.name })
+        assertEquals(listOf("Codzienne"), ledgerOnOtherPhone().bankAccounts.values.map { it.name })
+    }
+
+    @Test
+    fun `forgets the Bank Connections when signing out without a connection`() {
+        open()
+        connect(everyday to "Codzienne")
+        banks.close()
+
+        signOutForGood()
+
+        see("Sign in with Google")
+        assertTrue(model.banks.access.connections.isEmpty())
+    }
+
+    @Test
+    fun `brings nothing back when signing out during an import`() {
+        pay(everyday, "45.00", "Kino Muza")
+        open()
+        connect(everyday to "Codzienne")
+        val answer = CompletableDeferred<Unit>()
+        remote.delay = answer
+        pay(everyday, "30.00", "Teatr")
+        model.refresh()
+
+        signOutForGood()
+        answer.complete(Unit)
+
+        see("Sign in with Google")
+        assertEquals(listOf("bank-connections.json"), phoneFolder.walk().filter { it.isFile }.map(File::getName).toList())
+        assertTrue(model.banks.access.connections.isEmpty())
+    }
+
+    // ---- Importing
+
+    @Test
+    fun `imports when the app opens, but not again within six hours unless the User asks`() {
+        open()
+        connect(everyday to "Codzienne")
+        pay(everyday, "45.00", "Kino Muza")
+
+        openAgain()
+        assertTrue(model.ledger.toReview.isEmpty())
+
+        BankConnections(phoneFolder).run {
+            open()
+            change { it.copy(importedAt = Instant.now() - Duration.ofHours(6)) }
+        }
+        openAgain()
+        assertEquals(1, model.ledger.toReview.size)
+
+        pay(everyday, "30.00", "Teatr")
+        refresh()
+        assertEquals(2, model.ledger.toReview.size)
+    }
+
+    @Test
+    fun `does not import before the Ledger has synced`() {
+        open()
+        connect(everyday to "Codzienne")
+        pay(everyday, "45.00", "Kino Muza")
+        remote.failure = NoConnectionException(Exception())
+
+        refresh()
+
+        assertTrue(model.ledger.toReview.isEmpty())
+    }
+
+    // @id:banks/importing/one-bank-fails
+    @Test
+    fun `says which bank failed`() {
+        banks.accounts["Alior"] = listOf(FakeAccount("Konto wspólne", "PL10000000000000000000000003").also { pay(it, "45.00", "Kino Muza") })
+        open()
+        connect(everyday to "Codzienne")
+        banks.down += "ING"
+        connect(banks.accounts.getValue("Alior").single() to "Wspólne", bank = "Alior")
+
+        see("Some banks could not be imported. BeSave will try again next time.\nING: Enable Banking answered 400 ASPSP_ERROR")
+        assertEquals(listOf("Kino Muza"), model.ledger.toReview.values.map { it.name })
+
+        banks.down.clear()
+        refresh()
+        screen.onAllNodesWithText("Some banks", substring = true).assertCountEquals(0)
+    }
+
+    // @id:banks/importing/converts-other-currencies
+    @Test
+    fun `shows the original amount`() {
+        otherUserAdds(bankTransaction("20.00", "Hotel", currency = "EUR", amountPLN = "85.00", day = yesterday))
+        open()
+        tap("Transactions")
+        tap("85.00 PLN")
+        see("20.00 EUR")
+        pickCategory("Podróże")
+        tap("Save")
+
+        tap("Podróże")
+        see("85.00 PLN")
+        see("20.00 EUR")
+    }
+
+    // @id:banks/importing/currency-without-a-rate
+    @Test
+    fun `takes a typed amount for a currency without a rate`() {
+        otherUserAdds(bankTransaction("20.00", "Hotel", currency = "XYZ", amountPLN = null, day = yesterday))
+        open()
+        tap("Transactions")
+        tap("20.00 XYZ")
+        pickCategory("Podróże")
+        tap("Save")
+        see("Enter an amount, such as 42.50")
+        fill("Amount in PLN", "31.40")
+        tap("Save")
+
+        assertEquals("31.40", expensesOnOtherPhone().single().amountPLN.toString())
+    }
+
+    // ---- Reviewing
+
+    // @id:banks/reviewing/becomes-an-expense
+    @Test
+    fun `makes an Expense of a payment to a new Merchant`() {
+        val account = bankAccount("Codzienne")
+        otherUserAdds(Ledger(bankAccountVersions = setOf(account)))
+        otherUserAdds(bankTransaction("45.00", "Kino Muza", day = yesterday, bankAccount = account, description = "Zakup kartą"))
+        open()
+
+        tap("Transactions")
+        see("To review (1)")
+        tap("Kino Muza")
+        see("Zakup kartą")
+        pickCategory("Wyjścia")
+        tap("Save")
+
+        screen.onAllNodesWithText("To review", substring = true).assertCountEquals(0)
+        see("${yesterday.format()} · Kino Muza · Codzienne")
+        tap("Wyjścia")
+        for (detail in listOf("45.00 PLN", "Codzienne", "Zakup kartą", "Kind: To review → Expense")) see(detail)
+        assertEquals("45.00", expensesOnOtherPhone().single().amountPLN.toString())
+    }
+
+    // @id:banks/reviewing/incoming-money
+    @Test
+    fun `makes a Refund of money that came back`() {
+        otherUserAdds(jacket, moneyFromZalando)
+        open()
+        reviewMoneyFromZalando()
+
+        tap("Refund")
+        tap("Pick the Expense it belongs to")
+        tap("Ubrania")
+        tap("Save")
+
+        tap("200.00 PLN")
+        see("80.00 PLN of 200.00 PLN came back")
+    }
+
+    // @id:banks/reviewing/incoming-money
+    @Test
+    fun `makes an Income of money that came in`() {
+        otherUserAdds(jacket, moneyFromZalando)
+        open()
+        reviewMoneyFromZalando()
+
+        pickCategory("Odsetki")
+        tap("Save")
+
+        tap("Overview")
+        see("Przychody")
+        see("80.00 PLN")
+    }
+
+    // @id:banks/reviewing/incoming-money
+    @Test
+    fun `makes an Own Transfer of money that only moved`() {
+        otherUserAdds(jacket, moneyFromZalando)
+        open()
+        reviewMoneyFromZalando()
+
+        tap("Own Transfer")
+        tap("Save")
+
+        see("Own Transfer")
+        see("+80.00 PLN")
+        tap("Overview")
+        screen.onNodeWithText("80.00 PLN").assertDoesNotExist()
+        screen.onNodeWithText("Przychody").assertDoesNotExist()
+        screen.onAllNodesWithText("200.00 PLN").assertCountEquals(2) // The total and the group.
+    }
+
+    // @id:banks/reviewing/dismisses-what-is-already-there
+    @Test
+    fun `dismisses a payment that was typed in earlier`() {
+        open()
+        connect(everyday to "Codzienne")
+        otherUserAdds(expense("45.00", today, "wyjscia"))
+        pay(everyday, "45.00", "Kino Muza")
+        refresh()
+        goBack()
+        tap("Transactions")
+
+        tap("Kino Muza")
+        tap("Already in the transaction ledger")
+        see("It will not be counted, and it does not come back with the next import.")
+        tap("Dismiss")
+        refresh()
+
+        screen.onAllNodesWithText("To review", substring = true).assertCountEquals(0)
+        screen.onAllNodesWithText("45.00 PLN").assertCountEquals(1)
+        assertTrue(ledgerOnOtherPhone().toReview.isEmpty())
+    }
+
+    // @id:banks/reviewing/changes-an-earlier-decision
+    @Test
+    fun `changes an imported Expense to an Own Transfer`() {
+        val payment = bankTransaction("300.00", "Kantor", day = today)
+        val decision = expense("300.00", today, "inne", id = payment.id, savedAt = Instant.now().minusSeconds(60))
+        otherUserAdds(payment, decision.copy(addedAt = payment.addedAt, merchant = "Kantor", replaces = payment.version))
+        open()
+        screen.onAllNodesWithText("300.00 PLN").assertCountEquals(2) // The total and the group.
+
+        tap("Transactions")
+        tap("300.00 PLN")
+        tap("Edit")
+        tap("Own Transfer")
+        tap("Save")
+
+        see("Kind: Expense → Own Transfer")
+        goBack()
+        screen.onAllNodesWithText("300.00 PLN").assertCountEquals(1)
+        tap("Overview")
+        see("Nothing was recorded in this Period")
+    }
+
+    @Test
+    fun `corrects an imported Expense, and saves nothing if it stays the same`() {
+        val payment = bankTransaction("300.00", "Kino Muza", day = yesterday)
+        otherUserAdds(payment, expense("300.00", yesterday, "wyjscia", id = payment.id, savedAt = Instant.now().minusSeconds(60)))
+        open()
+        tap("Transactions")
+        tap("300.00 PLN")
+
+        tap("Edit")
+        tap("Save")
+        assertEquals(1, model.ledger.expenseVersions.size)
+
+        tap("Edit")
+        fill("Amount in PLN", "299")
+        tap("Save")
+        see("Amount: 300.00 PLN → 299.00 PLN")
+        assertEquals("299.00", expensesOnOtherPhone().single().amountPLN.toString())
+    }
+
+    @Test
+    fun `keeps an Expense an Expense while it has Refunds`() {
+        val payment = bankTransaction("300.00", "Zalando", day = yesterday)
+        val expense: Expense = expense("300.00", yesterday, id = payment.id)
+        otherUserAdds(payment, expense.copy(savedAt = Instant.now()), refund("20.00", of = expense, date = today))
+        open()
+        tap("Transactions")
+        tap("300.00 PLN")
+        tap("Edit")
+
+        see("Money came back for it, so it stays an Expense while it has Refunds.")
+        screen.onNodeWithText("Own Transfer").assertDoesNotExist()
+    }
+
+    @Test
+    fun `deletes an Own Transfer`() {
+        val payment = bankTransaction("300.00", "Kantor", day = yesterday)
+        otherUserAdds(payment)
+        open()
+        tap("Transactions")
+        tap("Kantor")
+        tap("Own Transfer")
+        tap("Save")
+
+        tap("Own Transfer")
+        tap("Delete")
+        see("Delete this Own Transfer?")
+        screen.onAllNodesWithText("Delete")[1].performClick()
+
+        see("No Transactions yet")
+        assertFalse(payment.id in ledgerOnOtherPhone().toReview)
+    }
+
+    // @id:banks/reviewing/any-user-reviews
+    @Test
+    fun `shows what another User decided about my import`() {
+        open()
+        connect(everyday to "Codzienne")
+        pay(everyday, "45.00", "Kino Muza")
+        refresh()
+        val payment = ledgerOnOtherPhone().toReview.values.single()
+
+        val decision = expense("45.00", today, "wyjscia", by = "Ben", id = payment.id, savedAt = Instant.now())
+        otherUserAdds(decision.copy(addedAt = payment.addedAt, replaces = payment.version, merchant = "Kino Muza"))
+        model.sync()
+
+        assertNull(model.ledger.toReview[payment.id])
+        goBack()
+        tap("Transactions")
+        tap("Wyjścia")
+        seePart("Ben changed it on")
+    }
+
+    // ---- What a User does
+
+    private val jacket = expense("200.00", today, "ubrania").copy(merchant = "Zalando")
+    private val moneyFromZalando = bankTransaction("80.00", "Zalando", Direction.In, day = today)
+
+    private fun reviewMoneyFromZalando() {
+        tap("Transactions")
+        tap("+80.00 PLN")
+    }
+
+    private fun pay(account: FakeAccount, amount: String, name: String) {
+        account.payments += Payment(amount, name, reference = "$name ${account.payments.size}", bookedOn = today)
+    }
+
+    private fun openBankAccounts() {
+        screen.onNodeWithContentDescription("More").performClick()
+        tap("Bank Accounts")
+    }
+
+    private fun register() {
+        model.banks.register("my-application")
+        openBankAccounts()
+    }
+
+    /** From the list of Bank Accounts to the bank's page. */
+    private fun logInTo(bank: String) {
+        openPage = null
+        tap("Connect a bank")
+        tap(bank)
+    }
+
+    private fun comeBackFromTheBank() {
+        model.bankRedirect = banks.logInOn(openPage!!)
+        screen.waitForIdle()
+    }
+
+    /** Connects a bank and stays at the list of Bank Accounts. */
+    private fun connect(vararg chosen: Pair<FakeAccount, String>, bank: String = "ING") {
+        if (model.banks.access.applicationId == null) register()
+        logInTo(bank)
+        comeBackFromTheBank()
+        for ((account, name) in chosen) {
+            tap(account.name)
+            fill("Name in BeSave", account.name, name)
+        }
+        tap("Import")
+    }
+
+    private fun goBack() = screen.onNodeWithContentDescription("Back").performClick()
+
+    private fun signOutForGood() {
+        goBack()
+        signOut()
+        screen.onNodeWithText("Sign out").performClick()
+    }
+
+    private fun refresh() {
+        model.refresh()
+        screen.waitForIdle()
+    }
+}
