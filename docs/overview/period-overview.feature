@@ -60,3 +60,11 @@ Feature: Period overview
   Scenario: A Period without Transactions
     When I look at January 2026
     Then I see that nothing was recorded
+
+  @id:overview/period-overview/shows-income-and-what-is-left
+  Scenario: Seeing Income next to spending
+    Given an Income of 1000.00 PLN on 2026-11-10 in "Wynagrodzenie"
+    When I look at November 2026
+    Then the total spent is still 460.00 PLN
+    And the Income is 1000.00 PLN, and 540.00 PLN is left
+    And I can open the Income down to that Transaction

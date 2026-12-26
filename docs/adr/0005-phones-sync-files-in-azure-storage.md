@@ -5,7 +5,7 @@ BeSave is built for two people. They must be able to add Transactions offline, a
 ## Considered Options
 
 - **Firebase (Firestore)**: syncs offline changes without any code of ours, but adds a second cloud next to Azure, and access depends on a rules file instead of RBAC.
-- **Our own API on Azure Functions**: the most code to maintain. It becomes worth it when banks are connected, because bank secrets cannot live on a phone.
+- **Our own API on Azure Functions**: the most code to maintain. It would become worth it with a bank secret shared by all Users, which cannot live on a phone. [ADR 0007](0007-each-phone-reads-its-users-banks.md) avoids such a secret.
 - **A database on the phone and in the cloud**: two people produce so little data that the whole Ledger fits in memory.
 
 ## Consequences

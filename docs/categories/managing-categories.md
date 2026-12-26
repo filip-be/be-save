@@ -15,6 +15,9 @@ Categories sit in Category Groups. The Ledger starts with the list below. Users 
 | Osobiste | Ubrania, Kosmetyki, Prezenty |
 | Rozrywka | Hobby, Wyjścia, Podróże, Subskrypcje |
 | Inne | Inne |
+| Przychody | Wynagrodzenie, Odsetki, Inne przychody |
+
+Przychody is the Income Group. Its Categories are for Income, and all others are for Expenses.
 
 <img src="managing-categories.png" width="260" alt="Category Groups with their Categories, and a button to add one to each group">
 
@@ -22,6 +25,7 @@ Categories sit in Category Groups. The Ledger starts with the list below. Users 
 
 - All Users share one list. Its names do not follow the phone's language.
 - Renaming or moving a Category also changes how past Transactions appear.
+- A Category cannot move into or out of the Income Group, because that would turn past Expenses into Income or the other way round.
 - Categories are never deleted, only retired. Category Groups can be neither. A group without active Categories is not offered for new Expenses.
 - A name cannot be empty or repeat another group, or another Category in the same group.
 - If Users add the same name while offline, each addition stays, and a User can rename or retire the extra ones.

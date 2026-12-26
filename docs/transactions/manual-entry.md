@@ -27,7 +27,7 @@ Transactions are listed by date, newest first. Any User can edit or delete any o
 
 ## Out of scope
 
-- Income, savings and other currencies.
+- Savings, and amounts in other currencies.
 - Repeating Transactions.
 - Managing Merchants, such as renaming one or joining several ([#10](https://github.com/filip-be/be-save/issues/10)).
 
