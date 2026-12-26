@@ -26,6 +26,7 @@ All Users see the list of Bank Accounts and can rename them. The User who connec
 - When several Users connect the same shared account, it is one Bank Account with one name.
 - Renewing a Bank Connection keeps the names and starting dates, and imports what was missed as far back as the bank allows.
 - Enable Banking leaves out accounts that are not linked there. If none is left, BeSave adds no Bank Connection, keeps the one that was being renewed, and tells the User to link the accounts first.
+- If a renewal returns only some of the Bank Accounts, the others stay as they were, and BeSave names them. The User can allow access to them at the bank, link them at Enable Banking and log in again, or pause them, which ends the reminder.
 - If the login does not work, BeSave shows the reason that the bank gave, unless the User cancelled it. The reason is shown as short, plain text, and only for a login that this phone has started.
 - Banks are known by name. If one to renew is no longer in the list, the User picks it again under its new name. Its accounts are recognised by their numbers, so names, starting dates and everything imported stay.
 - If Enable Banking no longer knows a Bank Connection or its account, BeSave asks the User to log in to the bank again.

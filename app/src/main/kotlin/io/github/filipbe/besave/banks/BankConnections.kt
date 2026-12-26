@@ -31,10 +31,23 @@ data class BankAccess(
 
 /** A login that the User has begun in the browser. Only an answer with the same [state] belongs to it. */
 @Serializable
-data class PendingLogin(val state: String, val bank: String, val endsAt: Instant)
+data class PendingLogin(
+    val state: String,
+    val bank: String,
+    val endsAt: Instant,
+    /** The session of the Bank Connection to renew, or null for a new one. */
+    val renews: String? = null,
+)
 
 @Serializable
-data class BankConnection(val bank: String, val sessionId: String, val endsAt: Instant, val accounts: List<ConnectedAccount>)
+data class BankConnection(
+    val bank: String,
+    val sessionId: String,
+    val endsAt: Instant,
+    val accounts: List<ConnectedAccount>,
+    /** Whether the User has renewed it, and the bank did not return the accounts that are still here. */
+    val isLeftBehind: Boolean = false,
+)
 
 @Serializable
 data class ConnectedAccount(
@@ -68,12 +81,17 @@ fun BankAccess.hasImports(now: Instant) = connections.any { it.endsAt > now && i
 
 /**
  * Adds a connection that a login has just opened. Accounts that were already connected move into it with everything
- * the User chose for them, and a connection that has none left goes away.
+ * the User chose for them, and a connection that has none left goes away. The one that the login [renews] may keep some.
  */
-fun List<BankConnection>.with(new: BankConnection): List<BankConnection> {
+fun List<BankConnection>.with(new: BankConnection, renews: String? = null): List<BankConnection> {
     val known = flatMap { it.accounts }.associateBy { it.id }
     val accounts = new.accounts.map { account -> known[account.id]?.copy(uids = account.uids, currencies = account.currencies) ?: account }
-    val others = map { old -> old.copy(accounts = old.accounts.filter { account -> accounts.none { it.id == account.id } }) }
+    val others = map { old ->
+        old.copy(
+            accounts = old.accounts.filter { account -> accounts.none { it.id == account.id } },
+            isLeftBehind = old.isLeftBehind || old.sessionId == renews,
+        )
+    }
     return others.filter { old -> old.accounts.any { it.startsOn != null } } + new.copy(accounts = accounts)
 }
 

@@ -26,6 +26,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
 
+private const val NOT_RETURNED = "The last login to ING did not return:"
+
 /** Banks as a User sees them. */
 @Config(qualifiers = "w411dp-h3000dp")
 class BanksAppTest : WholeAppTest() {
@@ -290,6 +292,31 @@ class BanksAppTest : WholeAppTest() {
         refresh()
 
         see("The connection to ING has ended. Log in to the bank again to keep importing.")
+    }
+
+    // @id:banks/bank-accounts/renewal-returns-only-some
+    @Test
+    fun `names what a renewal did not return, until the User pauses it`() {
+        renewWithout(holidays)
+        tap("Pause imports")
+
+        screen.onAllNodesWithText(NOT_RETURNED, substring = true).assertCountEquals(0)
+        screen.onNodeWithText("Log in to ING").assertDoesNotExist()
+        assertEquals(setOf("Codzienne", "Wakacje"), model.ledger.bankAccounts.values.map { it.name }.toSet())
+    }
+
+    // @id:banks/bank-accounts/renewal-returns-only-some
+    @Test
+    fun `names what a renewal did not return, until the bank returns it`() {
+        renewWithout(holidays)
+        holidays.linked = true
+        pay(holidays, "900.00", "Hotel")
+        tap("Log in to ING")
+        comeBackFromTheBank()
+
+        screen.onAllNodesWithText(NOT_RETURNED, substring = true).assertCountEquals(0)
+        assertEquals(1, model.banks.access.connections.size)
+        assertEquals(setOf("Kino Muza", "Hotel"), model.ledger.toReview.values.map { it.name }.toSet())
     }
 
     // @id:banks/bank-accounts/renews-under-a-new-name
@@ -702,6 +729,22 @@ class BanksAppTest : WholeAppTest() {
     }
 
     private fun unlinkAll() = banks.accounts.values.flatten().forEach { it.linked = false }
+
+    /** Renews a connection that has ended, and sees what is missing. */
+    private fun renewWithout(account: FakeAccount) {
+        open()
+        connect(everyday to "Codzienne", holidays to "Wakacje")
+        banks.sessions.clear()
+        refresh()
+        account.linked = false
+        pay(everyday, "45.00", "Kino Muza")
+        tap("Log in to ING")
+        comeBackFromTheBank()
+
+        seePart("$NOT_RETURNED Wakacje. ")
+        screen.onAllNodesWithText("has ended", substring = true).assertCountEquals(0)
+        assertEquals(listOf("Kino Muza"), model.ledger.toReview.values.map { it.name })
+    }
 
     private fun openBankAccounts() {
         screen.onNodeWithContentDescription("More").performClick()

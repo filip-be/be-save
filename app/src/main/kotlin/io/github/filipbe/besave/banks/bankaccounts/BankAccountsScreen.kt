@@ -45,7 +45,7 @@ fun BankAccountsScreen(
     onRename: (BankAccount, String) -> Unit,
     onPause: (accountId: String, paused: Boolean) -> Unit,
     onChooseAccounts: (BankConnection) -> Unit,
-    onLogIn: (bank: String) -> Unit,
+    onRenew: (BankConnection) -> Unit,
     onAddBank: () -> Unit,
     onRegistration: () -> Unit,
 ) {
@@ -75,7 +75,7 @@ fun BankAccountsScreen(
             ) { Text(bankAccount.name) }
         }
 
-        items(access.connections, key = { it.sessionId }) { ConnectionRow(it, onChooseAccounts, onLogIn) }
+        items(access.connections, key = { it.sessionId }) { ConnectionRow(it, onChooseAccounts, onRenew) }
         item { Button(onAddBank, Modifier.padding(16.dp)) { Text(stringResource(R.string.connect_bank)) } }
         if (access.applicationId != null) {
             item { TextButton(onRegistration, Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.registration)) } }
@@ -99,12 +99,12 @@ private fun describe(bankAccount: BankAccount) =
     listOfNotNull(bankAccount.bank, bankAccount.number?.let { "…${it.takeLast(4)}" }).joinToString(" · ")
 
 @Composable
-private fun ConnectionRow(connection: BankConnection, onChooseAccounts: (BankConnection) -> Unit, onLogIn: (String) -> Unit) =
+private fun ConnectionRow(connection: BankConnection, onChooseAccounts: (BankConnection) -> Unit, onRenew: (BankConnection) -> Unit) =
     Column(Modifier.padding(16.dp)) {
         val endsOn = connection.endsAt.atZone(ZoneId.systemDefault()).toLocalDate()
         Text(connection.bank, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.connected_until, endsOn.format()))
-        TextButton({ onLogIn(connection.bank) }) { Text(stringResource(R.string.log_in_again)) }
+        TextButton({ onRenew(connection) }) { Text(stringResource(R.string.log_in_again)) }
         if (connection.accounts.any { it.startsOn == null }) {
             TextButton({ onChooseAccounts(connection) }) { Text(stringResource(R.string.choose_accounts)) }
         }

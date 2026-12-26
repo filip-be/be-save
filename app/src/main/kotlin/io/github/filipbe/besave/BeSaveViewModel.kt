@@ -177,8 +177,8 @@ class BeSaveViewModel(
     }
 
     /** Opens the bank's page in the browser, which later brings the User back with a [bankRedirect]. */
-    fun logInToBank(name: String, openPage: (String) -> Unit) = reachBanks {
-        connecting(name) { openPage(withContext(io) { banks.startLogin(name, Instant.now()) }) }
+    fun logInToBank(name: String, renews: String? = null, openPage: (String) -> Unit) = reachBanks {
+        connecting(name) { openPage(withContext(io) { banks.startLogin(name, Instant.now(), renews) }) }
     }
 
     /** Lets the User choose accounts if the bank is new, and goes on importing if it is not. */

@@ -59,6 +59,18 @@ Feature: Bank accounts
       | ends in five days  |
       | has ended          |
 
+  @id:banks/bank-accounts/renewal-returns-only-some
+  Scenario Outline: The bank returns only some of the accounts
+    Given BeSave imports from "Codzienne" and "Wakacje" at one bank
+    When I renew the Bank Connection and the bank returns only "Codzienne"
+    Then I am told that "Wakacje" is missing
+    And the reminder ends once I <way out>
+
+    Examples:
+      | way out                                      |
+      | pause "Wakacje"                              |
+      | log in again and the bank returns "Wakacje"  |
+
   @id:banks/bank-accounts/renews-under-a-new-name
   Scenario: The bank has a new name
     Given a connected bank that is now listed under another name

@@ -91,6 +91,39 @@ class NewBankTransactionsTest {
     }
 
     @Test
+    fun `counts equal payments that share a reference`() {
+        val one = reported("a")
+        val both = save(newOf(emptyList(), listOf(one, one)))
+        assertEquals(2, both.map { it.id }.toSet().size)
+        assertTrue(newOf(both, listOf(one, one)).isEmpty())
+
+        val first = save(listOf(one))
+        val second = save(newOf(first, listOf(one, one)), first.map { it.id }.toSet())
+        assertEquals("Later or at once, they get the same ids", both, first + second)
+    }
+
+    @Test
+    fun `counts equal payments while one of them gets another reference or day`() {
+        val one = reported("a")
+        val both = save(listOf(one, one))
+        for (changed in listOf(reported("x"), reported("a", bookedOn = TODAY.plusDays(1)))) {
+            assertTrue(newOf(both, listOf(one, changed)).isEmpty())
+            assertEquals(1, newOf(both, listOf(one, one, changed)).size)
+            assertEquals(1, newOf(both.take(1), listOf(one, changed)).size)
+        }
+    }
+
+    @Test
+    fun `finds the new one among equal payments that differ in their details`() {
+        val cinema = reported("a", name = "Kino Muza")
+        val bakery = reported("a")
+        for (reported in listOf(listOf(cinema, bakery), listOf(bakery, cinema))) {
+            assertEquals(listOf(cinema), newOf(save(listOf(bakery)), reported))
+            assertEquals(save(listOf(cinema, bakery)), save(newOf(emptyList(), reported)))
+        }
+    }
+
+    @Test
     fun `leaves out what moves no money, such as the check of a card`() {
         assertTrue(newOf(emptyList(), listOf(reported("a", amount = "0.00"))).isEmpty())
     }

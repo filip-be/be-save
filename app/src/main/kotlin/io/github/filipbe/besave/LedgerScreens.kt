@@ -36,6 +36,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.filipbe.besave.access.signin.SignOutDialog
+import io.github.filipbe.besave.banks.BankConnection
 import io.github.filipbe.besave.banks.bankaccounts.BankAccountsScreen
 import io.github.filipbe.besave.banks.bankaccounts.BankBanner
 import io.github.filipbe.besave.banks.bankaccounts.ChooseAccountsScreen
@@ -100,7 +101,8 @@ private sealed interface Screen : Serializable {
     data class Review(val version: String, val decision: Decision) : Screen
     data object BankAccounts : Screen
     data object Registration : Screen
-    data object PickBank : Screen
+    /** For a new Bank Connection, or to go on with the session that it [renews]. */
+    data class PickBank(val renews: String? = null) : Screen
     data class ChooseAccounts(val sessionId: String) : Screen
 }
 
@@ -151,7 +153,7 @@ fun LedgerScreens(
 
     val browser = LocalUriHandler.current
     val access = model.banks.access
-    fun logInTo(bank: String) = model.logInToBank(bank, browser::openUri)
+    fun renew(connection: BankConnection) = model.logInToBank(connection.bank, connection.sessionId, browser::openUri)
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val context = LocalContext.current
@@ -195,7 +197,16 @@ fun LedgerScreens(
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding)) {
             SyncBanner(model.syncState, model.waiting, onSignIn)
-            if (screen in tabs || screen == Screen.BankAccounts) BankBanner(access, model.bankProblem, ::logInTo) { open(Screen.PickBank) }
+            if (screen in tabs || screen == Screen.BankAccounts) {
+                BankBanner(
+                    ledger = ledger,
+                    access = access,
+                    problem = model.bankProblem,
+                    onRenew = ::renew,
+                    onPause = { accountId -> model.pauseImports(accountId, paused = true) },
+                    onPickBank = { renews -> open(Screen.PickBank(renews)) },
+                )
+            }
             states.SaveableStateProvider(screen) {
                 when (screen) {
                     Screen.Overview -> Refreshable(model) {
@@ -277,20 +288,20 @@ fun LedgerScreens(
                         onRename = { bankAccount, name -> model.save { user, now -> renameBankAccount(bankAccount, name, user, now) } },
                         onPause = model::pauseImports,
                         onChooseAccounts = { open(Screen.ChooseAccounts(it.sessionId)) },
-                        onLogIn = ::logInTo,
-                        onAddBank = { open(if (access.applicationId == null) Screen.Registration else Screen.PickBank) },
+                        onRenew = ::renew,
+                        onAddBank = { open(if (access.applicationId == null) Screen.Registration else Screen.PickBank()) },
                         onRegistration = { open(Screen.Registration) },
                     )
 
                     Screen.Registration -> RegistrationScreen(access.applicationId, model.banks.certificate) { applicationId ->
                         finish(screen) {
                             model.banks.register(applicationId)
-                            open(Screen.PickBank)
+                            open(Screen.PickBank())
                         }
                     }
 
-                    Screen.PickBank -> PickBankScreen(model::findBanks) { bank ->
-                        finish(screen) { logInTo(bank.name) }
+                    is Screen.PickBank -> PickBankScreen(model::findBanks) { bank ->
+                        finish(screen) { model.logInToBank(bank.name, screen.renews, browser::openUri) }
                     }
 
                     is Screen.ChooseAccounts -> IfPresent(access.connections.find { it.sessionId == screen.sessionId }, ::close) { connection ->
@@ -362,7 +373,7 @@ private fun titleOf(screen: Screen, ledger: Ledger) = stringResource(
         is Screen.Review -> R.string.review
         Screen.BankAccounts -> R.string.bank_accounts
         Screen.Registration -> R.string.registration
-        Screen.PickBank -> R.string.connect_bank
+        is Screen.PickBank -> R.string.connect_bank
         is Screen.ChooseAccounts -> R.string.choose_accounts
     }
 )

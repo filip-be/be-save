@@ -14,7 +14,7 @@ An imported Transaction shows its Bank Account, what the bank wrote about it, an
 
 ## Rules
 
-- Each Bank Transaction is imported once, even if several Users import from the same Bank Account or the bank later gives it a new number or corrects its booking day by up to two weeks. It then keeps the day it was imported with. If the bank changes both at once, BeSave cannot tell it from a new one, and the User dismisses it in the Review. Equal payments on one day stay separate: BeSave always has as many of them as the bank reports. Once its Transaction is deleted, it does not come back.
+- Each Bank Transaction is imported once, even if several Users import from the same Bank Account or the bank later gives it a new number or corrects its booking day by up to two weeks. It then keeps the day it was imported with. If the bank changes both at once, BeSave cannot tell it from a new one, and the User dismisses it in the Review. Equal payments on one day stay separate: BeSave always has as many of them as the bank reports, even under one number. Once its Transaction is deleted, it does not come back.
 - Only what the bank has booked is imported, so a card payment appears after a day or a few. It is still dated on the day the User paid, or on the booking day if the bank does not report the other.
 - If the bank reports a booked payment without any day, BeSave imports the others and says that it left one out. It is imported once the bank reports its day.
 - The starting date of a Bank Account is compared with the booking day.

@@ -127,6 +127,8 @@
     <string name="payment_without_a_day">Bank podał płatność bez daty, więc BeSave ją pominął. Wszystko inne zostało zaimportowane. Poszukaj jej w aplikacji banku.</string>
     <string name="connection_ends">Połączenie z bankiem %1$s kończy się %2$s. Zaloguj się do banku ponownie, aby dalej importować.</string>
     <string name="connection_ended">Połączenie z bankiem %1$s wygasło. Zaloguj się do banku ponownie, aby dalej importować.</string>
+    <string name="accounts_not_returned">Ostatnie logowanie do banku %1$s nie zwróciło kont: %2$s. Zezwól na dostęp w banku i połącz brakujące konta w Enable Banking, a potem zaloguj się ponownie. Możesz też wstrzymać ich import.</string>
+    <string name="pause_imports">Wstrzymaj import</string>
     <string name="registration">Rejestracja w Enable Banking</string>
     <string name="register_why">Enable Banking to licencjonowana firma, która pozwala aplikacjom odczytywać konta bankowe. Zarejestruj się w niej raz na tym telefonie. BeSave nigdy nie może przelewać Twoich pieniędzy.</string>
     <string name="register_certificate">1. Skopiuj certyfikat tego telefonu. Za pierwszym razem może to potrwać minutę. Jeśli wolisz zarejestrować się na komputerze, zapisz certyfikat jako plik i tam go przenieś.</string>

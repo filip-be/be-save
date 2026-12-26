@@ -431,8 +431,8 @@ class ImportingTest {
     @Test
     fun `phones end up with the same Ledger, whoever imports and syncs first`() = runTest {
         everyday.payments += Payment("180.00", "Orlen", "1")
-        everyday.payments += Payment("45.00", "Kino Muza", null)
-        everyday.payments += Payment("45.00", "Kino Muza", null)
+        repeat(2) { everyday.payments += Payment("45.00", "Kino Muza", null) }
+        repeat(2) { everyday.payments += Payment("12.00", "Piekarnia", "2") }
         val decisions = listOf("paliwo", "podroze").map { expense("50.00", categoryId = it).copy(merchant = "Orlen") }
 
         val shown = listOf(listOf(0, 1, 0), listOf(1, 0, 1)).map { order ->
@@ -447,7 +447,7 @@ class ImportingTest {
             for (index in order) sync(phones[index].phone, remote)
 
             assertEquals(phones[0].phone.ledger, phones[1].phone.ledger)
-            assertEquals(2, phones[0].phone.ledger.toReview.size)
+            assertEquals(4, phones[0].phone.ledger.toReview.size)
             phones[0].phone.ledger.imported("180.00")
         }
         assertEquals(shown[0], shown[1])

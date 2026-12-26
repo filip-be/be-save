@@ -128,6 +128,8 @@
     <string name="payment_without_a_day">The bank reported a payment without a day, so BeSave left it out. Everything else was imported. Look for it in the bank\'s own app.</string>
     <string name="connection_ends">The connection to %1$s ends on %2$s. Log in to the bank again to keep importing.</string>
     <string name="connection_ended">The connection to %1$s has ended. Log in to the bank again to keep importing.</string>
+    <string name="accounts_not_returned">The last login to %1$s did not return: %2$s. Allow access at the bank and link what is missing at Enable Banking, then log in again. Or pause these imports.</string>
+    <string name="pause_imports">Pause imports</string>
     <string name="registration">Enable Banking registration</string>
     <string name="register_why">Enable Banking is a licensed company that lets apps read bank accounts. Register with it once on this phone. BeSave can never move your money.</string>
     <string name="register_certificate">1. Copy this phone\'s certificate. The first time, it can take a minute. If you prefer to register on a computer, save it as a file and take it there.</string>

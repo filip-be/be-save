@@ -39,8 +39,8 @@ data class BankRedirect(val state: String?, val code: String?, val error: String
 /** The bank or Enable Banking ended the login. The message is what they said. */
 class LoginRefusedException(reason: String) : IOException(reason)
 
-/** Banks are known by their names only, so one with a new name has to be picked again. */
-class BankNotListedException : IOException("The bank is not in the list")
+/** Banks are known by their names only, so one with a new name has to be picked again to go on with what the login [renews]. */
+class BankNotListedException(val renews: String?) : IOException("The bank is not in the list")
 
 /** The banks that this phone reads for its User. */
 class Banks(
@@ -59,12 +59,12 @@ class Banks(
 
     suspend fun available(): List<Bank> = bank.banks()
 
-    /** Returns the page where the User logs in to the bank called [name], for the first time or to renew. */
-    suspend fun startLogin(name: String, now: Instant): String {
-        val bankToday = available().find { it.name == name } ?: throw BankNotListedException()
+    /** Returns the page where the User logs in to the bank called [name], for the first time or to renew the session [renews]. */
+    suspend fun startLogin(name: String, now: Instant, renews: String? = null): String {
+        val bankToday = available().find { it.name == name } ?: throw BankNotListedException(renews)
         val longest = bankToday.maximumConsentValidity?.let(Duration::ofSeconds) ?: LONGEST_CONNECTION
         val endsAt = (now + minOf(longest, LONGEST_CONNECTION) - MARGIN).truncatedTo(ChronoUnit.SECONDS)
-        val login = PendingLogin(newId(), name, endsAt)
+        val login = PendingLogin(newId(), name, endsAt, renews)
         val page = bank.startLogin(name, login.state, login.endsAt)
         connections.change { it.copy(login = login) }
         return page
@@ -80,7 +80,7 @@ class Banks(
         val code = redirect.code ?: throw LoginRefusedException(redirect.reason)
 
         val new = bank.connect(login, code)
-        connections.change { it.copy(connections = it.connections.with(new)) }
+        connections.change { it.copy(connections = it.connections.with(new, login.renews)) }
         return access.connections.last()
     }
 

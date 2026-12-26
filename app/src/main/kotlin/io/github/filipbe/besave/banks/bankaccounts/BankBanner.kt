@@ -1,6 +1,7 @@
 package io.github.filipbe.besave.banks.bankaccounts
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.ACTION_REQUIRED
 import io.github.filipbe.besave.banks.BankAccess
+import io.github.filipbe.besave.banks.BankConnection
 import io.github.filipbe.besave.banks.BankException
 import io.github.filipbe.besave.banks.BankNotListedException
 import io.github.filipbe.besave.banks.BankProblem
@@ -21,7 +23,9 @@ import io.github.filipbe.besave.banks.NO_ACCOUNTS_ADDED
 import io.github.filipbe.besave.banks.NoOpenAccountException
 import io.github.filipbe.besave.banks.RATE_LIMIT_EXCEEDED
 import io.github.filipbe.besave.banks.importing.UndatedException
+import io.github.filipbe.besave.banks.isImported
 import io.github.filipbe.besave.banks.needsRenewal
+import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.transactions.format
 import java.io.IOException
 import java.time.Instant
@@ -29,21 +33,39 @@ import java.time.ZoneId
 
 /** Says what the User has to do so that imports go on. Shows nothing while all is well. */
 @Composable
-fun BankBanner(access: BankAccess, problem: BankProblem?, onLogIn: (bank: String) -> Unit, onPickBank: () -> Unit) {
+fun BankBanner(
+    ledger: Ledger,
+    access: BankAccess,
+    problem: BankProblem?,
+    onRenew: (BankConnection) -> Unit,
+    onPause: (accountId: String) -> Unit,
+    onPickBank: (renews: String?) -> Unit,
+) {
     val now = Instant.now()
-    val ending = access.connections.filter { it.needsRenewal(now) }
-    if (ending.isEmpty() && problem == null) return
+    val (leftBehind, others) = access.connections.partition { it.isLeftBehind }
+    val ending = others.filter { it.needsRenewal(now) }
+    val missing = leftBehind.filter { connection -> connection.accounts.any { it.isImported } }
+    if (ending.isEmpty() && missing.isEmpty() && problem == null) return
 
     Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             problem?.let { Text(describe(it)) }
             if (problem is BankProblem.NotConnected && problem.reason is BankNotListedException) {
-                TextButton(onPickBank) { Text(stringResource(R.string.pick_bank_again)) }
+                TextButton({ onPickBank(problem.reason.renews) }) { Text(stringResource(R.string.pick_bank_again)) }
             }
             ending.forEach { connection ->
                 val endsOn = connection.endsAt.atZone(ZoneId.systemDefault()).toLocalDate().format()
                 Text(stringResource(if (connection.endsAt > now) R.string.connection_ends else R.string.connection_ended, connection.bank, endsOn))
-                TextButton({ onLogIn(connection.bank) }) { Text(stringResource(R.string.log_in_to, connection.bank)) }
+                TextButton({ onRenew(connection) }) { Text(stringResource(R.string.log_in_to, connection.bank)) }
+            }
+            missing.forEach { connection ->
+                val accounts = connection.accounts.filter { it.isImported }
+                val names = accounts.joinToString { ledger.bankAccounts[it.id]?.name ?: it.name }
+                Text(stringResource(R.string.accounts_not_returned, connection.bank, names))
+                FlowRow {
+                    TextButton({ onRenew(connection) }) { Text(stringResource(R.string.log_in_to, connection.bank)) }
+                    TextButton({ accounts.forEach { onPause(it.id) } }) { Text(stringResource(R.string.pause_imports)) }
+                }
             }
         }
     }
