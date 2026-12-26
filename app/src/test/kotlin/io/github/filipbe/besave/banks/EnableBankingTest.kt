@@ -63,7 +63,7 @@ class EnableBankingTest {
         assertEquals("POST /auth HTTP/1.1", request.requestLine)
         assertEquals(
             """{"access":{"valid_until":"2027-06-01T00:00:00Z"},"aspsp":{"name":"ING","country":"PL"},""" +
-                """"state":"my-state","redirect_url":"besave://bank","psu_type":"personal"}""",
+                """"state":"my-state","redirect_url":"$BANK_REDIRECT","psu_type":"personal"}""",
             request.body?.utf8(),
         )
     }

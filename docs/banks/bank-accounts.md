@@ -11,7 +11,7 @@ Before the first bank, each User registers once with Enable Banking, a licensed 
 3. Tap "Activate by linking accounts" there and log in to the bank. Every account that BeSave should see has to be linked, not only one per bank.
 4. Type the application's ID into BeSave.
 
-To connect a bank, the User picks it from a list and logs in on the bank's own page. BeSave then shows the accounts found there. Each row shows its currency if the bank reports one. Some banks, such as Revolut, list an account once per currency, and each of those is a Bank Account of its own. For each one the User chooses whether to import from it, a name, and the date to start from, which begins as the first day of the current month.
+To connect a bank, the User picks it from a list and logs in on the bank's own page. The bank then sends the browser to [a small page of BeSave](login.html), which opens the app, or shows a button for it if the browser waits for a tap. BeSave then shows the accounts found there. Each row shows its currency if the bank reports one. Some banks, such as Revolut, list an account once per currency, and each of those is a Bank Account of its own. For each one the User chooses whether to import from it, a name, and the date to start from, which begins as the first day of the current month.
 
 All Users see the list of Bank Accounts and can rename them. The User who connected a Bank Account can pause its imports and turn them on again. BeSave says when a Bank Connection ends within a week or has ended, and the User renews it by logging in to the bank again.
 

@@ -27,7 +27,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
-const val BANK_REDIRECT = "besave://bank"
+/** The page docs/banks/login.html, which leads back to the app. Enable Banking accepts only web addresses. */
+const val BANK_REDIRECT = "https://filip-be.github.io/be-save/banks/login.html"
 
 private const val COUNTRY = "PL"
 

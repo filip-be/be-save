@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import io.github.filipbe.besave.banks.BANK_REDIRECT
 import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.BankRedirect
 import io.github.filipbe.besave.ledger.Ledger
@@ -49,7 +50,7 @@ class BanksAppTest : WholeAppTest() {
 
         openBankAccounts()
         tap("Connect a bank")
-        see("besave://bank")
+        see(BANK_REDIRECT)
         tap("Copy the certificate")
         val clipboard = screen.activity.getSystemService(ClipboardManager::class.java)
         screen.waitUntil { clipboard.primaryClip?.getItemAt(0)?.text == "certificate" }
