@@ -55,7 +55,7 @@ If the feature has a screen, show it at the end of "How it works", so that peopl
 
 - Say in `alt` what the screenshot shows.
 - Draw them with the test described in the root `README.md`, never by hand, and only with made-up data.
-- While planning there is nothing to draw yet. Add the screenshots with the code.
+- Skip them while planning, because the screen does not exist yet. Add them once it is built, in the same pull request.
 
 ## Scenarios
 
