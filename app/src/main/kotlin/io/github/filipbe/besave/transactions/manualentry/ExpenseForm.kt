@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -29,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
@@ -72,13 +77,8 @@ fun ExpenseForm(ledger: Ledger, edited: Expense?, today: () -> LocalDate, onSave
 
             DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { draft = draft.copy(date = it) }
 
-            OutlinedTextField(
-                value = draft.shop,
-                onValueChange = { draft = draft.copy(shop = it) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.shop)) },
-                singleLine = true,
-            )
+            MerchantField(ledger, draft.merchant) { draft = draft.copy(merchant = it) }
+
             OutlinedTextField(
                 value = draft.note,
                 onValueChange = { draft = draft.copy(note = it) },
@@ -152,6 +152,41 @@ private fun CategoryChoices(ledger: Ledger, edited: Expense?, pickedId: String?,
                         label = { Text(category.name) },
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Suggests known Merchants while the User types, but takes any name. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MerchantField(ledger: Ledger, merchant: String, onChange: (String) -> Unit) {
+    var suggesting by remember { mutableStateOf(false) }
+    val suggestions = remember(ledger, merchant) { ledger.suggestedMerchants(merchant) - merchant }
+    val expanded = suggesting && suggestions.isNotEmpty()
+    val focus = LocalFocusManager.current
+
+    ExposedDropdownMenuBox(expanded, onExpandedChange = { suggesting = it }) {
+        OutlinedTextField(
+            value = merchant,
+            onValueChange = {
+                onChange(it)
+                suggesting = true
+            },
+            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            label = { Text(stringResource(R.string.merchant)) },
+            singleLine = true,
+        )
+        ExposedDropdownMenu(expanded, onDismissRequest = { suggesting = false }) {
+            suggestions.forEach { suggestion ->
+                DropdownMenuItem(
+                    text = { Text(suggestion) },
+                    onClick = {
+                        onChange(suggestion)
+                        suggesting = false
+                        focus.clearFocus()
+                    },
+                )
             }
         }
     }

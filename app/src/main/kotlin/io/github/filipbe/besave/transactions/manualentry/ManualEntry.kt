@@ -23,11 +23,25 @@ data class ExpenseDraft(
     val amount: String = "",
     val date: LocalDate,
     val categoryId: String? = null,
-    val shop: String = "",
+    val merchant: String = "",
     val note: String = "",
 ) : Serializable
 
-fun Expense.toDraft() = ExpenseDraft(amountPLN.toPlainString(), date, categoryId, shop, note)
+fun Expense.toDraft() = ExpenseDraft(amountPLN.toPlainString(), date, categoryId, merchant, note)
+
+/**
+ * Known Merchants whose names contain what the User [typed], the most used first.
+ * Names that differ only in case count as one Merchant, which gets its most used spelling.
+ */
+fun Ledger.suggestedMerchants(typed: String): List<String> {
+    if (typed.isBlank()) return emptyList()
+    return expenses.values.map { it.merchant }
+        .filter { it.contains(typed.trim(), ignoreCase = true) }
+        .groupBy { it.lowercase() }.values
+        .sortedByDescending { it.size }
+        .take(5)
+        .map { spellings -> spellings.groupingBy { it }.eachCount().maxBy { it.value }.key }
+}
 
 /** Everything that keeps a new Expense, or an edit of [edited], from being saved. */
 fun Ledger.problemsWith(draft: ExpenseDraft, edited: Expense?, today: LocalDate): List<Problem> = listOfNotNull(
@@ -69,7 +83,7 @@ fun addExpense(draft: ExpenseDraft, user: String, now: Instant): Ledger {
         amountPLN = parseAmount(draft.amount)!!.toLedgerAmount(),
         date = draft.date,
         categoryId = draft.categoryId!!,
-        shop = draft.shop.trim(),
+        merchant = draft.merchant.trim(),
         note = draft.note.trim(),
         savedBy = user,
         savedAt = addedAt,
@@ -83,7 +97,7 @@ fun Ledger.editExpense(expense: Expense, draft: ExpenseDraft, user: String, now:
         amountPLN = parseAmount(draft.amount)!!.toLedgerAmount(),
         date = draft.date,
         categoryId = draft.categoryId!!,
-        shop = draft.shop.trim(),
+        merchant = draft.merchant.trim(),
         note = draft.note.trim(),
     ),
     user,

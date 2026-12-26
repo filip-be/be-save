@@ -38,7 +38,7 @@
     <string name="amount">Kwota w PLN</string>
     <string name="category">Kategoria</string>
     <string name="date">Data</string>
-    <string name="shop">Sklep (opcjonalnie)</string>
+    <string name="merchant">Kontrahent (opcjonalnie)</string>
     <string name="note">Notatka (opcjonalnie)</string>
     <string name="retired_category">%s (wycofana)</string>
     <string name="no_transactions">Brak transakcji</string>
@@ -66,7 +66,7 @@
     <string name="change_amount">Kwota: %1$s → %2$s</string>
     <string name="change_date">Data: %1$s → %2$s</string>
     <string name="change_category">Kategoria: %1$s → %2$s</string>
-    <string name="change_shop">Sklep: %1$s → %2$s</string>
+    <string name="change_merchant">Kontrahent: %1$s → %2$s</string>
     <string name="change_note">Notatka: %1$s → %2$s</string>
     <string name="add_group">Dodaj grupę kategorii</string>
     <string name="add_category">Dodaj kategorię</string>

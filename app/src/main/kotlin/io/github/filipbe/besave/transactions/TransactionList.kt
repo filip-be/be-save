@@ -35,10 +35,10 @@ fun TransactionList(ledger: Ledger, onOpen: (Transaction) -> Unit) {
 @Composable
 fun TransactionRow(ledger: Ledger, transaction: Transaction, onOpen: (Transaction) -> Unit) {
     val category = ledger.categoryOf(transaction).name
-    val shop = ledger.expenseOf(transaction).shop
+    val merchant = ledger.expenseOf(transaction).merchant
     ListItem(
         modifier = Modifier.clickable { onOpen(transaction) },
-        supportingContent = { Text(listOf(transaction.date.format(), shop).filter { it.isNotEmpty() }.joinToString(" · ")) },
+        supportingContent = { Text(listOf(transaction.date.format(), merchant).filter { it.isNotEmpty() }.joinToString(" · ")) },
         trailingContent = { Text(ledgerAmount(transaction), style = MaterialTheme.typography.bodyLarge) },
     ) {
         Text(if (transaction is Refund) stringResource(R.string.refund_of, category) else category)

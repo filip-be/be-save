@@ -61,7 +61,7 @@ class BeSaveAppTest : WholeAppTest() {
         fill("Amount in PLN", "120")
         pickCategory("Paliwo")
         pickDate(today, yesterday)
-        fill("Shop (optional)", "Orlen")
+        fill("Merchant (optional)", "Orlen")
         fill("Note (optional)", "Trip to the lake")
         tap("Save")
 
@@ -69,6 +69,23 @@ class BeSaveAppTest : WholeAppTest() {
         see("${yesterday.format()} · Orlen")
         tap("120.00 PLN")
         for (detail in listOf("Paliwo", yesterday.format(), "Orlen", "Trip to the lake")) see(detail)
+    }
+
+    // @id:transactions/manual-entry/suggests-known-merchants
+    @Test
+    fun `picks a Merchant that is already in the Ledger`() {
+        otherUserAdds(expense("50.00", yesterday).copy(merchant = "Biedronka"))
+        open()
+
+        tap("Add Expense")
+        fill("Amount in PLN", "42.50")
+        pickCategory("Zakupy spożywcze")
+        fill("Merchant (optional)", "bied")
+        tap("Biedronka")
+        screen.onAllNodesWithText("Biedronka").assertCountEquals(1) // The field, without the suggestion.
+        tap("Save")
+
+        assertEquals(listOf("Biedronka", "Biedronka"), expensesOnOtherPhone().map { it.merchant })
     }
 
     // @id:transactions/manual-entry/edits-another-users-expense

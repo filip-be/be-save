@@ -27,7 +27,7 @@ fun expense(
     amountPLN = amount.toBigDecimal(),
     date = date,
     categoryId = categoryId,
-    shop = "",
+    merchant = "",
     note = "",
     savedBy = by,
     savedAt = savedAt,

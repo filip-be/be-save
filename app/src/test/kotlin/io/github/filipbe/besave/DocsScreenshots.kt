@@ -134,9 +134,9 @@ class DocsScreenshots : WholeAppTest() {
         expense("${1900 + it * 137 % 600}.00", TODAY.minusMonths(it), "czynsz")
     }.toTypedArray()
 
-    private fun shopping(amount: String, day: Int, categoryId: String, shop: String = "", by: String = "Anna"): Expense {
+    private fun shopping(amount: String, day: Int, categoryId: String, merchant: String = "", by: String = "Anna"): Expense {
         val date = TODAY.withDayOfMonth(day)
-        return expense(amount, date, categoryId, by, savedAt = date.atTime(17, 30).toInstant(ZoneOffset.UTC)).copy(shop = shop)
+        return expense(amount, date, categoryId, by, savedAt = date.atTime(17, 30).toInstant(ZoneOffset.UTC)).copy(merchant = merchant)
     }
 
     /** Draws the phone's screen to docs/[name].png. Small dialogs end up in a corner, so leave them out. */

@@ -48,7 +48,7 @@ fun TransactionScreen(
         Text(ledger.categoryOf(transaction).name, style = MaterialTheme.typography.titleMedium)
         Text(transaction.date.format())
         if (transaction is Expense) {
-            if (transaction.shop.isNotEmpty()) Text(transaction.shop)
+            if (transaction.merchant.isNotEmpty()) Text(transaction.merchant)
             if (transaction.note.isNotEmpty()) Text(transaction.note)
         }
 

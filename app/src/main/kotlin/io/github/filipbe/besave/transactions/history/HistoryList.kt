@@ -39,7 +39,7 @@ private fun Changes(ledger: Ledger, saved: Transaction, before: Transaction) {
     Change(R.string.change_date, before.date.format(), saved.date.format())
     if (saved is Expense && before is Expense) {
         Change(R.string.change_category, ledger.categoryName(before), ledger.categoryName(saved))
-        Change(R.string.change_shop, before.shop, saved.shop)
+        Change(R.string.change_merchant, before.merchant, saved.merchant)
         Change(R.string.change_note, before.note, saved.note)
     }
 }

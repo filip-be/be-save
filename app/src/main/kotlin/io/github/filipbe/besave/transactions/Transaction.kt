@@ -32,7 +32,7 @@ data class Expense(
     override val amountPLN: BigDecimal,
     override val date: LocalDate,
     val categoryId: String,
-    val shop: String,
+    val merchant: String,
     val note: String,
     override val savedBy: String,
     override val savedAt: Instant,

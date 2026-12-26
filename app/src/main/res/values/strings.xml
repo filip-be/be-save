@@ -39,7 +39,7 @@
     <string name="amount">Amount in PLN</string>
     <string name="category">Category</string>
     <string name="date">Date</string>
-    <string name="shop">Shop (optional)</string>
+    <string name="merchant">Merchant (optional)</string>
     <string name="note">Note (optional)</string>
     <string name="retired_category">%s (retired)</string>
     <string name="no_transactions">No Transactions yet</string>
@@ -67,7 +67,7 @@
     <string name="change_amount">Amount: %1$s → %2$s</string>
     <string name="change_date">Date: %1$s → %2$s</string>
     <string name="change_category">Category: %1$s → %2$s</string>
-    <string name="change_shop">Shop: %1$s → %2$s</string>
+    <string name="change_merchant">Merchant: %1$s → %2$s</string>
     <string name="change_note">Note: %1$s → %2$s</string>
     <string name="add_group">Add a Category Group</string>
     <string name="add_category">Add a Category</string>

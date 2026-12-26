@@ -8,8 +8,21 @@ Feature: Manual entry
 
   @id:transactions/manual-entry/records-details
   Scenario: Adding an Expense with all details
-    When I add an Expense of 120.00 PLN in "Paliwo" from yesterday with the Shop "Orlen" and the note "Trip to the lake"
+    When I add an Expense of 120.00 PLN in "Paliwo" from yesterday with the Merchant "Orlen" and the note "Trip to the lake"
     Then the Ledger shows all of these details
+
+  @id:transactions/manual-entry/suggests-known-merchants
+  Scenario: Picking a Merchant that is already in the Ledger
+    Given an Expense at the Merchant "Biedronka"
+    When I add an Expense and type "bied" as its Merchant
+    Then "Biedronka" is suggested
+    And I can pick it for my Expense
+
+  @id:transactions/manual-entry/suggests-each-merchant-once
+  Scenario: Each Merchant is suggested once, the most used first
+    Given an Expense at "Bar Biedra", two at "Biedronka" and one at "biedronka"
+    When I type "bied" as the Merchant of a new Expense
+    Then "Biedronka" is suggested first, and "Bar Biedra" second
 
   @id:transactions/manual-entry/edits-another-users-expense
   Scenario: Editing an Expense another User added

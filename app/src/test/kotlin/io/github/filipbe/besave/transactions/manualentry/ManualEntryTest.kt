@@ -60,6 +60,19 @@ class ManualEntryTest {
         assertEquals(listOf(CategoryMissing), ledgerOf().problemsWith(draft.copy(categoryId = null), null, TODAY))
     }
 
+    // @id:transactions/manual-entry/suggests-each-merchant-once
+    @Test
+    fun `suggests each Merchant once, the most used first`() {
+        val ledger = ledgerOf(
+            listOf("Bar Biedra", "biedronka", "Biedronka", "Biedronka", "Orlen", "").map { expense("5").copy(merchant = it) }
+        )
+
+        assertEquals(listOf("Biedronka", "Bar Biedra"), ledger.suggestedMerchants("bied"))
+        assertEquals(listOf("Biedronka", "Bar Biedra"), ledger.suggestedMerchants(" BIED "))
+        assertEquals(emptyList<String>(), ledger.suggestedMerchants("Lidl"))
+        assertEquals("Nothing typed yet", emptyList<String>(), ledger.suggestedMerchants(" "))
+    }
+
     // @id:transactions/manual-entry/keeps-retired-category-when-edited
     @Test
     fun `keeps a Retired Category when edited`() {
