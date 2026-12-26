@@ -16,6 +16,8 @@ Categories sit in Category Groups. The Ledger starts with the list below. Users 
 | Rozrywka | Hobby, Wyjścia, Podróże, Subskrypcje |
 | Inne | Inne |
 
+<img src="managing-categories.png" width="260" alt="Category Groups with their Categories, and a button to add one to each group">
+
 ## Rules
 
 - All Users share one list. Its names do not follow the phone's language.

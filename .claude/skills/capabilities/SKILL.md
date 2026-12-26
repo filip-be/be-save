@@ -11,6 +11,7 @@ docs/<capability>/
   README.md                what the capability is for, with links to its features
   <feature>.md             feature description
   <feature>.feature        scenarios
+  <feature>[-<what>].png   screenshots, if the feature has a screen
 ```
 
 A capability is something the system does for its user. A feature is one slice of it. Names are kebab-case, and the code module uses the capability's name.
@@ -43,6 +44,18 @@ What it deliberately does not do.
 ```
 
 Leave out sections with nothing to say. Add the code link when the code exists, and link to folders, because links to files and lines go stale. Explain rules here and put examples in the scenarios.
+
+### Screenshots
+
+If the feature has a screen, show it at the end of "How it works", so that people and agents see what it looks like. One to three typical examples are enough. Never try to show every case.
+
+```md
+<img src="allegro-sync.png" width="260" alt="Purchases found in Allegro, ready to import">
+```
+
+- Say in `alt` what the screenshot shows.
+- Draw them with the test described in the root `README.md`, never by hand, and only with made-up data.
+- While planning there is nothing to draw yet. Add the screenshots with the code.
 
 ## Scenarios
 

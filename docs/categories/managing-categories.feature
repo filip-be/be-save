@@ -1,7 +1,7 @@
 Feature: Managing categories
 
   @id:categories/managing-categories/starts-with-a-ready-list
-  Scenario: A new Ledger has Categories to start with
+  Scenario: A new Ledger has starter Categories available
     Given a new Ledger
     When several Users sign in for the first time
     Then each of them sees the starter Categories

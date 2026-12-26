@@ -1,0 +1,211 @@
+package io.github.filipbe.besave
+
+import android.app.Activity
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.Lifecycle
+import io.github.filipbe.besave.access.applock.AppLock
+import io.github.filipbe.besave.access.applock.UserCheck
+import io.github.filipbe.besave.access.signin.SignIn
+import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.ledger.LocalFolder
+import io.github.filipbe.besave.ledger.PhoneLedger
+import io.github.filipbe.besave.ledger.RemoteFiles
+import io.github.filipbe.besave.ledger.syncing.sync
+import io.github.filipbe.besave.overview.RefundsCountSetting
+import io.github.filipbe.besave.transactions.Expense
+import io.github.filipbe.besave.transactions.Refund
+import io.github.filipbe.besave.transactions.Transaction
+import io.github.filipbe.besave.transactions.format
+import java.io.IOException
+import java.time.Duration
+import java.time.LocalDate
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** The whole app with a folder in place of Azure, and what a User can do with it. */
+@RunWith(RobolectricTestRunner::class)
+abstract class WholeAppTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @get:Rule
+    val screen = createAndroidComposeRule<ComponentActivity>()
+
+    protected val today = LocalDate.now()
+    protected val yesterday = today.minusDays(1)
+    protected val remote by lazy { SwitchableFiles(LocalFolder(folder.newFolder())) }
+    protected val phoneFolder by lazy { folder.newFolder() }
+    protected val signIn = FakeSignIn("Anna")
+    protected val check = FakeUserCheck()
+    protected var now = Duration.ZERO
+    protected var calendar = today
+    protected val lock = AppLock { now }
+
+    private var starts by mutableIntStateOf(0)
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    protected fun open() {
+        screen.setContent {
+            key(starts) {
+                val model = remember {
+                    BeSaveViewModel(signIn, PhoneLedger(phoneFolder), remote, Dispatchers.Unconfined)
+                }
+                BeSaveTheme {
+                    // Android animates ripples in real time, which would make each screenshot different.
+                    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                        BeSaveApp(
+                            model = model,
+                            lock = lock,
+                            check = check,
+                            refundsCount = remember { RefundsCountSetting(screen.activity) },
+                            onSignIn = { model.signIn(screen.activity) },
+                            today = { calendar },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    protected fun openAgain() {
+        starts++
+        screen.waitForIdle()
+    }
+
+    protected fun leaveFor(time: Duration) {
+        screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        now += time
+        screen.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        screen.waitForIdle()
+    }
+
+    protected fun addExpense(amount: String) {
+        tap("Add Expense")
+        fill("Amount in PLN", amount)
+        pickCategory("Paliwo")
+        tap("Save")
+        tap("Transactions")
+    }
+
+    protected fun signOut() {
+        screen.onNodeWithContentDescription("More").performClick()
+        tap("Sign out")
+    }
+
+    /** Taps the last match, because titles come before buttons and lists. */
+    protected fun tap(text: String) {
+        val matches = screen.onAllNodesWithText(text)
+        matches[matches.fetchSemanticsNodes().size - 1].performClick()
+        screen.waitForIdle()
+    }
+
+    protected fun fill(label: String, text: String) =
+        screen.onNode(hasText(label) and hasSetTextAction()).performTextReplacement(text)
+
+    protected fun pickCategory(name: String) {
+        tap("Category")
+        tap(name)
+        see("Category: $name")
+    }
+
+    protected fun pickDate(from: LocalDate, to: LocalDate) {
+        tap("Date: ${from.format()}")
+        screen.onNodeWithContentDescription("Switch to text input mode").performClick()
+        val digits = "%02d%02d%d".format(to.monthValue, to.dayOfMonth, to.year)
+        screen.onNode(hasSetTextAction() and hasText("Date", substring = true)).performTextReplacement(digits)
+        tap("OK")
+        see("Date: ${to.format()}")
+    }
+
+    protected fun see(text: String) {
+        screen.waitForIdle()
+        assertTrue("\"$text\" is not on the screen", screen.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    protected fun seePart(text: String) = screen.onNodeWithText(text, substring = true).assertExists()
+
+    protected fun seeNothingFromTheLedger() {
+        for (text in listOf("Overview", "Total")) screen.onNodeWithText(text).assertDoesNotExist()
+        screen.onAllNodesWithText("PLN", substring = true).assertCountEquals(0)
+    }
+
+    protected fun otherUserAdds(vararg transactions: Transaction) = runBlocking {
+        val phone = PhoneLedger(folder.newFolder())
+        phone.add(
+            Ledger(
+                expenseVersions = transactions.filterIsInstance<Expense>().toSet(),
+                refundVersions = transactions.filterIsInstance<Refund>().toSet(),
+            )
+        )
+        sync(phone, remote)
+    }
+
+    private fun ledgerOnOtherPhone() = runBlocking {
+        val phone = PhoneLedger(folder.newFolder())
+        sync(phone, remote)
+        phone.ledger
+    }
+
+    protected fun expensesOnOtherPhone() = ledgerOnOtherPhone().expenses.values
+
+    protected fun refundsOnOtherPhone() = ledgerOnOtherPhone().refunds.values
+}
+
+class FakeSignIn(var user: String?) : SignIn {
+    var failure: IOException? = null
+
+    override suspend fun currentUser() = user
+    override suspend fun signIn(activity: Activity): String {
+        failure?.let { throw it }
+        return "Anna".also { user = it }
+    }
+
+    override suspend fun signOut() {
+        user = null
+    }
+}
+
+class FakeUserCheck : UserCheck {
+    var screenLock = true
+    var passes = true
+    var asked = 0
+
+    override fun hasScreenLock() = screenLock
+    override suspend fun passes() = passes.also { asked++ }
+}
+
+/** Fails with [failure] while it is set, and answers only after [delay]. */
+class SwitchableFiles(private val files: RemoteFiles) : RemoteFiles by files {
+    var failure: IOException? = null
+
+    var delay: CompletableDeferred<Unit>? = null
+
+    override suspend fun list(): Map<String, String> {
+        delay?.await()
+        failure?.let { throw it }
+        return files.list()
+    }
+}

@@ -40,5 +40,6 @@ Reference the scenario in a comment before each test that covers it:
 
 1. Run the tests and `python3 scripts/check_scenarios.py`.
 2. Add or update the code link in the feature's `.md`.
-3. If a folder needs its own run instructions, put them in a minimal `README.md` there.
-4. If the change adds a feature, raise the minor version in `version.txt`, as the root `README.md` describes under Versions.
+3. If a screen changed, redraw the screenshots as the root `README.md` describes, look at them, and commit those that changed.
+4. If a folder needs its own run instructions, put them in a minimal `README.md` there.
+5. If the change adds a feature, raise the minor version in `version.txt`, as the root `README.md` describes under Versions.

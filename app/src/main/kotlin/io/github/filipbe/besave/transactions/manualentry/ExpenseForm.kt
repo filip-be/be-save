@@ -10,10 +10,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,8 +63,12 @@ fun ExpenseForm(ledger: Ledger, edited: Expense?, today: () -> LocalDate, onSave
                 modifier = Modifier.focusRequester(amountFocus),
             ) { draft = draft.copy(amount = it) }
 
-            if (CategoryMissing in problems) ProblemText(CategoryMissing)
-            CategoryPicker(ledger, edited, draft.categoryId) { draft = draft.copy(categoryId = it) }
+            CategoryField(
+                ledger = ledger,
+                edited = edited,
+                pickedId = draft.categoryId,
+                problem = CategoryMissing.takeIf { it in problems },
+            ) { draft = draft.copy(categoryId = it) }
 
             DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { draft = draft.copy(date = it) }
 
@@ -89,9 +98,41 @@ fun ExpenseForm(ledger: Ledger, edited: Expense?, today: () -> LocalDate, onSave
     }
 }
 
-/** Shows all Categories at once, so that picking one takes a single tap. */
+/** Takes one line, because the full list is long and is only needed to pick another Category. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CategoryPicker(ledger: Ledger, edited: Expense?, pickedId: String?, onPick: (String) -> Unit) {
+private fun CategoryField(
+    ledger: Ledger,
+    edited: Expense?,
+    pickedId: String?,
+    problem: CategoryMissing?,
+    onPick: (String) -> Unit,
+) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+
+    Column {
+        val label = stringResource(R.string.category)
+        val picked = ledger.categories[pickedId]
+        OutlinedButton({ picking = true }) { Text(if (picked == null) label else "$label: ${picked.name}") }
+        problem?.let { ProblemText(it) }
+    }
+    if (picking) {
+        ModalBottomSheet(
+            onDismissRequest = { picking = false },
+            sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                CategoryChoices(ledger, edited, pickedId) {
+                    onPick(it)
+                    picking = false
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryChoices(ledger: Ledger, edited: Expense?, pickedId: String?, onPick: (String) -> Unit) {
     val current = edited?.let { ledger.categories[it.categoryId] }
     if (current != null && current.retired) {
         FilterChip(

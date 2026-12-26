@@ -6,6 +6,8 @@ Protects the Ledger when someone else holds a User's unlocked phone.
 
 The app asks for the phone's fingerprint, face or PIN before it shows the Ledger. It asks when the app starts, and when it returns after being out of sight for 5 minutes or longer.
 
+<img src="app-lock.png" width="260" alt="The locked app with a button to unlock it">
+
 ## Rules
 
 - Nothing from the Ledger is visible while the app is locked, or in Android's recent apps view.

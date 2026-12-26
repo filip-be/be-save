@@ -6,6 +6,8 @@ Everyone can change everything in the Ledger, so Users want to see who changed a
 
 The app keeps every saved version of a Transaction. Opening a Transaction shows its History: who added it, who changed or deleted it, when, and what changed.
 
+<img src="history.png" width="260" alt="An Expense that Ben added and Anna changed, with the old and new amount and note">
+
 ## Rules
 
 - Versions are never changed or removed. An edit that lost to a later one is still in the History.

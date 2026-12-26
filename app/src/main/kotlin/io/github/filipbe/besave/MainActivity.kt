@@ -6,11 +6,6 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,18 +27,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setRecentsScreenshotEnabled(false) // Keeps the Ledger out of Android's recent apps view.
         setContent {
-            val colors = if (isSystemInDarkTheme()) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
-            MaterialTheme(colors) {
-                Surface {
-                    val model = viewModel { beSaveViewModel(applicationContext) }
-                    BeSaveApp(
-                        model = model,
-                        lock = viewModel { AppLockViewModel() }.lock,
-                        check = remember { PhoneUserCheck(this) },
-                        refundsCount = remember { RefundsCountSetting(this) },
-                        onSignIn = { model.signIn(this) },
-                    )
-                }
+            BeSaveTheme {
+                val model = viewModel { beSaveViewModel(applicationContext) }
+                BeSaveApp(
+                    model = model,
+                    lock = viewModel { AppLockViewModel() }.lock,
+                    check = remember { PhoneUserCheck(this) },
+                    refundsCount = remember { RefundsCountSetting(this) },
+                    onSignIn = { model.signIn(this) },
+                )
             }
         }
     }

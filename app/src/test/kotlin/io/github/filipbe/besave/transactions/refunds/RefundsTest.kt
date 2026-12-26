@@ -87,7 +87,6 @@ class RefundsTest {
         assertTrue(problemsOn(TODAY.minusDays(1)).isEmpty())
     }
 
-    // @id:transactions/refunds/returns-with-its-expense
     @Test
     fun `returns when a later edit brings its Expense back`() {
         val deleted = ledger.deleteExpense(expense, "Ben", NOON)

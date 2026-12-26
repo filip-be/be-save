@@ -8,6 +8,8 @@ Each phone holds the whole Ledger, so everything works offline. While the app is
 
 When several Users changed the same Transaction or Category, the latest edit wins as a whole. Deleting counts as an edit. Earlier edits stay in the [History](../transactions/history.md).
 
+<img src="syncing.png" width="260" alt="A banner above the Transactions says that there is no connection and one change is waiting to sync">
+
 ## Rules
 
 - A change is saved on the phone before it syncs, and it is never lost because of a failed sync.

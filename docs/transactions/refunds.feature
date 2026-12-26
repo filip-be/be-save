@@ -40,10 +40,3 @@ Feature: Refunds
     When I change the date of the Expense to today
     Then I am told that money for it already came back yesterday
     And nothing is saved
-
-  @id:transactions/refunds/returns-with-its-expense
-  Scenario: Refunds return with an Expense that was deleted by mistake
-    Given an Expense of 300.00 PLN with a Refund of 100.00 PLN
-    And while we are offline, another User deletes the Expense and I later change its note
-    When our phones sync
-    Then each of us sees the Expense with its Refund of 100.00 PLN

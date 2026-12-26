@@ -18,5 +18,5 @@ Entra's security defaults stay on, as they are in a new directory. Only if they 
 - Each new User is invited and given access by hand, which suits a few people and not many.
 - Google has to be connected before guests are invited, or their invitations settle on another sign-in method.
 - Entra may offer an invited User a code by email instead of Google. The onboarding describes a one-time fix.
-- Only Gmail accounts can become Users.
+- Only Gmail accounts sign in with Google. Someone with another account, such as a Microsoft one, can be invited too, but then Microsoft chooses how they sign in.
 - The directory is administered with a separate account that has a second factor and is not used in the app.

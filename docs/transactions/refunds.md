@@ -8,6 +8,8 @@ A User opens an Expense and adds a Refund with an amount and a date, which start
 
 The Overview can count a Refund with its purchase or when the money came back, see [Period overview](../overview/period-overview.md).
 
+<img src="refunds.png" width="260" alt="An Expense of which a part came back, with its Refund">
+
 ## Rules
 
 - Every Refund belongs to one Expense and follows its Category. For a purchase that is not in the Ledger, the User adds the Expense first.

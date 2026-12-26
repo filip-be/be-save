@@ -1,36 +1,17 @@
 package io.github.filipbe.besave
 
-import android.app.Activity
 import android.net.ConnectivityManager
-import androidx.activity.ComponentActivity
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextReplacement
-import androidx.lifecycle.Lifecycle
-import io.github.filipbe.besave.access.applock.AppLock
-import io.github.filipbe.besave.access.applock.UserCheck
-import io.github.filipbe.besave.access.signin.SignIn
 import io.github.filipbe.besave.access.signin.SignInExpiredException
 import io.github.filipbe.besave.ledger.AccessRefusedException
 import io.github.filipbe.besave.ledger.Ledger
-import io.github.filipbe.besave.ledger.LocalFolder
 import io.github.filipbe.besave.ledger.NoConnectionException
-import io.github.filipbe.besave.ledger.PhoneLedger
-import io.github.filipbe.besave.ledger.RemoteFiles
 import io.github.filipbe.besave.ledger.syncing.sync
-import io.github.filipbe.besave.overview.RefundsCountSetting
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
@@ -39,41 +20,18 @@ import java.io.File
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The whole app as a User sees it, with a folder in place of Azure. */
-@RunWith(RobolectricTestRunner::class)
+/** The whole app as a User sees it. */
 @Config(qualifiers = "w411dp-h3000dp")
-class BeSaveAppTest {
-    @get:Rule
-    val folder = TemporaryFolder()
-
-    @get:Rule
-    val screen = createAndroidComposeRule<ComponentActivity>()
-
-    private val today = LocalDate.now()
-    private val yesterday = today.minusDays(1)
-    private val remote by lazy { SwitchableFiles(LocalFolder(folder.newFolder())) }
-    private val phoneFolder by lazy { folder.newFolder() }
-    private val signIn = FakeSignIn("Anna")
-    private val check = FakeUserCheck()
-    private var now = Duration.ZERO
-    private var calendar = today
-    private val lock = AppLock { now }
-
+class BeSaveAppTest : WholeAppTest() {
     // ---- Manual entry
 
     // @id:transactions/manual-entry/adds-an-expense-quickly
@@ -83,7 +41,7 @@ class BeSaveAppTest {
 
         tap("Add Expense")
         fill("Amount in PLN", "42,50")
-        tap("Zakupy spożywcze")
+        pickCategory("Zakupy spożywcze")
         tap("Save")
 
         tap("Transactions")
@@ -101,7 +59,7 @@ class BeSaveAppTest {
 
         tap("Add Expense")
         fill("Amount in PLN", "120")
-        tap("Paliwo")
+        pickCategory("Paliwo")
         pickDate(today, yesterday)
         fill("Shop (optional)", "Orlen")
         fill("Note (optional)", "Trip to the lake")
@@ -161,7 +119,7 @@ class BeSaveAppTest {
         tap("Add Expense")
         tap("Save")
         see("Pick a Category")
-        tap("Paliwo")
+        pickCategory("Paliwo")
 
         for ((amount, problem) in mapOf(
             "0" to "The amount has to be above zero",
@@ -188,7 +146,7 @@ class BeSaveAppTest {
         open()
         tap("Add Expense")
         fill("Amount in PLN", "42.50")
-        tap("Paliwo")
+        pickCategory("Paliwo")
 
         val save = screen.onNodeWithText("Save").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
         screen.runOnUiThread { repeat(2) { assertTrue(save()) } }
@@ -280,7 +238,7 @@ class BeSaveAppTest {
         tap("Overview")
         tap("Add Expense")
         fill("Amount in PLN", "80")
-        tap("Weterynarz")
+        pickCategory("Weterynarz")
         tap("Save")
         see("Zwierzęta")
     }
@@ -319,7 +277,10 @@ class BeSaveAppTest {
         tap("Transactions")
         see("Bilety")
         tap("Add Expense")
+        tap("Category")
+        see("Paliwo")
         screen.onNodeWithText("Bilety").assertDoesNotExist()
+        tap("Paliwo")
         screen.onNodeWithContentDescription("Back").performClick()
 
         tap("Categories")
@@ -327,7 +288,7 @@ class BeSaveAppTest {
         tap("Bring back")
         tap("Transactions")
         tap("Add Expense")
-        see("Bilety")
+        pickCategory("Bilety")
     }
 
     // ---- Overview
@@ -497,7 +458,7 @@ class BeSaveAppTest {
         open()
 
         signOut()
-        see("The Ledger will be removed from this phone. You get it back when you sign in again.")
+        see("The Transaction Ledger will be removed from this phone. You get it back when you sign in again.")
         screen.onNodeWithText("Sign out").performClick()
 
         see("Sign in with Google")
@@ -562,7 +523,7 @@ class BeSaveAppTest {
         check.screenLock = false
         open()
 
-        see("Your phone has no screen lock. Set one up to protect the Ledger.")
+        see("Your phone has no screen lock. Set one up to protect the Transaction Ledger.")
         see("Set up a screen lock")
         seeNothingFromTheLedger()
     }
@@ -583,140 +544,5 @@ class BeSaveAppTest {
         check.passes = true
         tap("Unlock")
         see("42.50")
-    }
-
-    // ---- What a User does and sees
-
-    private var starts by mutableIntStateOf(0)
-
-    private fun open() {
-        screen.setContent {
-            key(starts) {
-                val model = remember {
-                    BeSaveViewModel(signIn, PhoneLedger(phoneFolder), remote, Dispatchers.Unconfined)
-                }
-                BeSaveApp(
-                    model = model,
-                    lock = lock,
-                    check = check,
-                    refundsCount = remember { RefundsCountSetting(screen.activity) },
-                    onSignIn = { model.signIn(screen.activity) },
-                    today = { calendar },
-                )
-            }
-        }
-    }
-
-    private fun openAgain() {
-        starts++
-        screen.waitForIdle()
-    }
-
-    private fun leaveFor(time: Duration) {
-        screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        now += time
-        screen.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        screen.waitForIdle()
-    }
-
-    private fun addExpense(amount: String) {
-        tap("Add Expense")
-        fill("Amount in PLN", amount)
-        tap("Paliwo")
-        tap("Save")
-        tap("Transactions")
-    }
-
-    private fun signOut() {
-        screen.onNodeWithContentDescription("More").performClick()
-        tap("Sign out")
-    }
-
-    /** Taps the last match, because titles come before buttons and lists. */
-    private fun tap(text: String) {
-        val matches = screen.onAllNodesWithText(text)
-        matches[matches.fetchSemanticsNodes().size - 1].performClick()
-        screen.waitForIdle()
-    }
-
-    private fun fill(label: String, text: String) =
-        screen.onNode(hasText(label) and hasSetTextAction()).performTextReplacement(text)
-
-    private fun pickDate(from: LocalDate, to: LocalDate) {
-        tap("Date: ${from.format()}")
-        screen.onNodeWithContentDescription("Switch to text input mode").performClick()
-        val digits = "%02d%02d%d".format(to.monthValue, to.dayOfMonth, to.year)
-        screen.onNode(hasSetTextAction() and hasText("Date", substring = true)).performTextReplacement(digits)
-        tap("OK")
-        see("Date: ${to.format()}")
-    }
-
-    private fun see(text: String) {
-        screen.waitForIdle()
-        assertTrue("\"$text\" is not on the screen", screen.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty())
-    }
-
-    private fun seePart(text: String) = screen.onNodeWithText(text, substring = true).assertExists()
-
-    private fun seeNothingFromTheLedger() {
-        for (text in listOf("Overview", "Total")) screen.onNodeWithText(text).assertDoesNotExist()
-        screen.onAllNodesWithText("PLN", substring = true).assertCountEquals(0)
-    }
-
-    private fun otherUserAdds(vararg transactions: Transaction) = runBlocking {
-        val phone = PhoneLedger(folder.newFolder())
-        phone.add(
-            Ledger(
-                expenseVersions = transactions.filterIsInstance<Expense>().toSet(),
-                refundVersions = transactions.filterIsInstance<Refund>().toSet(),
-            )
-        )
-        sync(phone, remote)
-    }
-
-    private fun ledgerOnOtherPhone() = runBlocking {
-        val phone = PhoneLedger(folder.newFolder())
-        sync(phone, remote)
-        phone.ledger
-    }
-
-    private fun expensesOnOtherPhone() = ledgerOnOtherPhone().expenses.values
-
-    private fun refundsOnOtherPhone() = ledgerOnOtherPhone().refunds.values
-}
-
-private class FakeSignIn(var user: String?) : SignIn {
-    var failure: IOException? = null
-
-    override suspend fun currentUser() = user
-    override suspend fun signIn(activity: Activity): String {
-        failure?.let { throw it }
-        return "Anna".also { user = it }
-    }
-
-    override suspend fun signOut() {
-        user = null
-    }
-}
-
-private class FakeUserCheck : UserCheck {
-    var screenLock = true
-    var passes = true
-    var asked = 0
-
-    override fun hasScreenLock() = screenLock
-    override suspend fun passes() = passes.also { asked++ }
-}
-
-/** Fails with [failure] while it is set, and answers only after [delay]. */
-private class SwitchableFiles(private val files: RemoteFiles) : RemoteFiles by files {
-    var failure: IOException? = null
-
-    var delay: CompletableDeferred<Unit>? = null
-
-    override suspend fun list(): Map<String, String> {
-        delay?.await()
-        failure?.let { throw it }
-        return files.list()
     }
 }

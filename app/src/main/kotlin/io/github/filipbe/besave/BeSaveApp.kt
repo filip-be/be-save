@@ -1,5 +1,10 @@
 package io.github.filipbe.besave
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -53,4 +58,12 @@ fun BeSaveApp(
             LedgerScreens(model, signedIn.user, refundsCount, onSignIn, today)
         }
     }
+}
+
+/** The phone's own colors, light or dark. */
+@Composable
+fun BeSaveTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val colors = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    MaterialTheme(colors) { Surface(content = content) }
 }
