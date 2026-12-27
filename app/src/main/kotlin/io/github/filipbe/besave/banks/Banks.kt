@@ -2,12 +2,14 @@ package io.github.filipbe.besave.banks
 
 import io.github.filipbe.besave.banks.importing.Import
 import io.github.filipbe.besave.banks.importing.ImportFailure
+import io.github.filipbe.besave.banks.missingnames.NameSearch
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.newId
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withTimeoutOrNull
@@ -60,12 +62,15 @@ class Banks(
 
     suspend fun available(): List<Bank> = bank.banks()
 
-    /** Returns the page where the User logs in to the bank called [name], for the first time or to renew the session [renews]. */
-    suspend fun startLogin(name: String, now: Instant, renews: String? = null): String {
+    /**
+     * Returns the page where the User logs in to the bank called [name], for the first time or to renew the session
+     * [renews]. After it, they may want the missing names [namesOf] a month.
+     */
+    suspend fun startLogin(name: String, now: Instant, renews: String? = null, namesOf: YearMonth? = null): String {
         val bankToday = available().find { it.name == name } ?: throw BankNotListedException(renews)
         val longest = bankToday.maximumConsentValidity?.let(Duration::ofSeconds) ?: LONGEST_CONNECTION
         val endsAt = (now + minOf(longest, LONGEST_CONNECTION) - MARGIN).truncatedTo(ChronoUnit.SECONDS)
-        val login = PendingLogin(newId(), name, endsAt, renews)
+        val login = PendingLogin(newId(), name, endsAt, renews, namesOf?.toString())
         val page = bank.startLogin(name, login.state, login.endsAt)
         connections.change { it.copy(login = login) }
         return page
@@ -94,6 +99,9 @@ class Banks(
 
     suspend fun import(phone: PhoneLedger, now: Instant, today: LocalDate): List<ImportFailure> =
         Import(phone, connections, bank, rates, publicAddress).run(now, today)
+
+    suspend fun getNames(phone: PhoneLedger, month: YearMonth, now: Instant): BankProblem? =
+        NameSearch(phone, connections, bank, publicAddress).run(month, now)
 
     /** Forgets the Bank Connections at once. Without a connection to the internet, they end by themselves later. */
     suspend fun disconnect() {

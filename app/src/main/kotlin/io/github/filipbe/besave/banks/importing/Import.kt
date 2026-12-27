@@ -9,7 +9,9 @@ import io.github.filipbe.besave.banks.PublicAddress
 import io.github.filipbe.besave.banks.SessionEndedException
 import io.github.filipbe.besave.banks.hasImports
 import io.github.filipbe.besave.banks.isImported
+import io.github.filipbe.besave.banks.missingnames.detailsIds
 import io.github.filipbe.besave.banks.withAccount
+import io.github.filipbe.besave.banks.withEnded
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.transactions.PLN
@@ -61,7 +63,7 @@ class Import(
             try {
                 importFrom(account, connection.loggedInAt, now, today, userAddress)
             } catch (_: SessionEndedException) {
-                endNow(connection, now)
+                connections.change { it.withEnded(connection.sessionId, now) }
                 return null // The User is asked to log in again instead.
             } catch (e: IOException) {
                 failure = ImportFailure(connection.bank, e)
@@ -92,7 +94,14 @@ class Import(
         val isTooLate = since < today.minusDays(DAYS_ALWAYS_OPEN) && now > loggedInAt + SOON_AFTER_LOGIN
         val mayLackOlder = isTooLate || account.mayLackOlder && !readsAll
         connections.change { access ->
-            access.withAccount(account.id) { it.copy(importedOn = today, readSince = startsOn, mayLackOlder = mayLackOlder) }
+            access.withAccount(account.id) {
+                it.copy(
+                    importedOn = today,
+                    readSince = startsOn,
+                    mayLackOlder = mayLackOlder,
+                    detailsIds = phone.ledger.detailsIds(it, report),
+                )
+            }
         }
     }
 
@@ -101,10 +110,6 @@ class Import(
         .map { it.paidOn to it.currency }
         .distinct()
         .associateWith { (day, currency) -> rates.rateBefore(day, currency, now) }
-
-    private fun endNow(connection: BankConnection, now: Instant) = connections.change { access ->
-        access.copy(connections = access.connections.map { if (it.sessionId == connection.sessionId) it.copy(endsAt = now) else it })
-    }
 }
 
 /** Null if there is no rate, or if too little is left of it to be an amount in PLN. */

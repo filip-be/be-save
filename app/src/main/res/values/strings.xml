@@ -147,6 +147,18 @@
     <string name="application_id">Application id</string>
     <string name="to_review">To review (%d)</string>
     <string name="review">What is it?</string>
+    <plurals name="get_names">
+        <item quantity="one">Get %d missing name</item>
+        <item quantity="other">Get %d missing names</item>
+    </plurals>
+    <plurals name="log_in_for_names">
+        <item quantity="one">Log in to %1$s to get %2$d missing name</item>
+        <item quantity="other">Log in to %1$s to get %2$d missing names</item>
+    </plurals>
+    <string name="names_refused">%1$s refused to tell the missing names. A new login may help.</string>
+    <string name="names_refused_finally">%1$s refused again, so its missing names stay missing. The bank\'s own app may show them.</string>
+    <string name="names_not_found">Getting names from %1$s didn\'t work: %2$s</string>
+    <string name="history_named">The bank told the name when asked</string>
     <plurals name="also_decides">
         <item quantity="one">Also decides %1$d other from %2$s</item>
         <item quantity="other">Also decides %1$d others from %2$s</item>

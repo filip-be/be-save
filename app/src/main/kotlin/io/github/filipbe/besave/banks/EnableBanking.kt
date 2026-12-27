@@ -39,6 +39,7 @@ private const val NO_CURRENCY = "XXX"
 const val NO_ACCOUNTS_ADDED = "NO_ACCOUNTS_ADDED"
 const val RATE_LIMIT_EXCEEDED = "ASPSP_RATE_LIMIT_EXCEEDED"
 const val BANK_REFUSED = "ASPSP_ERROR"
+const val UNKNOWN_TRANSACTION = "TRANSACTION_DOES_NOT_EXIST"
 const val ACTION_REQUIRED = "ASPSP_PSU_ACTION_REQUIRED"
 private const val WRONG_PERIOD = "WRONG_TRANSACTIONS_PERIOD"
 
@@ -169,6 +170,12 @@ class EnableBanking(
         return Report(reported.filterNotNull(), completeSince = from ?: LocalDate.MIN, hasUndated = null in reported)
     }
 
+    /** Who else was part of one payment, which some banks tell only when asked about it, or null if the bank does not know. */
+    suspend fun nameOf(detailsId: String, uid: String, direction: Direction, userAddress: String?): String? {
+        val details: DetailsAnswer = send(request("accounts/$uid/transactions") { addPathSegment(detailsId) }.fromUserAt(userAddress))
+        return (if (direction == Direction.Out) details.creditor else details.debtor)?.label()
+    }
+
     private fun request(path: String, query: HttpUrl.Builder.() -> Unit = {}) = Request.Builder()
         .url(url.newBuilder().addPathSegments(path).apply(query).build())
         .header("Authorization", "Bearer ${token()}")
@@ -279,6 +286,9 @@ private data class PartyAnswer(val name: String? = null, val postalAddress: Addr
 private data class AddressAnswer(val addressLine: List<String>? = null)
 
 @Serializable
+private data class DetailsAnswer(val creditor: PartyAnswer? = null, val debtor: PartyAnswer? = null)
+
+@Serializable
 private data class TransactionAnswer(
     val entryReference: String? = null,
     val transactionAmount: AmountAnswer,
@@ -292,6 +302,7 @@ private data class TransactionAnswer(
     val debtor: PartyAnswer? = null,
     val debtorAccount: AccountIdAnswer? = null,
     val remittanceInformation: List<String>? = null,
+    val transactionId: String? = null,
 ) {
     /** Null if it has no day. */
     fun toReported(): Reported? {
@@ -315,6 +326,7 @@ private data class TransactionAnswer(
             name = party?.label() ?: card?.shop.orEmpty(),
             otherAccount = account?.number(),
             description = text.joinToString("\n"),
+            detailsId = transactionId?.takeIf { it.isNotBlank() },
         )
     }
 }

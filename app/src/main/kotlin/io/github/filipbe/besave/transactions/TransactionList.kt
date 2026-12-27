@@ -20,10 +20,16 @@ import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.reviewing.BankTransactionRow
 import io.github.filipbe.besave.ledger.Ledger
+import java.time.YearMonth
 
-/** Everything in the Ledger, newest first, below the Bank Transactions that wait for a Review. */
+/** Everything in the Ledger, newest first, below the Bank Transactions that wait for a Review, each month under its heading. */
 @Composable
-fun TransactionList(ledger: Ledger, onReview: (BankTransaction) -> Unit, onOpen: (Transaction) -> Unit) {
+fun TransactionList(
+    ledger: Ledger,
+    onReview: (BankTransaction) -> Unit,
+    onOpen: (Transaction) -> Unit,
+    monthToReview: @Composable (YearMonth) -> Unit,
+) {
     val transactions = remember(ledger) { ledger.transactions.newestFirst() }
     val toReview = remember(ledger) { ledger.toReview.values.sortedByDescending { it.date } }
 
@@ -33,7 +39,10 @@ fun TransactionList(ledger: Ledger, onReview: (BankTransaction) -> Unit, onOpen:
             item {
                 Text(stringResource(R.string.to_review, toReview.size), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
             }
-            items(toReview, key = { it.id }) { BankTransactionRow(ledger, it, onReview) }
+            toReview.groupBy { YearMonth.from(it.date) }.forEach { (month, waiting) ->
+                item { monthToReview(month) }
+                items(waiting, key = { it.id }) { BankTransactionRow(ledger, it, onReview) }
+            }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         }
         if (transactions.isEmpty() && toReview.isEmpty()) {

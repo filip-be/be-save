@@ -43,6 +43,7 @@ import io.github.filipbe.besave.banks.bankaccounts.ChooseAccountsScreen
 import io.github.filipbe.besave.banks.bankaccounts.PickBankScreen
 import io.github.filipbe.besave.banks.bankaccounts.RegistrationScreen
 import io.github.filipbe.besave.banks.bankaccounts.renameBankAccount
+import io.github.filipbe.besave.banks.missingnames.MonthToReview
 import io.github.filipbe.besave.banks.reviewing.Decision
 import io.github.filipbe.besave.banks.reviewing.OthersDialog
 import io.github.filipbe.besave.banks.reviewing.ReviewScreen
@@ -170,7 +171,7 @@ fun LedgerScreens(
 
     val browser = LocalUriHandler.current
     val access = model.banks.access
-    fun renew(connection: BankConnection) = model.logInToBank(connection.bank, connection.sessionId, browser::openUri)
+    fun renew(connection: BankConnection) = model.logInToBank(connection.bank, connection.sessionId, openPage = browser::openUri)
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val context = LocalContext.current
@@ -235,7 +236,11 @@ fun LedgerScreens(
                             ledger = ledger,
                             onReview = { open(Screen.Review(it.version, decisionsAbout(it).first())) },
                             onOpen = { open(Screen.OneTransaction(it.id)) },
-                        )
+                        ) { month ->
+                            MonthToReview(ledger, access, month, model.reachingBanks, model::getNames) { connection, wanted ->
+                                model.logInToBank(connection.bank, connection.sessionId, wanted, browser::openUri)
+                            }
+                        }
                     }
 
                     Screen.Categories -> Refreshable(model) { CategoriesScreen(ledger, model::save) }
@@ -321,7 +326,7 @@ fun LedgerScreens(
                     }
 
                     is Screen.PickBank -> PickBankScreen(model::findBanks) { bank ->
-                        finish(screen) { model.logInToBank(bank.name, screen.renews, browser::openUri) }
+                        finish(screen) { model.logInToBank(bank.name, screen.renews, openPage = browser::openUri) }
                     }
 
                     is Screen.ChooseAccounts -> IfPresent(access.connections.find { it.sessionId == screen.sessionId }, ::close) { connection ->

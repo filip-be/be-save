@@ -37,6 +37,8 @@ data class PendingLogin(
     val endsAt: Instant,
     /** The session of the Bank Connection to renew, or null for a new one. */
     val renews: String? = null,
+    /** The month, such as 2026-11, whose missing names the User wants after it. */
+    val namesOf: String? = null,
 )
 
 @Serializable
@@ -70,7 +72,22 @@ data class ConnectedAccount(
     val readSince: LocalDate? = null,
     /** Whether the login was too long ago for the bank to show payments that old, which it does not say. */
     val mayLackOlder: Boolean = false,
+    /** What the bank calls those Bank Transactions without a name that it may tell more about, by their ids. */
+    val detailsIds: Map<String, String> = emptyMap(),
+    val nameRequests: NameRequests = NameRequests.Welcome,
 )
+
+/** How the bank reacts when BeSave asks about single payments. */
+enum class NameRequests {
+    Welcome,
+
+    /** The bank refused, and a new login may help. */
+    NeedLogin,
+
+    /** The User has logged in since. The next refusal is final. */
+    LastTry,
+    Refused,
+}
 
 val ConnectedAccount.isImported get() = chosen && !paused
 
@@ -103,9 +120,15 @@ fun List<BankConnection>.with(new: BankConnection, renews: String? = null): List
 private fun ConnectedAccount.loggedInAgain(new: ConnectedAccount) = copy(
     uid = new.uid,
     currency = new.currency,
-    readSince = readSince.takeUnless { mayLackOlder },
+    // Reads everything again, also because the bank may call its payments something else after a login.
+    readSince = readSince.takeUnless { mayLackOlder || nameRequests == NameRequests.NeedLogin },
     mayLackOlder = false,
+    nameRequests = if (nameRequests == NameRequests.NeedLogin) NameRequests.LastTry else nameRequests,
 )
+
+/** The bank ended the session early, so that the User is asked to log in again. */
+fun BankAccess.withEnded(sessionId: String, now: Instant) =
+    copy(connections = connections.map { if (it.sessionId == sessionId) it.copy(endsAt = now) else it })
 
 fun BankAccess.withAccount(id: String, change: (ConnectedAccount) -> ConnectedAccount) = copy(
     connections = connections.map { connection ->

@@ -20,6 +20,8 @@ data class Reported(
     val name: String,
     val otherAccount: String?,
     val description: String,
+    /** What the bank calls it when asked for more, or null if it cannot be asked. It may change, so it stays the last one here. */
+    val detailsId: String? = null,
 )
 
 /** What the bank reports about an account. */

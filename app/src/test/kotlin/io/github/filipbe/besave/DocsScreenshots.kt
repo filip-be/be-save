@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.filipbe.besave.banks.BankConnection
 import io.github.filipbe.besave.banks.BankConnections
+import io.github.filipbe.besave.banks.ConnectedAccount
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
 import io.github.filipbe.besave.transactions.Direction
@@ -149,6 +151,27 @@ class DocsScreenshots : WholeAppTest() {
 
         tap("510.00 PLN")
         shoot("banks/importing")
+    }
+
+    @Test
+    fun missingNames() {
+        val (cinema, blik, blikToo) = listOf("KINO MUZA" to 23, "" to 21, "" to 14).map { (name, day) ->
+            bankTransaction("${day * 3}.00", name, day = TODAY.withDayOfMonth(day), bankAccount = everyday, description = "Płatność BLIK".takeIf { name.isEmpty() }.orEmpty())
+        }
+        val earlier = bankTransaction("80.00", "ZALANDO SE", day = TODAY.minusDays(30), bankAccount = everyday)
+        otherUserAdds(Ledger(bankAccountVersions = setOf(everyday)))
+        otherUserAdds(*decemberTransactions, cinema, blik, blikToo, earlier)
+        val account = ConnectedAccount(
+            everyday.id, "uid", name = "", number = null, chosen = true, readSince = TODAY,
+            detailsIds = listOf(blik, blikToo).associate { it.id to "details" },
+        )
+        BankConnections(phoneFolder).run {
+            val never = Instant.parse("2099-06-22T12:00:00Z")
+            change { it.copy("made-up", connections = listOf(BankConnection("Alior Bank", "session", NOON, never, listOf(account))), importedAt = Instant.now()) }
+        }
+        open()
+        tap("Transactions")
+        shoot("banks/missing-names")
     }
 
     @Test

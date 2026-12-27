@@ -4,7 +4,7 @@ BeSave cannot know what a payment to a new Merchant was for, and a wrong guess w
 
 ## How it works
 
-Bank Transactions that wait for a Review are listed above the Transactions, with how many there are. Any User can open one and see what the bank wrote about it.
+Bank Transactions that wait for a Review are listed by month above the Transactions, with how many there are. Any User can open one and see what the bank wrote about it.
 
 - Money that went out is an Expense, for which the User picks a Category, or an Own Transfer.
 - Money that came in is an Income, a Refund of an Expense the User picks, or an Own Transfer.

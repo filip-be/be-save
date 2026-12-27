@@ -85,6 +85,11 @@ private fun describe(problem: BankProblem): String = when (problem) {
             stringResource(R.string.bank_not_connected_because, problem.bank, describe(problem.reason))
         }
 
+    is BankProblem.NamesRefused ->
+        stringResource(if (problem.isFinal) R.string.names_refused_finally else R.string.names_refused, problem.bank)
+
+    is BankProblem.NamesNotFound -> stringResource(R.string.names_not_found, problem.bank, describe(problem.reason))
+
     is BankProblem.NotImported ->
         stringResource(R.string.not_imported, problem.failures.map { "${it.bank}: ${describe(it.reason)}" }.joinToString("\n"))
 }

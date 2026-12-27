@@ -146,6 +146,22 @@
     <string name="application_id">Identyfikator aplikacji</string>
     <string name="to_review">Do sprawdzenia (%d)</string>
     <string name="review">Co to jest?</string>
+    <plurals name="get_names">
+        <item quantity="one">Pobierz %d brakującą nazwę</item>
+        <item quantity="few">Pobierz %d brakujące nazwy</item>
+        <item quantity="many">Pobierz %d brakujących nazw</item>
+        <item quantity="other">Pobierz %d brakującej nazwy</item>
+    </plurals>
+    <plurals name="log_in_for_names">
+        <item quantity="one">Zaloguj się (%1$s), aby pobrać %2$d brakującą nazwę</item>
+        <item quantity="few">Zaloguj się (%1$s), aby pobrać %2$d brakujące nazwy</item>
+        <item quantity="many">Zaloguj się (%1$s), aby pobrać %2$d brakujących nazw</item>
+        <item quantity="other">Zaloguj się (%1$s), aby pobrać %2$d brakującej nazwy</item>
+    </plurals>
+    <string name="names_refused">Bank %1$s odmówił podania brakujących nazw. Może pomóc ponowne zalogowanie.</string>
+    <string name="names_refused_finally">Bank %1$s znowu odmówił, więc tych nazw nie da się pobrać. Mogą być widoczne w aplikacji banku.</string>
+    <string name="names_not_found">Nie udało się pobrać nazw z banku %1$s: %2$s</string>
+    <string name="history_named">Bank podał nazwę na prośbę BeSave</string>
     <plurals name="also_decides">
         <item quantity="one">Dotyczy też %1$d innej: %2$s</item>
         <item quantity="few">Dotyczy też %1$d innych: %2$s</item>

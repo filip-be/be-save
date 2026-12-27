@@ -40,9 +40,9 @@ fun <V : Version> Collection<V>.historyOf(id: String): List<V> = filter { it.id 
 
 /**
  * Now, or right after the latest version if this phone's clock is behind or a bank books ahead.
- * Two milliseconds leave room for what BeSave decided on another phone, one after its import.
+ * Three milliseconds leave room for what another phone knows already: a name that arrived later, and what BeSave decided.
  */
 fun Collection<Version>.nextSavedAt(id: String, now: Instant): Instant {
     val latest = filter { it.id == id }.maxOf { it.savedAt }
-    return maxOf(now.truncatedTo(ChronoUnit.MILLIS), latest.plusMillis(2))
+    return maxOf(now.truncatedTo(ChronoUnit.MILLIS), latest.plusMillis(3))
 }

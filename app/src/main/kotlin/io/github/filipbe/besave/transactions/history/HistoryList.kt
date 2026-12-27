@@ -36,7 +36,9 @@ fun HistoryList(ledger: Ledger, transaction: Transaction) = Column(verticalArran
 
 @Composable
 private fun describe(saved: Dated, isFirst: Boolean): String = when {
-    saved is BankTransaction && !saved.dismissed -> stringResource(R.string.history_imported, saved.bookedOn.format())
+    saved is BankTransaction && !saved.dismissed ->
+        if (isFirst) stringResource(R.string.history_imported, saved.bookedOn.format()) else stringResource(R.string.history_named)
+
     saved.savedBy == BESAVE -> stringResource(R.string.history_recognised)
     else -> {
         val what = when {

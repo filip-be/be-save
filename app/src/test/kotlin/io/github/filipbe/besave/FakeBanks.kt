@@ -35,6 +35,8 @@ data class Payment(
     val otherAccount: String? = null,
     val text: List<String> = emptyList(),
     val address: List<String>? = null,
+    /** Who the bank names only when asked about this one, or null if it cannot be asked. */
+    val nameInDetails: String? = null,
 )
 
 class FakeAccount(
@@ -74,6 +76,16 @@ class FakeBanks : AutoCloseable {
 
     /** The banks whose logins are so old that they leave out what is older than [DAYS_OPEN]. */
     val leaveOutOlder = mutableSetOf<String>()
+
+    /** The banks that never tell more about one payment. */
+    val tellNoDetails = mutableSetOf<String>()
+
+    /** How many times the banks still answer about one payment before the connection breaks. */
+    var detailsUntilBreak = Int.MAX_VALUE
+
+    /** How often anyone asked about one payment. */
+    var detailsAsked = 0
+        private set
 
     var today: LocalDate = LocalDate.now()
 
@@ -134,7 +146,7 @@ class FakeBanks : AutoCloseable {
 
             path[0] == "accounts" -> {
                 addressesSeen += request.headers["Psu-Ip-Address"]
-                transactions(path[1], request.url)
+                if (path.size == 4) details(path[1], path[3]) else transactions(path[1], request.url)
             }
 
             else -> rates(path[4], LocalDate.parse(path[5])..LocalDate.parse(path[6]), path[3])
@@ -193,7 +205,17 @@ class FakeBanks : AutoCloseable {
 
         val payments = accounts.getValue(bank)[index.toInt()].payments
             .filter { it.bookedOn == null || it.bookedOn >= if (bank in leaveOutOlder) maxOf(from, open) else from }
-        return json { putJsonArray("transactions") { payments.forEach { add(it.toJson()) } } }
+        return json { putJsonArray("transactions") { payments.forEach { add(it.toJson(session)) } } }
+    }
+
+    private fun details(uid: String, detailsId: String): MockResponse {
+        detailsAsked++
+        if (detailsUntilBreak-- <= 0) return MockResponse(502)
+        val (index, session) = uid.split("-")
+        val bank = sessions[session] ?: return refusal(401, "CLOSED_SESSION")
+        val payment = accounts.getValue(bank)[index.toInt()].payments.find { it.detailsId(session) == detailsId }
+        if (bank in tellNoDetails || payment == null) return refusal(400, "ASPSP_ERROR")
+        return json { putJsonObject(if (payment.incoming) "debtor" else "creditor") { put("name", payment.nameInDetails) } }
     }
 
     private fun rates(currency: String, days: ClosedRange<LocalDate>, table: String): MockResponse {
@@ -217,7 +239,11 @@ class FakeBanks : AutoCloseable {
     override fun close() = server.close()
 }
 
-private fun Payment.toJson() = buildJsonObject {
+/** Another one in each session, and not made for a path. */
+private fun Payment.detailsId(session: String) = "$session/$reference"
+
+private fun Payment.toJson(session: String) = buildJsonObject {
+    if (nameInDetails != null) put("transaction_id", detailsId(session))
     put("entry_reference", reference)
     putJsonObject("transaction_amount") {
         put("currency", currency)

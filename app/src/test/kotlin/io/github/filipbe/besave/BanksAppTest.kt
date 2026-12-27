@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import io.github.filipbe.besave.banks.BANK_REDIRECT
 import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.BankRedirect
+import io.github.filipbe.besave.banks.startOn
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
 import io.github.filipbe.besave.ledger.newId
@@ -18,6 +19,7 @@ import io.github.filipbe.besave.transactions.format
 import java.io.File
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -568,6 +570,84 @@ class BanksAppTest : WholeAppTest() {
         assertEquals("31.40", expensesOnOtherPhone().single().amountPLN.toString())
     }
 
+    // ---- Missing names
+
+    // @id:banks/missing-names/gets-names
+    @Test
+    fun `gets the missing names of one month`() {
+        val (november, december) = twoMonths
+        otherUserAdds(expense("50.00", november, "paliwo").copy(merchant = "Orlen"))
+        everyday.payments += nameless("180.00", "Orlen", november)
+        everyday.payments += nameless("45.00", "Kino Muza", november)
+        everyday.payments += nameless("30.00", "Teatr", december)
+        openNameless()
+        assertEquals("Importing asks for no names", 0, banks.detailsAsked)
+        tap("Get 2 missing names")
+
+        assertEquals(mapOf("45.00" to "Kino Muza", "30.00" to ""), waitingOnOtherPhone())
+        assertEquals("paliwo", expensesOnOtherPhone().single { it.amountPLN.toString() == "180.00" }.categoryId)
+        screen.onNodeWithText("Get 2 missing names").assertDoesNotExist()
+        see("Get 1 missing name")
+        tap("180.00 PLN")
+        see("The bank told the name when asked")
+        see("BeSave recognised it")
+    }
+
+    // @id:banks/missing-names/goes-on-after-an-interruption
+    @Test
+    fun `keeps the names it got before the connection broke, and goes on later`() {
+        val (november) = twoMonths
+        for (name in listOf("Kino Muza", "Teatr")) everyday.payments += nameless("45.00", name, november)
+        openNameless()
+        banks.detailsUntilBreak = 1
+        tap("Get 2 missing names")
+
+        seePart("Getting names from ING didn't work")
+        assertEquals(1, ledgerOnOtherPhone().toReview.values.count { it.name.isEmpty() })
+        banks.detailsUntilBreak = Int.MAX_VALUE
+        tap("Get 1 missing name")
+        assertEquals(setOf("Kino Muza", "Teatr"), ledgerOnOtherPhone().toReview.values.map { it.name }.toSet())
+        assertEquals(3, banks.detailsAsked)
+        screen.onAllNodesWithText("Getting names", substring = true).assertCountEquals(0)
+    }
+
+    // @id:banks/missing-names/new-login-helps
+    @Test
+    fun `goes on after a new login, with what the bank calls the payments then`() {
+        val (november) = twoMonths
+        everyday.payments += nameless("45.00", "Kino Muza", november)
+        openNameless()
+        banks.tellNoDetails += "ING"
+        tap("Get 1 missing name")
+        see("ING refused to tell the missing names. A new login may help.")
+        screen.onNodeWithText("Get 1 missing name").assertDoesNotExist()
+
+        banks.tellNoDetails.clear()
+        tap("Log in to ING to get 1 missing name")
+        comeBackFromTheBank()
+
+        assertEquals(mapOf("45.00" to "Kino Muza"), waitingOnOtherPhone())
+        screen.onAllNodesWithText("refused", substring = true).assertCountEquals(0)
+    }
+
+    // @id:banks/missing-names/bank-never-tells
+    @Test
+    fun `stops offering names that the bank never tells`() {
+        val (november) = twoMonths
+        everyday.payments += nameless("45.00", "Kino Muza", november)
+        openNameless()
+        banks.tellNoDetails += "ING"
+        tap("Get 1 missing name")
+        tap("Log in to ING to get 1 missing name")
+        comeBackFromTheBank()
+
+        see("ING refused again, so its missing names stay missing. The bank's own app may show them.")
+        goBack()
+        tap("Transactions")
+        see("45.00 PLN")
+        screen.onAllNodesWithText("missing name", substring = true).assertCountEquals(1) // Only what the banner says.
+    }
+
     // ---- Reviewing
 
     // @id:banks/reviewing/becomes-an-expense
@@ -878,6 +958,24 @@ class BanksAppTest : WholeAppTest() {
     }
 
     private fun categoriesOnOtherPhone() = expensesOnOtherPhone().associate { it.amountPLN.toString() to it.categoryId }
+
+    /** Two months in the past, whatever today is. */
+    private val twoMonths = listOf(2L, 1L).map { today.minusMonths(it).withDayOfMonth(10) }
+
+    /** A payment whose name the bank tells only when asked. */
+    private fun nameless(amount: String, name: String, day: LocalDate) =
+        Payment(amount, reference = "ref $name", bookedOn = day, nameInDetails = name)
+
+    /** Imports what the bank has, and opens the list. */
+    private fun openNameless() {
+        otherUserAdds(Ledger().startOn(today.minusMonths(3), "Ben", Instant.now()))
+        open()
+        connect(everyday to "Codzienne")
+        goBack()
+        tap("Transactions")
+    }
+
+    private fun waitingOnOtherPhone() = ledgerOnOtherPhone().toReview.values.associate { it.amount.toString() to it.name }
 
     private fun reviewMoneyFromZalando() {
         tap("Transactions")

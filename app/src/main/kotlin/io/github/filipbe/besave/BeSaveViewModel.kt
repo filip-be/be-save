@@ -31,6 +31,7 @@ import io.github.filipbe.besave.ledger.syncing.sync
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -177,9 +178,17 @@ class BeSaveViewModel(
         syncNow()
     }
 
+    /** Asks the banks for the names that they left out in [month]. */
+    fun getNames(month: YearMonth) = reachBanks { getNamesNow(month) }
+
+    private suspend fun getNamesNow(month: YearMonth) {
+        bankProblem = withContext(io) { banks.getNames(phone, month, Instant.now()) }
+        syncNow()
+    }
+
     /** Opens the bank's page in the browser, which later brings the User back with a [bankRedirect]. */
-    fun logInToBank(name: String, renews: String? = null, openPage: (String) -> Unit) = reachBanks {
-        connecting(name) { openPage(withContext(io) { banks.startLogin(name, Instant.now(), renews) }) }
+    fun logInToBank(name: String, renews: String? = null, namesOf: YearMonth? = null, openPage: (String) -> Unit) = reachBanks {
+        connecting(name) { openPage(withContext(io) { banks.startLogin(name, Instant.now(), renews, namesOf) }) }
     }
 
     /** Lets the User choose accounts if the bank is new, and goes on importing if it is not. */
@@ -188,7 +197,10 @@ class BeSaveViewModel(
             val connection = withContext(io) { banks.finishLogin(login, redirect, Instant.now()) }
             when {
                 connection == null -> bankProblem = BankProblem.NotConnected(login.bank)
-                connection.accounts.any { it.chosen } -> importNow()
+                connection.accounts.any { it.chosen } -> {
+                    importNow()
+                    if (login.namesOf != null && bankProblem == null) getNamesNow(YearMonth.parse(login.namesOf))
+                }
                 else -> onNewBank(connection)
             }
         }
