@@ -73,3 +73,10 @@ Feature: Managing categories
       | edit an Expense              | Rower      | Transport |
       | add an Income                | Premia     | Przychody |
       | review a Bank Transaction    | Kino       | Rozrywka  |
+
+  @id:categories/managing-categories/says-what-belongs
+  Scenario: Saying what belongs in a Category
+    Given I add the Category "Kot"
+    When BeSave offers kinds of shops for it and I tap "sklepy zoologiczne" and add "żwirek"
+    Then the Category says "sklepy zoologiczne, żwirek"
+    And I can change that later
