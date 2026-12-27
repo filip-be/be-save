@@ -57,6 +57,18 @@ class ReviewTest {
         assertEquals(setOf(fee.id), (ledger + ledger.decide(cash, ownTransfer(), NOON)).toReview.keys)
     }
 
+    // @id:banks/reviewing/decides-payment-services-one-by-one
+    @Test
+    fun `decides payments through a Payment Service one by one`() {
+        for (name in listOf("PayPro S.A.", "PAYU*ALLEGRO", "Grupa Tpay")) {
+            val book = bankTransaction("45.00", name)
+            val shoes = bankTransaction("200.00", name)
+            val ledger = ledgerOf(book, shoes)
+
+            assertEquals(setOf(shoes.id), (ledger + ledger.decide(book, expense("45.00", categoryId = "hobby"), NOON)).toReview.keys)
+        }
+    }
+
     @Test
     fun `changes only one Transaction when it was decided before`() {
         val decided = ledgerOf(payment).let { it + it.decide(payment, outing(), NOON) }

@@ -21,6 +21,7 @@ An imported Transaction shows its Bank Account, what the bank wrote about it, an
 - The starting date of a Bank Account is compared with the booking day.
 - "The same" Merchant or Payer has the same name, whatever its case, and the money goes in the same direction. The Users' latest decision counts, also one made by hand. Correcting an imported Transaction therefore changes what happens to the next one. If a User corrected a name, the next one gets the corrected name too.
 - An Own Transfer is also recognised by the other account's number. Without that, a Bank Transaction that names nobody, such as a fee, always waits for a Review.
+- A payment through a Payment Service always waits for a Review, because each one can be for something else. BeSave knows Allegro, Autopay, PayPro (Przelewy24), PayU and Tpay, whatever the case and also inside a longer name.
 - A Refund is never recognised by itself, because it needs its Expense. A Retired Category is not used again either. Both wait for a Review.
 - Amounts in other currencies are converted with the latest average rate that the National Bank of Poland published before the day of the Transaction. The User can correct the result. For a payment dated ahead, that is the latest rate on the day of the import, and it stays. If the bank has no rate for a currency, the Bank Transaction waits for a Review, where the User types the amount in PLN.
 - BeSave does not look for an Expense that was already typed in by hand. The User removes one of the two.

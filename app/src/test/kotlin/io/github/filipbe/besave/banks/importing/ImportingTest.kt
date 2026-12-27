@@ -89,14 +89,14 @@ class ImportingTest {
     @Test
     fun `follows a correction of an imported Expense`() = runTest {
         mine.connect()
-        mine.phone.add(ledgerWith(listOf(expense("50.00", categoryId = "ubrania").copy(merchant = "Allegro"))))
-        everyday.payments += Payment("10.00", "Allegro", "1")
+        mine.phone.add(ledgerWith(listOf(expense("50.00", categoryId = "ubrania").copy(merchant = "Decathlon"))))
+        everyday.payments += Payment("10.00", "Decathlon", "1")
         mine.import()
 
         val wrong = mine.phone.ledger.imported("10.00") as Expense
         assertEquals("ubrania", wrong.categoryId)
         mine.save { editExpense(wrong, wrong.toDraft().copy(categoryId = "hobby"), "Anna", NOON) }
-        everyday.payments += Payment("20.00", "Allegro", "2")
+        everyday.payments += Payment("20.00", "Decathlon", "2")
         mine.import()
 
         assertEquals("hobby", (mine.phone.ledger.imported("20.00") as Expense).categoryId)
@@ -123,15 +123,17 @@ class ImportingTest {
         val jacket = expense("200.00").copy(merchant = "Zalando")
         val ticket = expense("4.40", categoryId = "bilety").copy(merchant = "MPK")
         mine.phone.add(ledgerWith(listOf(jacket, refund("50.00", of = jacket), ticket)))
+        mine.phone.add(ledgerWith(listOf(expense("30.00").copy(merchant = "PayU S.A."))))
         mine.save { retireCategory(categories.getValue("bilety"), "Anna", NOON) }
         val before = mine.phone.ledger.thisYear()
 
         everyday.payments += Payment("45.00", "Kino Muza", "1")
         everyday.payments += Payment("4.40", "MPK", "2")
         everyday.payments += Payment("80.00", "Zalando", "3", incoming = true)
+        everyday.payments += Payment("30.00", "PayU S.A.", "4")
         mine.import()
 
-        assertEquals(setOf("Kino Muza", "MPK", "Zalando"), mine.phone.ledger.toReview.values.map { it.name }.toSet())
+        assertEquals(setOf("Kino Muza", "MPK", "Zalando", "PayU S.A."), mine.phone.ledger.toReview.values.map { it.name }.toSet())
         assertEquals(before, mine.phone.ledger.thisYear())
     }
 
@@ -325,9 +327,9 @@ class ImportingTest {
     }
 
     @Test
-    fun `does not go by the account number for an Expense, because payment services share theirs`() = runTest {
+    fun `does not go by the account number for an Expense, because a Payment Service shares its own`() = runTest {
         mine.connect()
-        everyday.payments += Payment("100.00", "Allegro", "1", otherAccount = MY_OTHER_ACCOUNT)
+        everyday.payments += Payment("100.00", "Teatr", "1", otherAccount = MY_OTHER_ACCOUNT)
         mine.import()
         mine.decide("100.00", expense("100.00"))
 

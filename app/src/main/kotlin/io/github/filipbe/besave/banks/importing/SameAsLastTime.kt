@@ -1,6 +1,7 @@
 package io.github.filipbe.besave.banks.importing
 
 import io.github.filipbe.besave.banks.BankTransaction
+import io.github.filipbe.besave.banks.isPaymentService
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Ledger
@@ -23,6 +24,7 @@ fun Ledger.recognise(bankTransaction: BankTransaction): Transaction? {
         bankAccounts.values.any { it.number == bankTransaction.otherAccount }
     if (isBetweenBankAccounts) return bankTransaction.toOwnTransfer(BESAVE, savedAt)
 
+    if (isPaymentService(bankTransaction.name)) return null
     return lastDecisionLike(bankTransaction)
         ?.takeUnless { categoryOf(it)?.retired == true }
         ?.let { bankTransaction.decidedLike(it, BESAVE, savedAt) }
@@ -30,7 +32,7 @@ fun Ledger.recognise(bankTransaction: BankTransaction): Transaction? {
 
 /**
  * The Users' latest decision about the same name, or an Own Transfer about the same account number. Only those go by
- * the number, because payment services such as PayU use one account for many Merchants.
+ * the number, because a Payment Service uses one account for many Merchants, whose names it may give.
  */
 private fun Ledger.lastDecisionLike(new: BankTransaction): Transaction? {
     val decisions = transactions.filter { it.savedBy != BESAVE && it.direction == new.direction }

@@ -10,7 +10,7 @@ Bank Transactions that wait for a Review are listed above the Transactions, with
 - Money that came in is an Income, a Refund of an Expense the User picks, or an Own Transfer.
 - Something that is already in the Ledger, such as an Expense typed in by hand, can be dismissed.
 
-Amount, day and Merchant come from the bank, and the User can correct them. If other waiting Bank Transactions have the same name and direction, they are decided the same way at once. Those without a name, and those without an amount in PLN, are decided one by one.
+Amount, day and Merchant come from the bank, and the User can correct them. If other waiting Bank Transactions have the same name and direction, they are decided the same way at once. Those without a name, those through a Payment Service, and those without an amount in PLN are decided one by one.
 
 A decision can be changed later by editing the Transaction, which changes only that one.
 

@@ -3,6 +3,7 @@ package io.github.filipbe.besave.banks.reviewing
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.importing.decidedLike
 import io.github.filipbe.besave.banks.importing.nameAtTheBank
+import io.github.filipbe.besave.banks.isPaymentService
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
@@ -90,8 +91,12 @@ fun Ledger.decide(before: Dated, decision: Transaction, now: Instant): Ledger {
     )
 }
 
-private fun Ledger.waitingLike(reviewed: BankTransaction) = toReview.values.filter {
-    it.id != reviewed.id && it.direction == reviewed.direction && isSameName(it.name, reviewed.name)
+/** The others that wait with the same name, unless that is a Payment Service. */
+private fun Ledger.waitingLike(reviewed: BankTransaction): List<BankTransaction> {
+    if (isPaymentService(reviewed.name)) return emptyList()
+    return toReview.values.filter {
+        it.id != reviewed.id && it.direction == reviewed.direction && isSameName(it.name, reviewed.name)
+    }
 }
 
 private fun Transaction.about(before: Dated, savedAt: Instant): Transaction = when (this) {

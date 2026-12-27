@@ -26,6 +26,12 @@ Feature: Reviewing
     When I pick the Category "Wyjścia" for one of them
     Then all three are Expenses in "Wyjścia"
 
+  @id:banks/reviewing/decides-payment-services-one-by-one
+  Scenario: Several payments through the same Payment Service
+    Given two payments to "PayPro S.A." wait for a Review
+    When I pick the Category "Hobby" for one of them
+    Then the other one still waits for a Review
+
   @id:banks/reviewing/dismisses-what-is-already-there
   Scenario: Dismissing a payment that I typed in earlier
     Given I added an Expense by hand and its Bank Transaction waits for a Review

@@ -17,9 +17,9 @@ Feature: Importing
 
   @id:banks/importing/latest-decision-counts
   Scenario: Correcting an imported Expense changes the next one
-    Given an imported Expense at "Allegro" in "Ubrania"
+    Given an imported Expense at "Decathlon" in "Ubrania"
     When I move it to "Hobby"
-    And BeSave imports another payment to "Allegro"
+    And BeSave imports another payment to "Decathlon"
     Then the new Expense is in "Hobby"
 
   @id:banks/importing/unfamiliar-waits-for-review
@@ -31,6 +31,7 @@ Feature: Importing
     Examples:
       | what                                               |
       | a payment to a new Merchant                        |
+      | a payment through a Payment Service used before    |
       | a payment whose last Category is retired           |
       | money back from a Merchant with an earlier Refund  |
 

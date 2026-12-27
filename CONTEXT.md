@@ -48,6 +48,10 @@ _Avoid_: Shop, payee, recipient, vendor
 Who an Income came from, such as an employer. In Polish "płatnik".
 _Avoid_: Sender, source, employer
 
+**Payment Service**:
+A company that a payment goes through on its way to a Merchant, or a marketplace with many of them, such as PayU or Allegro. Its name does not say what the payment was for.
+_Avoid_: Payment operator, intermediary
+
 **Category**:
 What an Expense was for, such as Rent, or what kind of Income it was, such as Salary. It belongs to one Category Group.
 _Avoid_: Subcategory, tag, label
