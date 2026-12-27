@@ -31,13 +31,6 @@ data class Report(
     val hasUndated: Boolean = false,
 )
 
-/** Several currencies of one account. */
-operator fun Report.plus(other: Report) = Report(
-    transactions = transactions + other.transactions,
-    completeSince = maxOf(completeSince, other.completeSince),
-    hasUndated = hasUndated || other.hasUndated,
-)
-
 /**
  * What the bank booked [since] a day and is not among the [stored] Bank Transactions of the same Bank Account.
  *

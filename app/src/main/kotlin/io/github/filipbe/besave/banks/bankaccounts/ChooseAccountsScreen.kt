@@ -69,7 +69,7 @@ private fun AccountFields(account: ConnectedAccount?, choice: AccountChoice, tod
         Checkbox(choice.chosen, onCheckedChange = null, Modifier.padding(end = 12.dp))
         Column {
             Text(account?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
-            val details = listOfNotNull(account?.number) + account?.currencies.orEmpty()
+            val details = listOfNotNull(account?.number, account?.currency)
             if (details.isNotEmpty()) Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
         }
     }

@@ -103,12 +103,11 @@ class EnableBanking(
             bank = login.bank,
             sessionId = session.sessionId,
             endsAt = session.access?.validUntil?.let { OffsetDateTime.parse(it).toInstant() } ?: login.endsAt,
-            accounts = open.groupBy { it.id() }.map { (id, parts) ->
-                val account = parts.first()
+            accounts = open.map { account ->
                 ConnectedAccount(
-                    id = id,
-                    uids = parts.map { it.uid!! },
-                    currencies = parts.mapNotNull { it.currency }.filter { it.isNotBlank() && it != NO_CURRENCY }.distinct(),
+                    id = account.id(),
+                    uid = account.uid!!,
+                    currency = account.currency?.takeIf { it.isNotBlank() && it != NO_CURRENCY },
                     name = account.label(),
                     number = account.accountId?.number(),
                 )

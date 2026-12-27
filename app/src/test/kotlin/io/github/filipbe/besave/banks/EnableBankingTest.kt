@@ -69,13 +69,12 @@ class EnableBankingTest {
     }
 
     @Test
-    fun `connects, with all currencies of an account as one`() = runTest {
+    fun `connects every open account`() = runTest {
         answer(
             """
             {"session_id": "s1", "access": {"valid_until": "2027-05-01T12:00:00.123456+00:00"}, "accounts": [
               {"uid": "u1", "identification_hash": "h1", "account_id": {"iban": "PL 10 0000 0000 0000 0000 0000 0001"},
                "name": "JAN KOWALSKI", "details": "Konto osobiste", "currency": "PLN"},
-              {"uid": "u2", "identification_hash": "h1", "account_id": {"iban": "PL10000000000000000000000001"}, "currency": "EUR"},
               {"uid": "u3", "identification_hash": "h2", "account_id": {"iban": null, "other": {"identification": "777"}}, "name": "JAN KOWALSKI", "currency": "XXX"},
               {"uid": null, "identification_hash": "h3"}
             ]}
@@ -88,10 +87,10 @@ class EnableBankingTest {
         assertEquals("s1", connection.sessionId)
         assertEquals(Instant.parse("2027-05-01T12:00:00.123456Z"), connection.endsAt)
         val (everyday, other) = connection.accounts
-        assertEquals(listOf("u1", "u2") to listOf("PLN", "EUR"), everyday.uids to everyday.currencies)
+        assertEquals("u1" to "PLN", everyday.uid to everyday.currency)
         assertEquals("Konto osobiste" to "10000000000000000000000001", everyday.name to everyday.number)
         assertEquals("JAN KOWALSKI" to "777", other.name to other.number)
-        assertTrue(other.currencies.isEmpty())
+        assertEquals(null, other.currency)
     }
 
     @Test

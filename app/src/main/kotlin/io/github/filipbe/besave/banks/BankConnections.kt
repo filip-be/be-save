@@ -53,10 +53,10 @@ data class BankConnection(
 data class ConnectedAccount(
     /** The id of its Bank Account. */
     val id: String,
-    /** What Enable Banking calls it in this session, once for each currency. */
-    val uids: List<String>,
-    /** What of that the bank says. */
-    val currencies: List<String> = emptyList(),
+    /** What Enable Banking calls it in this session. */
+    val uid: String,
+    /** Null if the bank does not say. */
+    val currency: String? = null,
     /** The bank's own name for it. */
     val name: String,
     val number: String?,
@@ -85,7 +85,7 @@ fun BankAccess.hasImports(now: Instant) = connections.any { it.endsAt > now && i
  */
 fun List<BankConnection>.with(new: BankConnection, renews: String? = null): List<BankConnection> {
     val known = flatMap { it.accounts }.associateBy { it.id }
-    val accounts = new.accounts.map { account -> known[account.id]?.copy(uids = account.uids, currencies = account.currencies) ?: account }
+    val accounts = new.accounts.map { account -> known[account.id]?.copy(uid = account.uid, currency = account.currency) ?: account }
     val others = map { old ->
         old.copy(
             accounts = old.accounts.filter { account -> accounts.none { it.id == account.id } },

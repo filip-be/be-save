@@ -74,7 +74,7 @@ class Import(
         // Enable Banking refuses a day that is still to come in UTC, and this one never is.
         val from = since.minusDays(DAYS_MOVED)
         val mayBeTooLongAgo = lastImport == null || from < today.minusDays(DAYS_ALWAYS_OPEN)
-        val report = account.uids.map { bank.transactions(it, from, mayBeTooLongAgo, userAddress) }.reduce(Report::plus)
+        val report = bank.transactions(account.uid, from, mayBeTooLongAgo, userAddress)
 
         val stored = phone.ledger.bankTransactions.values.filter { it.bankAccountId == account.id }
         val new = newBankTransactions(stored, report, since)
