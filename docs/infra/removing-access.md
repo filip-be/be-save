@@ -25,6 +25,10 @@ Microsoft does not promise that revoking sessions works for guests, so never ena
 app_principal=$(az ad sp list --display-name BeSave --query "[?displayName=='BeSave'].id" --output tsv)
 ```
 
+### Banks on a lost phone
+
+Whoever opens the phone could still import from the banks connected on it, though never move money. The User deletes their application in [Enable Banking's Control Panel](https://enablebanking.com/cp/applications), which cuts the phone off, and registers a new one on the new phone, see [Bank accounts](../banks/bank-accounts.md).
+
 ## References
 
 - [Scenarios](removing-access.feature)

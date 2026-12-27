@@ -49,3 +49,13 @@ Feature: Managing categories
       |        | a Category needs a name            |
       | Paliwo | "Transport" already has "Paliwo"   |
       | paliwo | "Transport" already has "Paliwo"   |
+
+  @id:categories/managing-categories/income-stays-apart
+  Scenario Outline: Categories do not move between Income and Expenses
+    When I move "<category>" to another Category Group
+    Then I am not offered "<group>"
+
+    Examples:
+      | category      | group     |
+      | Paliwo        | Przychody |
+      | Wynagrodzenie | Transport |

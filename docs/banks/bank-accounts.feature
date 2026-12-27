@@ -1,0 +1,60 @@
+Feature: Bank accounts
+
+  # Manual: tests cannot log in to a real bank.
+  @manual @id:banks/bank-accounts/imports-from-a-real-bank
+  Scenario: Connecting a real bank
+    Given I have an account at one of the supported banks
+    When I connect it and log in on the bank's page
+    Then its Bank Transactions since the starting date are in BeSave, each of them once
+
+  @id:banks/bank-accounts/connects-chosen-accounts
+  Scenario: Choosing what to import from
+    Given my bank has the accounts "Konto osobiste" and "Konto wakacyjne"
+    When I connect the bank and choose only "Konto osobiste", named "Codzienne"
+    Then "Codzienne" is among the Bank Accounts
+    And nothing is imported from "Konto wakacyjne"
+
+  @id:banks/bank-accounts/refused-login-connects-nothing
+  Scenario: Cancelling at the bank
+    When I cancel the login on the bank's page
+    Then I am told that the bank was not connected
+    And I can try again
+
+  @id:banks/bank-accounts/renames-an-account
+  Scenario: Renaming a Bank Account
+    Given another User connected the Bank Account "Codzienne"
+    When I rename it to "Wspólne"
+    Then everything imported from it shows "Wspólne"
+
+  @id:banks/bank-accounts/pauses-imports
+  Scenario: Pausing imports
+    Given I paused the Bank Account "Codzienne"
+    When BeSave imports
+    Then nothing new comes from "Codzienne"
+    And what was missed is imported once I turn it on again
+
+  @id:banks/bank-accounts/shared-account-appears-once
+  Scenario: Two Users connect the same shared account
+    Given another User connected our shared account and named it "Dom"
+    When I connect the same account
+    Then there is one Bank Account, still named "Dom"
+    And each of its Bank Transactions appears once
+
+  @id:banks/bank-accounts/asks-to-renew
+  Scenario Outline: A Bank Connection has to be renewed
+    Given my Bank Connection <state>
+    When I open the app
+    Then I am asked to log in to the bank again
+    And after I do, imports continue under the same name
+
+    Examples:
+      | state              |
+      | ends in five days  |
+      | has ended          |
+
+  @id:banks/bank-accounts/signing-out-ends-connections
+  Scenario: Signing out ends the phone's Bank Connections
+    Given I connected a bank
+    When I sign out
+    Then BeSave can no longer import from it until I connect it again
+    And the other Users still see what was imported
