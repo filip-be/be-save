@@ -8,7 +8,7 @@ Categories sit in Category Groups. The Ledger starts with the list below. Users 
 
 Wherever a User picks a Category, each group in the list also offers to add one. The new Category is picked at once, and everything filled in before stays.
 
-A Category can say what belongs in it, such as "karma, żwirek, weterynarz" for "Kot". The starter Categories come with such a text, and Users can change it. For a new Category, BeSave offers kinds of shops that fit its name, and the User taps those that belong there. [Suggestions](../banks/suggestions.md) go by this text. Without one, they go by the name of the Category and the Merchants already in it.
+A Category can say what belongs in it, such as "karma, żwirek, weterynarz" for "Kot". The starter Categories come with such a text, and Users can change it. For a new Category, BeSave offers kinds of shops that fit its name, and the User taps those that belong there. On phones that have Gemini Nano, such as the Pixel 9, BeSave can also draft the text on the phone, and the User changes it as needed before saving. Everyone gets the saved text, whatever their phone. [Suggestions](../banks/suggestions.md) go by this text. Without one, they go by the name of the Category and the Merchants already in it.
 
 | Category Group | Categories |
 | --- | --- |

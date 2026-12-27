@@ -80,3 +80,10 @@ Feature: Managing categories
     When BeSave offers kinds of shops for it and I tap "sklepy zoologiczne" and add "żwirek"
     Then the Category says "sklepy zoologiczne, żwirek"
     And I can change that later
+
+  @id:categories/managing-categories/drafts-what-belongs
+  Scenario: Drafting what belongs in a Category
+    Given my phone can write text by itself, and another User's phone cannot
+    When I add the Category "Kot", let BeSave draft what belongs in it, change the draft and save
+    Then the other User sees the text as I saved it
+    And they can change it, but are not offered a draft
