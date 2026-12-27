@@ -366,14 +366,11 @@ class ImportingTest {
         val card = "Transakcja kartą debetową"
         everyday.payments += Payment("1.00", reference = "1", address = listOf("Kino Muza, Poznań", "Polska"))
         everyday.payments += Payment("2.00", reference = "2", text = listOf(card, "$card, DUMPLINGS PL"))
-        everyday.payments += Payment(
-            "12.34", reference = "3", text = listOf("SHOP Z1234 K.1 POL 12,34 PLN 2026-12-02 123456------1234 JAN KOWALSKI POZNAN"),
-        )
-        everyday.payments += Payment("4.00", "Teatr", "4", address = listOf("ul. Długa 1"), text = listOf(card, "$card, TEATR PL"))
+        everyday.payments += Payment("3.00", "Teatr", "3", address = listOf("ul. Długa 1"), text = listOf(card, "$card, TEATR PL"))
         mine.import()
 
         assertEquals(
-            mapOf("1.00" to "Kino Muza, Poznań", "2.00" to "DUMPLINGS PL", "12.34" to "SHOP", "4.00" to "Teatr"),
+            mapOf("1.00" to "Kino Muza, Poznań", "2.00" to "DUMPLINGS PL", "3.00" to "Teatr"),
             mine.phone.ledger.toReview.values.associate { it.amount.toString() to it.name },
         )
     }

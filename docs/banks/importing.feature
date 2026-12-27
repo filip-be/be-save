@@ -179,7 +179,6 @@ Feature: Importing
       | what                                                                                      | name         |
       | the address line "Kino Muza, Poznań"                                                      | Kino Muza, Poznań |
       | the text "Transakcja kartą debetową" and "Transakcja kartą debetową, DUMPLINGS PL"        | DUMPLINGS PL |
-      | the text "SHOP Z1234 K.1 POL 12,34 PLN 2026-12-02 123456------1234 JAN KOWALSKI POZNAN"   | SHOP         |
 
   @id:banks/importing/currency-without-a-rate
   Scenario: A currency without a rate
