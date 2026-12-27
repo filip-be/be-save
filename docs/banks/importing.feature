@@ -140,7 +140,20 @@ Feature: Importing
     Examples:
       | reports         | day        |
       | reports         | 2026-11-30 |
+      | writes in the text of the payment | 2026-11-30 |
       | does not report | 2026-12-02 |
+
+  @id:banks/importing/finds-the-name
+  Scenario Outline: The bank does not name who was paid in the usual place
+    Given a payment without a name, for which the bank reports <what>
+    When BeSave imports it
+    Then it is a payment to "<name>"
+
+    Examples:
+      | what                                                                                      | name         |
+      | the address line "Kino Muza, Poznań"                                                      | Kino Muza, Poznań |
+      | the text "Transakcja kartą debetową" and "Transakcja kartą debetową, DUMPLINGS PL"        | DUMPLINGS PL |
+      | the text "SHOP Z1234 K.1 POL 12,34 PLN 2026-12-02 123456------1234 JAN KOWALSKI POZNAN"   | SHOP         |
 
   @id:banks/importing/currency-without-a-rate
   Scenario: A currency without a rate

@@ -32,7 +32,8 @@ data class Payment(
     val paidOn: LocalDate? = null,
     val status: String = "BOOK",
     val otherAccount: String? = null,
-    val text: String = "",
+    val text: List<String> = emptyList(),
+    val address: List<String>? = null,
 )
 
 class FakeAccount(
@@ -205,9 +206,12 @@ private fun Payment.toJson() = buildJsonObject {
     put("booking_date", bookedOn?.toString())
     put("transaction_date", paidOn?.toString())
     val side = if (incoming) "debtor" else "creditor"
-    putJsonObject(side) { put("name", name) }
+    putJsonObject(side) {
+        put("name", name)
+        address?.let { lines -> putJsonObject("postal_address") { putJsonArray("address_line") { lines.forEach { add(it) } } } }
+    }
     otherAccount?.let { putJsonObject("${side}_account") { put("iban", it) } }
-    putJsonArray("remittance_information") { add(text) }
+    putJsonArray("remittance_information") { text.forEach { add(it) } }
 }
 
 private fun json(content: JsonObjectBuilder.() -> Unit) =

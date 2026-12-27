@@ -2,6 +2,7 @@ package io.github.filipbe.besave.banks
 
 import io.github.filipbe.besave.banks.importing.Report
 import io.github.filipbe.besave.banks.importing.Reported
+import io.github.filipbe.besave.banks.importing.cardPaymentIn
 import io.github.filipbe.besave.ledger.idFrom
 import io.github.filipbe.besave.transactions.Direction
 import java.io.IOException
@@ -256,7 +257,13 @@ private data class TransactionsAnswer(val transactions: List<TransactionAnswer>?
 private data class AmountAnswer(val currency: String, val amount: String)
 
 @Serializable
-private data class PartyAnswer(val name: String? = null)
+private data class PartyAnswer(val name: String? = null, val postalAddress: AddressAnswer? = null) {
+    /** ING gives the name only as the first line of the address. */
+    fun label() = (listOf(name) + postalAddress?.addressLine.orEmpty().take(1)).firstOrNull { !it.isNullOrBlank() }?.trim()
+}
+
+@Serializable
+private data class AddressAnswer(val addressLine: List<String>? = null)
 
 @Serializable
 private data class TransactionAnswer(
@@ -281,6 +288,8 @@ private data class TransactionAnswer(
             "CRDT" -> Direction.In
             else -> error("Neither in nor out")
         }
+        val text = remittanceInformation.orEmpty().filter { it.isNotBlank() }.map { it.trim() }
+        val card = cardPaymentIn(text)
         val (party, account) = if (direction == Direction.Out) creditor to creditorAccount else debtor to debtorAccount
         return Reported(
             reference = entryReference?.takeIf { it.isNotBlank() },
@@ -289,10 +298,10 @@ private data class TransactionAnswer(
             amount = BigDecimal(transactionAmount.amount).abs().setScale(2, RoundingMode.HALF_UP),
             currency = transactionAmount.currency,
             bookedOn = bookedOn,
-            paidOn = transactionDate?.toDay() ?: bookedOn,
-            name = party?.name.orEmpty().trim(),
+            paidOn = transactionDate?.toDay() ?: card?.paidOn ?: bookedOn,
+            name = party?.label() ?: card?.shop.orEmpty(),
             otherAccount = account?.number(),
-            description = remittanceInformation.orEmpty().filter { it.isNotBlank() }.joinToString("\n") { it.trim() },
+            description = text.joinToString("\n"),
         )
     }
 }

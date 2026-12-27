@@ -300,11 +300,11 @@ class ImportingTest {
     @Test
     fun `does not take one nameless payment for another`() = runTest {
         mine.connect()
-        everyday.payments += Payment("200.00", reference = "1", text = "Wypłata z bankomatu")
+        everyday.payments += Payment("200.00", reference = "1", text = listOf("Wypłata z bankomatu"))
         mine.import()
         mine.decideOwnTransfer("200.00")
 
-        everyday.payments += Payment("5.00", reference = "2", text = "Opłata za kartę")
+        everyday.payments += Payment("5.00", reference = "2", text = listOf("Opłata za kartę"))
         mine.import()
 
         assertEquals(listOf("5.00"), mine.phone.ledger.toReview.values.map { it.amount.toString() })
@@ -345,10 +345,33 @@ class ImportingTest {
         val booked = LocalDate.parse("2026-12-02")
         everyday.payments += Payment("1.00", "Orlen", "1", bookedOn = booked, paidOn = LocalDate.parse("2026-11-30"))
         everyday.payments += Payment("2.00", "Orlen", "2", bookedOn = booked)
+        everyday.payments += Payment(
+            "3.00", "Orlen", "3", bookedOn = booked, text = listOf("ORLEN POL 3,00 PLN 2026-11-30 123456------1234 JAN KOWALSKI"),
+        )
         mine.import()
 
         assertEquals(LocalDate.parse("2026-11-30"), mine.phone.ledger.imported("1.00").date)
         assertEquals(booked, mine.phone.ledger.imported("2.00").date)
+        assertEquals(LocalDate.parse("2026-11-30"), mine.phone.ledger.imported("3.00").date)
+    }
+
+    // @id:banks/importing/finds-the-name
+    @Test
+    fun `finds the name wherever the bank puts it`() = runTest {
+        mine.connect()
+        val card = "Transakcja kartą debetową"
+        everyday.payments += Payment("1.00", reference = "1", address = listOf("Kino Muza, Poznań", "Polska"))
+        everyday.payments += Payment("2.00", reference = "2", text = listOf(card, "$card, DUMPLINGS PL"))
+        everyday.payments += Payment(
+            "12.34", reference = "3", text = listOf("SHOP Z1234 K.1 POL 12,34 PLN 2026-12-02 123456------1234 JAN KOWALSKI POZNAN"),
+        )
+        everyday.payments += Payment("4.00", "Teatr", "4", address = listOf("ul. Długa 1"), text = listOf(card, "$card, TEATR PL"))
+        mine.import()
+
+        assertEquals(
+            mapOf("1.00" to "Kino Muza, Poznań", "2.00" to "DUMPLINGS PL", "12.34" to "SHOP", "4.00" to "Teatr"),
+            mine.phone.ledger.toReview.values.associate { it.amount.toString() to it.name },
+        )
     }
 
     @Test
