@@ -63,7 +63,7 @@ class ReviewTest {
     // @id:banks/reviewing/decides-payment-services-one-by-one
     @Test
     fun `decides payments through a Payment Service one by one`() {
-        for (name in listOf("PayPro S.A.", "PAYU*ALLEGRO", "Grupa Tpay")) {
+        for (name in listOf("PayPro S.A.", "PAYU*ALLEGRO", "Grupa Tpay", "AMZN Mktp PL*1A2B3", "www.temu.com", "Vinted")) {
             val book = bankTransaction("45.00", name)
             val shoes = bankTransaction("200.00", name)
             val ledger = ledgerOf(book, shoes)
