@@ -2,6 +2,8 @@ package io.github.filipbe.besave.ledger
 
 import io.github.filipbe.besave.banks.BankAccount
 import io.github.filipbe.besave.banks.BankTransaction
+import io.github.filipbe.besave.banks.STARTING_DATE_ID
+import io.github.filipbe.besave.banks.StartingDate
 import io.github.filipbe.besave.categories.Category
 import io.github.filipbe.besave.categories.CategoryGroup
 import io.github.filipbe.besave.transactions.Expense
@@ -25,6 +27,7 @@ data class Ledger(
     @SerialName("ownTransfers") val ownTransferVersions: Set<OwnTransfer> = emptySet(),
     @SerialName("bankTransactions") val bankTransactionVersions: Set<BankTransaction> = emptySet(),
     @SerialName("bankAccounts") val bankAccountVersions: Set<BankAccount> = emptySet(),
+    @SerialName("startingDates") val startingDateVersions: Set<StartingDate> = emptySet(),
 ) {
     /** Transactions of every kind together with Bank Transactions. */
     val datedVersions: List<Dated> by lazy {
@@ -38,6 +41,9 @@ data class Ledger(
     val categories by lazy { categoryVersions.latest() }
 
     val bankAccounts by lazy { bankAccountVersions.latest() }
+
+    /** Null until a User imports for the first time. */
+    val startingDate by lazy { startingDateVersions.latest()[STARTING_DATE_ID] }
 
     /**
      * A Transaction made from a Bank Transaction has the same id, and so has every later decision about it.
@@ -62,7 +68,8 @@ data class Ledger(
     /** The Bank Transactions that wait for a Review. */
     val toReview by lazy { counting.only<BankTransaction>().filterValues { !it.dismissed } }
 
-    val size get() = groupVersions.size + categoryVersions.size + bankAccountVersions.size + datedVersions.size
+    val size get() =
+        groupVersions.size + categoryVersions.size + bankAccountVersions.size + startingDateVersions.size + datedVersions.size
 
     operator fun plus(other: Ledger) = Ledger(
         groupVersions + other.groupVersions,
@@ -73,6 +80,7 @@ data class Ledger(
         ownTransferVersions + other.ownTransferVersions,
         bankTransactionVersions + other.bankTransactionVersions,
         bankAccountVersions + other.bankAccountVersions,
+        startingDateVersions + other.startingDateVersions,
     )
 
     operator fun minus(other: Ledger) = Ledger(
@@ -84,6 +92,7 @@ data class Ledger(
         ownTransferVersions - other.ownTransferVersions,
         bankTransactionVersions - other.bankTransactionVersions,
         bankAccountVersions - other.bankAccountVersions,
+        startingDateVersions - other.startingDateVersions,
     )
 }
 

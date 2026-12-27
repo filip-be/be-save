@@ -7,19 +7,17 @@ import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledger.nextSavedAt
 import java.io.Serializable
 import java.time.Instant
-import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** What a User filled in for an account to import from. Serializable, so that Android can restore a half-filled form. */
-data class AccountChoice(val accountId: String, val name: String, val startsOn: LocalDate, val chosen: Boolean = false) : Serializable
+data class AccountChoice(val accountId: String, val name: String, val chosen: Boolean = false) : Serializable
 
 /** Another User may have connected and named the same account already. */
-fun Ledger.choiceOf(account: ConnectedAccount, today: LocalDate) =
-    AccountChoice(account.id, bankAccounts[account.id]?.name ?: account.name, startsOn = today.withDayOfMonth(1))
+fun Ledger.choiceOf(account: ConnectedAccount) = AccountChoice(account.id, bankAccounts[account.id]?.name ?: account.name)
 
-fun canImport(choices: List<AccountChoice>, today: LocalDate): Boolean {
+fun canImport(choices: List<AccountChoice>): Boolean {
     val chosen = choices.filter { it.chosen }
-    return chosen.isNotEmpty() && chosen.none { it.name.isBlank() || it.startsOn > today }
+    return chosen.isNotEmpty() && chosen.none { it.name.isBlank() }
 }
 
 // Each function returns the new version, to be added to the Ledger.

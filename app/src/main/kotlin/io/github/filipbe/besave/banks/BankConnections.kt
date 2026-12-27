@@ -60,14 +60,16 @@ data class ConnectedAccount(
     /** The bank's own name for it. */
     val name: String,
     val number: String?,
-    /** Null until the User chooses to import from it. */
-    val startsOn: LocalDate? = null,
+    /** Whether the User wants to import from it. */
+    val chosen: Boolean = false,
     val paused: Boolean = false,
     /** The day of the last import that worked. */
     val importedOn: LocalDate? = null,
+    /** The Starting Date of that import. Everything since then has been read. */
+    val readSince: LocalDate? = null,
 )
 
-val ConnectedAccount.isImported get() = startsOn != null && !paused
+val ConnectedAccount.isImported get() = chosen && !paused
 
 /** Whether the User has to log in again soon, so that imports go on. */
 fun BankConnection.needsRenewal(now: Instant) = endsAt < now + RENEW_BEFORE && accounts.any { it.isImported }
@@ -92,7 +94,7 @@ fun List<BankConnection>.with(new: BankConnection, renews: String? = null): List
             isLeftBehind = old.isLeftBehind || old.sessionId == renews,
         )
     }
-    return others.filter { old -> old.accounts.any { it.startsOn != null } } + new.copy(accounts = accounts)
+    return others.filter { old -> old.accounts.any { it.chosen } } + new.copy(accounts = accounts)
 }
 
 fun BankAccess.withAccount(id: String, change: (ConnectedAccount) -> ConnectedAccount) = copy(

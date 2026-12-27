@@ -19,6 +19,7 @@ import io.github.filipbe.besave.banks.bankaccounts.AccountChoice
 import io.github.filipbe.besave.banks.bankaccounts.nameBankAccount
 import io.github.filipbe.besave.banks.hasImports
 import io.github.filipbe.besave.banks.isImportDue
+import io.github.filipbe.besave.banks.startOn
 import io.github.filipbe.besave.ledger.AccessRefusedException
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
@@ -187,7 +188,7 @@ class BeSaveViewModel(
             val connection = withContext(io) { banks.finishLogin(login, redirect) }
             when {
                 connection == null -> bankProblem = BankProblem.NotConnected(login.bank)
-                connection.accounts.any { it.startsOn != null } -> importNow()
+                connection.accounts.any { it.chosen } -> importNow()
                 else -> onNewBank(connection)
             }
         }
@@ -195,14 +196,21 @@ class BeSaveViewModel(
 
     suspend fun findBanks(): List<Bank> = withContext(io) { banks.available() }
 
-    /** Adds the chosen accounts to the Bank Accounts, and imports from them. */
-    fun importFrom(connection: BankConnection, choices: List<AccountChoice>) {
+    /** Adds the chosen accounts to the Bank Accounts, and imports from them. The first time, the User also chose the Starting Date. */
+    fun importFrom(connection: BankConnection, choices: List<AccountChoice>, startsOn: LocalDate?) {
+        if (startsOn != null) save { user, now -> startOn(startsOn, user, now) }
         for (choice in choices) {
             val account = connection.accounts.first { it.id == choice.accountId }
             save { user, now -> nameBankAccount(account, connection.bank, choice.name, user, now) }
-            banks.startImporting(choice.accountId, choice.startsOn)
+            banks.startImporting(choice.accountId)
         }
         reachBanks { importNow() }
+    }
+
+    /** What is missing since an earlier day is imported at once. */
+    fun startOn(day: LocalDate) {
+        save { user, now -> startOn(day, user, now) }
+        refresh()
     }
 
     /** What was missed in the meantime is imported at once. */

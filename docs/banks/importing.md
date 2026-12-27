@@ -18,7 +18,7 @@ An imported Transaction shows its Bank Account, what the bank wrote about it, an
 - Only what the bank has booked is imported, so a card payment appears after a day or a few. It is still dated on the day the User paid, or on the booking day if the bank does not report the other. Some banks write that day only into the text of a card payment, and BeSave finds it there.
 - Banks put the name of the other side in different places. BeSave takes the first that there is: the name itself, the first line of the address, or the shop in the text of a card payment, without the number of its branch. It never guesses from a text of another form, so such a Bank Transaction has no name.
 - If the bank reports a booked payment without any day, BeSave imports the others and says that it left one out. It is imported once the bank reports its day.
-- The starting date of a Bank Account is compared with the booking day.
+- Nothing booked before the [Starting Date](bank-accounts.md) is imported.
 - "The same" Merchant or Payer has the same name, whatever its case, and the money goes in the same direction. The Users' latest decision counts, also one made by hand. Correcting an imported Transaction therefore changes what happens to the next one. If a User corrected a name, the next one gets the corrected name too.
 - An Own Transfer is also recognised by the other account's number. Without that, a Bank Transaction that names nobody, such as a fee, always waits for a Review.
 - A payment through a Payment Service always waits for a Review, because each one can be for something else. BeSave knows Allegro, Autopay, PayPro (Przelewy24), PayU and Tpay, whatever the case and also inside a longer name.
@@ -28,7 +28,7 @@ An imported Transaction shows its Bank Account, what the bank wrote about it, an
 - An import starts by syncing the Ledger, so that Users who share a Bank Account don't decide the same things twice.
 - If one bank fails, the others are still imported, and BeSave says which one failed. If the bank wants something from the User first, BeSave sends them to the bank's own app.
 - Many banks allow only four imports a day while no User is there, and some none at all. BeSave imports only while it is open, so it tells the bank that its User is present. That takes the phone's public IP address, which the phone does not know, so BeSave asks a service of Amazon for it at each import and stores it nowhere. Amazon learns only that this address asked. Without an answer, BeSave imports without that proof. When a bank allows no more, BeSave says so and leaves it alone for six hours, unless the User pulls to refresh.
-- The first import of a Bank Account goes back to the starting date, or as far as the bank allows. Later ones look at the last two weeks before the previous import again, for what the bank booked late.
+- The first import of a Bank Account goes back to the Starting Date, or as far as the bank allows. Later ones look at the last two weeks before the previous import again, for what the bank booked late.
 
 ## Out of scope
 

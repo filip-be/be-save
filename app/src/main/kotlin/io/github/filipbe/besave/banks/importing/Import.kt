@@ -67,9 +67,10 @@ class Import(
     }
 
     private suspend fun importFrom(account: ConnectedAccount, now: Instant, today: LocalDate, userAddress: String?) {
-        val startsOn = account.startsOn!!
+        val startsOn = phone.ledger.startingDate?.day ?: return
+        val readsAll = account.readSince == null || startsOn < account.readSince
         // The phone's clock may have been ahead.
-        val lastImport = account.importedOn?.coerceAtMost(today)
+        val lastImport = account.importedOn?.takeUnless { readsAll }?.coerceAtMost(today)
         val since = maxOf(startsOn, lastImport?.minusDays(DAYS_AGAIN) ?: startsOn)
         // Enable Banking refuses a day that is still to come in UTC, and this one never is.
         val from = since.minusDays(DAYS_MOVED)
@@ -84,7 +85,7 @@ class Import(
         phone.add(ledgerWith(bankTransactions + bankTransactions.mapNotNull(phone.ledger::recognise)))
         // Without a new date of the last import, the next one looks at the same days again.
         if (report.hasUndated) throw UndatedException()
-        connections.change { access -> access.withAccount(account.id) { it.copy(importedOn = today) } }
+        connections.change { access -> access.withAccount(account.id) { it.copy(importedOn = today, readSince = startsOn) } }
     }
 
     private suspend fun ratesFor(new: List<Reported>, now: Instant): Map<Pair<LocalDate, String>, BigDecimal?> = new

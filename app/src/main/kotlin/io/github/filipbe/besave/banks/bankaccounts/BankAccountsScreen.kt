@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,7 +34,10 @@ import io.github.filipbe.besave.banks.BankAccess
 import io.github.filipbe.besave.banks.BankAccount
 import io.github.filipbe.besave.banks.BankConnection
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.transactions.DateField
+import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.format
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** Everyone's Bank Accounts, and below them the banks that this phone is connected to. */
@@ -42,7 +46,9 @@ fun BankAccountsScreen(
     ledger: Ledger,
     access: BankAccess,
     busy: Boolean,
+    today: () -> LocalDate,
     onRename: (BankAccount, String) -> Unit,
+    onStartOn: (LocalDate) -> Unit,
     onPause: (accountId: String, paused: Boolean) -> Unit,
     onChooseAccounts: (BankConnection) -> Unit,
     onRenew: (BankConnection) -> Unit,
@@ -58,7 +64,7 @@ fun BankAccountsScreen(
             item { Text(stringResource(R.string.no_bank_accounts), Modifier.padding(16.dp)) }
         }
         items(ledger.bankAccounts.values.sortedBy { it.name.lowercase() }, key = { it.id }) { bankAccount ->
-            val connected = mine[bankAccount.id]?.takeIf { it.startsOn != null }
+            val connected = mine[bankAccount.id]?.takeIf { it.chosen }
             ListItem(
                 modifier = Modifier.clickable { renamedId = bankAccount.id },
                 supportingContent = { Text(describe(bankAccount)) },
@@ -74,6 +80,8 @@ fun BankAccountsScreen(
                 },
             ) { Text(bankAccount.name) }
         }
+
+        ledger.startingDate?.let { startingDate -> item { StartingDateRow(startingDate.day, today, onStartOn) } }
 
         items(access.connections, key = { it.sessionId }) { ConnectionRow(it, onChooseAccounts, onRenew) }
         item { Button(onAddBank, Modifier.padding(16.dp)) { Text(stringResource(R.string.connect_bank)) } }
@@ -94,6 +102,17 @@ fun BankAccountsScreen(
     }
 }
 
+@Composable
+private fun StartingDateRow(day: LocalDate, today: () -> LocalDate, onChange: (LocalDate) -> Unit) = Column(Modifier.padding(16.dp)) {
+    var problem by remember { mutableStateOf<DateProblem?>(null) }
+
+    Text(stringResource(R.string.starts_on))
+    DateField(day, problem) { picked ->
+        problem = DateProblem.InFuture.takeIf { picked > today() }
+        if (problem == null && picked != day) onChange(picked)
+    }
+}
+
 /** The last digits are enough to tell accounts apart. */
 private fun describe(bankAccount: BankAccount) =
     listOfNotNull(bankAccount.bank, bankAccount.number?.let { "…${it.takeLast(4)}" }).joinToString(" · ")
@@ -105,7 +124,7 @@ private fun ConnectionRow(connection: BankConnection, onChooseAccounts: (BankCon
         Text(connection.bank, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.connected_until, endsOn.format()))
         TextButton({ onRenew(connection) }) { Text(stringResource(R.string.log_in_again)) }
-        if (connection.accounts.any { it.startsOn == null }) {
+        if (connection.accounts.any { !it.chosen }) {
             TextButton({ onChooseAccounts(connection) }) { Text(stringResource(R.string.choose_accounts)) }
         }
     }

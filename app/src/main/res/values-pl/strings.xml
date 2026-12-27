@@ -111,13 +111,13 @@
     <string name="choose_accounts">Wybierz konta</string>
     <string name="choose_accounts_of">Skąd BeSave ma importować? Bank: %s. Zobaczą to wszyscy, którzy korzystają z BeSave razem z Tobą.</string>
     <string name="name_in_besave">Nazwa w BeSave</string>
-    <string name="starts_on">Importuj to, co zaksięgowano od tego dnia</string>
+    <string name="starts_on">Importuj to, co banki zaksięgowały od tego dnia, dla wszystkich, którzy korzystają z BeSave razem z Tobą</string>
     <string name="account_missing">Brakuje konta? Połącz je ze swoją aplikacją w Enable Banking, a potem zaloguj się do banku ponownie.</string>
     <string name="import_button">Importuj</string>
     <string name="banks_not_found">Nie udało się pobrać listy banków: %s</string>
     <string name="bank_not_connected">Bank nie został połączony: %s.</string>
     <string name="bank_not_connected_because">Bank nie został połączony: %1$s (%2$s)</string>
-    <string name="bank_not_listed">Nie ma go już na liście banków, być może dlatego, że zmienił nazwę. Wybierz go ponownie. Konta zachowają nazwy i daty początkowe, a wszystko, co zaimportowano, zostanie.</string>
+    <string name="bank_not_listed">Nie ma go już na liście banków, być może dlatego, że zmienił nazwę. Wybierz go ponownie. Konta zachowają nazwy, a wszystko, co zaimportowano, zostanie.</string>
     <string name="pick_bank_again">Wybierz bank ponownie</string>
     <string name="no_accounts_linked">Żadne z kont nie jest połączone z Twoją aplikacją. Najpierw połącz je w Enable Banking, a potem połącz bank ponownie.</string>
     <string name="no_open_account">Bank zablokował lub zamknął wszystkie wybrane tam konta.</string>

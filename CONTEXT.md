@@ -88,6 +88,10 @@ _Avoid_: Consent, session, link
 One movement of money as the bank reported it. It becomes a Transaction, either at once or in a Review, or it is dismissed.
 _Avoid_: Statement line, raw transaction
 
+**Starting Date**:
+The first booking day that is imported, the same for every Bank Account and every User.
+_Avoid_: Start date, import date
+
 **Import**:
 Bringing new Bank Transactions from a bank into the Ledger. Syncing, in contrast, is how phones exchange the Ledger.
 _Avoid_: Bank sync, pull, fetch

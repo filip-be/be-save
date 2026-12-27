@@ -61,13 +61,35 @@ class BanksAppTest : WholeAppTest() {
 
         tap("Konto osobiste")
         fill("Name in BeSave", "Codzienne")
-        see("Date: ${today.withDayOfMonth(1).format()}")
+        see("Date: ${today.withDayOfYear(1).format()}")
         tap("Import")
 
         see("Codzienne")
         screen.onNodeWithText("Konto wakacyjne").assertDoesNotExist()
         assertEquals(listOf("Codzienne"), ledgerOnOtherPhone().bankAccounts.values.map { it.name })
         assertEquals(listOf("Kino Muza"), ledgerOnOtherPhone().toReview.values.map { it.name })
+    }
+
+    // @id:banks/bank-accounts/asks-once-for-the-starting-date
+    @Test
+    fun `asks for the Starting Date only once, and lets every User change it`() {
+        open()
+        connect(everyday to "Codzienne")
+        assertEquals(today.withDayOfYear(1), ledgerOnOtherPhone().startingDate?.day)
+
+        tap("Choose accounts")
+        see("Konto wakacyjne")
+        screen.onAllNodesWithText("Date:", substring = true).assertCountEquals(0)
+        goBack()
+
+        pay(everyday, "45.00", "Kino Muza")
+        everyday.payments += Payment("30.00", "Teatr", "old", bookedOn = today.withDayOfYear(1).minusDays(20))
+        pickDate(from = today.withDayOfYear(1), to = today.withDayOfYear(1).minusDays(20))
+        assertEquals(setOf("Kino Muza", "Teatr"), ledgerOnOtherPhone().toReview.values.map { it.name }.toSet())
+
+        pickDate(from = today.withDayOfYear(1).minusDays(20), to = today)
+        assertEquals(today, ledgerOnOtherPhone().startingDate?.day)
+        assertEquals(2, ledgerOnOtherPhone().toReview.size)
     }
 
     // @id:banks/bank-accounts/refused-login-connects-nothing
@@ -351,7 +373,8 @@ class BanksAppTest : WholeAppTest() {
 
         val connection = model.banks.access.connections.single()
         assertEquals("ING Bank", connection.bank)
-        assertEquals(before.startsOn, connection.accounts.first { it.id == before.id }.startsOn)
+        assertEquals(before.importedOn, connection.accounts.first { it.id == before.id }.importedOn)
+        assertTrue(connection.accounts.first { it.id == before.id }.chosen)
         assertEquals(listOf("Codzienne"), model.ledger.bankAccounts.values.map { it.name })
         assertEquals(listOf("Kino Muza"), model.ledger.toReview.values.map { it.name })
     }

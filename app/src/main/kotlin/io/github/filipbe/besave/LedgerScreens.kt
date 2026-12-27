@@ -303,7 +303,9 @@ fun LedgerScreens(
                         ledger = ledger,
                         access = access,
                         busy = model.reachingBanks,
+                        today = today,
                         onRename = { bankAccount, name -> model.save { user, now -> renameBankAccount(bankAccount, name, user, now) } },
+                        onStartOn = model::startOn,
                         onPause = model::pauseImports,
                         onChooseAccounts = { open(Screen.ChooseAccounts(it.sessionId)) },
                         onRenew = ::renew,
@@ -323,8 +325,8 @@ fun LedgerScreens(
                     }
 
                     is Screen.ChooseAccounts -> IfPresent(access.connections.find { it.sessionId == screen.sessionId }, ::close) { connection ->
-                        ChooseAccountsScreen(ledger, connection, today) { choices ->
-                            finish(screen) { model.importFrom(connection, choices) }
+                        ChooseAccountsScreen(ledger, connection, today) { choices, startsOn ->
+                            finish(screen) { model.importFrom(connection, choices, startsOn) }
                         }
                     }
 

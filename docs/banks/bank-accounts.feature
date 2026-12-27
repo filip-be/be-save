@@ -5,7 +5,7 @@ Feature: Bank accounts
   Scenario: Connecting a real bank
     Given I have an account at one of the supported banks
     When I connect it and log in on the bank's page
-    Then its Bank Transactions since the starting date are in BeSave, each of them once
+    Then its Bank Transactions since the Starting Date are in BeSave, each of them once
 
   @id:banks/bank-accounts/connects-chosen-accounts
   Scenario: Choosing what to import from
@@ -13,6 +13,24 @@ Feature: Bank accounts
     When I connect the bank and choose only "Konto osobiste", named "Codzienne"
     Then "Codzienne" is among the Bank Accounts
     And nothing is imported from "Konto wakacyjne"
+
+  @id:banks/bank-accounts/asks-once-for-the-starting-date
+  Scenario: One Starting Date for everyone
+    Given nobody has imported anything yet
+    When I choose my first Bank Account
+    Then I am asked for the Starting Date, which begins as the first day of this year
+    And nobody is asked again, whichever Bank Account they add
+
+  @id:banks/bank-accounts/changes-the-starting-date
+  Scenario Outline: Changing the Starting Date
+    Given the Starting Date is 1 March, and what was booked since then is imported
+    When another User changes it to <day>
+    Then after the next import, the Ledger has everything since <since>
+
+    Examples:
+      | day        | since      |
+      | 1 February | 1 February |
+      | 1 April    | 1 March    |
 
   @id:banks/bank-accounts/separates-currencies
   Scenario: An account in several currencies

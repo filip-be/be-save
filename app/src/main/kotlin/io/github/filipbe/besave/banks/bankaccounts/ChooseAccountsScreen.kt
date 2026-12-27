@@ -33,11 +33,22 @@ import io.github.filipbe.besave.transactions.DateField
 import io.github.filipbe.besave.transactions.DateProblem
 import java.time.LocalDate
 
-/** Lets the User choose among the accounts of [connection] that BeSave does not import from yet. */
+/**
+ * Lets the User choose among the accounts of [connection] that BeSave does not import from yet, and the Starting Date if
+ * nobody has done so before.
+ */
 @Composable
-fun ChooseAccountsScreen(ledger: Ledger, connection: BankConnection, today: () -> LocalDate, onChoose: (List<AccountChoice>) -> Unit) {
-    val accounts = connection.accounts.filter { it.startsOn == null }.associateBy { it.id }
-    var choices by rememberSaveable { mutableStateOf(accounts.values.map { ledger.choiceOf(it, today()) }) }
+fun ChooseAccountsScreen(
+    ledger: Ledger,
+    connection: BankConnection,
+    today: () -> LocalDate,
+    onChoose: (choices: List<AccountChoice>, startsOn: LocalDate?) -> Unit,
+) {
+    val accounts = connection.accounts.filterNot { it.chosen }.associateBy { it.id }
+    var choices by rememberSaveable { mutableStateOf(accounts.values.map(ledger::choiceOf)) }
+    var firstDay by rememberSaveable { mutableStateOf(today().withDayOfYear(1)) }
+    val startsOn = firstDay.takeIf { ledger.startingDate == null }
+    val dateProblem = DateProblem.InFuture.takeIf { startsOn != null && startsOn > today() }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Column(
@@ -46,22 +57,28 @@ fun ChooseAccountsScreen(ledger: Ledger, connection: BankConnection, today: () -
         ) {
             Text(stringResource(R.string.choose_accounts_of, connection.bank))
             choices.forEach { choice ->
-                AccountFields(accounts[choice.accountId], choice, today) { changed ->
+                AccountFields(accounts[choice.accountId], choice) { changed ->
                     choices = choices.map { if (it.accountId == changed.accountId) changed else it }
+                }
+            }
+            startsOn?.let { day ->
+                Column {
+                    Text(stringResource(R.string.starts_on))
+                    DateField(day, dateProblem) { firstDay = it }
                 }
             }
             Text(stringResource(R.string.account_missing), style = MaterialTheme.typography.bodySmall)
         }
         Button(
-            onClick = { onChoose(choices.filter { it.chosen }) },
+            onClick = { onChoose(choices.filter { it.chosen }, startsOn) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            enabled = canImport(choices, today()),
+            enabled = canImport(choices) && dateProblem == null,
         ) { Text(stringResource(R.string.import_button)) }
     }
 }
 
 @Composable
-private fun AccountFields(account: ConnectedAccount?, choice: AccountChoice, today: () -> LocalDate, onChange: (AccountChoice) -> Unit) = Column {
+private fun AccountFields(account: ConnectedAccount?, choice: AccountChoice, onChange: (AccountChoice) -> Unit) = Column {
     Row(
         modifier = Modifier.fillMaxWidth().toggleable(choice.chosen, role = Role.Checkbox) { onChange(choice.copy(chosen = it)) },
         verticalAlignment = Alignment.CenterVertically,
@@ -81,7 +98,5 @@ private fun AccountFields(account: ConnectedAccount?, choice: AccountChoice, tod
             label = { Text(stringResource(R.string.name_in_besave)) },
             singleLine = true,
         )
-        Text(stringResource(R.string.starts_on))
-        DateField(choice.startsOn, DateProblem.InFuture.takeIf { choice.startsOn > today() }) { onChange(choice.copy(startsOn = it)) }
     }
 }

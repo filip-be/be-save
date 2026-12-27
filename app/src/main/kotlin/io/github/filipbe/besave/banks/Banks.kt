@@ -85,7 +85,7 @@ class Banks(
         return access.connections.last()
     }
 
-    fun startImporting(accountId: String, startsOn: LocalDate) = change(accountId) { it.copy(startsOn = startsOn) }
+    fun startImporting(accountId: String) = change(accountId) { it.copy(chosen = true) }
 
     fun pause(accountId: String, paused: Boolean) = change(accountId) { it.copy(paused = paused) }
 

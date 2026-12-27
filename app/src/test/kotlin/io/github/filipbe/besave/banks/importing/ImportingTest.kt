@@ -9,6 +9,7 @@ import io.github.filipbe.besave.banks.bankaccounts.nameBankAccount
 import io.github.filipbe.besave.banks.reviewing.OwnTransferDraft
 import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.banks.reviewing.newOwnTransfer
+import io.github.filipbe.besave.banks.startOn
 import io.github.filipbe.besave.categories.retireCategory
 import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.income
@@ -458,10 +459,48 @@ class ImportingTest {
         assertEquals(1, mine.phone.ledger.toReview.size)
     }
 
+    // @id:banks/bank-accounts/changes-the-starting-date
     @Test
-    fun `imports only what was booked from the starting date on`() = runTest {
+    fun `follows another User's change of the Starting Date`() = runTest {
+        val (february, march, april) = (2..4).map { LocalDate.of(2026, it, 1) }
+        val expected = mapOf(february to setOf("Kiosk 2026-02-01", "Kiosk 2026-03-01"), april to setOf("Kiosk 2026-03-01"))
+        for ((day, names) in expected) {
+            everyday.payments.clear()
+            for (booked in listOf(february, march)) everyday.payments += Payment("1.00", "Kiosk $booked", "$booked", bookedOn = booked)
+            val remote = LocalFolder(folder.newFolder())
+            val phone = Phone("Anna").apply { connect(startsOn = march) }
+            phone.import()
+            sync(phone.phone, remote)
+
+            val theirs = Phone("Ben").apply { sync(this.phone, remote) }
+            theirs.save { startOn(day, "Ben", NOON.plusSeconds(1)) }
+            for (each in listOf(theirs, phone)) sync(each.phone, remote)
+            repeat(2) { phone.import() }
+
+            assertEquals(names, phone.phone.ledger.toReview.values.map { it.name }.toSet())
+            assertEquals(names.size, phone.phone.ledger.toReview.size)
+        }
+    }
+
+    @Test
+    fun `reads again what a later Starting Date had left out, once it is earlier again`() = runTest {
+        mine.connect(startsOn = TODAY.minusDays(60))
+        mine.import()
+        everyday.payments += Payment("1.00", "Kiosk", "1", bookedOn = TODAY.plusDays(2))
+        mine.save { startOn(TODAY.plusDays(20), "Anna", NOON.plusSeconds(1)) }
+        mine.import(NOON.plusSeconds(86_400 * 20), TODAY.plusDays(20))
+        mine.import(NOON.plusSeconds(86_400 * 40), TODAY.plusDays(40))
+        assertTrue(mine.phone.ledger.toReview.isEmpty())
+
+        mine.save { startOn(TODAY.minusDays(60), "Anna", NOON.plusSeconds(2)) }
+        mine.import(NOON.plusSeconds(86_400 * 40), TODAY.plusDays(40))
+        assertEquals(1, mine.phone.ledger.toReview.size)
+    }
+
+    @Test
+    fun `imports only what was booked from the Starting Date on`() = runTest {
         mine.connect(startsOn = TODAY)
-        // Paid on the starting date, but only the booking day counts.
+        // Paid on the Starting Date, but only the booking day counts.
         everyday.payments += Payment("1.00", "Kiosk", "1", bookedOn = TODAY.minusDays(1), paidOn = TODAY)
         everyday.payments += Payment("2.00", "Kiosk", "2", bookedOn = TODAY, paidOn = TODAY.minusDays(1))
         mine.import()
@@ -506,9 +545,10 @@ class ImportingTest {
             val redirect = bank.logInOn(banks.startLogin(name, NOON))
             val connection = banks.finishLogin(banks.loginOf(redirect)!!, redirect)!!
             val names = mapOf(everyday.name to "Codzienne", savings.name to "Oszczędności")
+            save { startOn(startsOn, user, NOON) }
             for (account in connection.accounts) {
                 save { nameBankAccount(account, name, names[account.name] ?: account.name, user, NOON) }
-                banks.startImporting(account.id, startsOn)
+                banks.startImporting(account.id)
             }
         }
 

@@ -112,13 +112,13 @@
     <string name="choose_accounts">Choose accounts</string>
     <string name="choose_accounts_of">What should BeSave import from %s? Everyone who uses BeSave with you will see it.</string>
     <string name="name_in_besave">Name in BeSave</string>
-    <string name="starts_on">Import what was booked from this day on</string>
+    <string name="starts_on">Import what banks booked from this day on, for everyone who uses BeSave with you</string>
     <string name="account_missing">Is an account missing? Link it to your application at Enable Banking, then log in to the bank again.</string>
     <string name="import_button">Import</string>
     <string name="banks_not_found">Getting the list of banks didn\'t work: %s</string>
     <string name="bank_not_connected">%s was not connected.</string>
     <string name="bank_not_connected_because">%1$s was not connected: %2$s</string>
-    <string name="bank_not_listed">It is no longer in the list of banks, perhaps because it has a new name. Pick it again. Your accounts keep their names and starting dates, and everything imported stays.</string>
+    <string name="bank_not_listed">It is no longer in the list of banks, perhaps because it has a new name. Pick it again. Your accounts keep their names, and everything imported stays.</string>
     <string name="pick_bank_again">Pick the bank again</string>
     <string name="no_accounts_linked">None of the accounts is linked to your application. Link them at Enable Banking first, then connect the bank again.</string>
     <string name="no_open_account">The bank has blocked or closed all accounts that you chose there.</string>

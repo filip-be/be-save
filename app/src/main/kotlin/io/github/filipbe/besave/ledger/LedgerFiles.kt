@@ -23,10 +23,10 @@ class UpdateNeededException : IOException("The app has to be updated")
 
 fun isLedgerFile(name: String) = LEDGER_FILE.matches(name)
 
-/** The Ledger split into its files. Categories and Bank Accounts come first, because Transactions need them. */
+/** The Ledger split into its files. The Starting Date is with the Bank Accounts. Categories and Bank Accounts come first, because Transactions need them. */
 fun Ledger.files(): Map<String, Ledger> {
     val categories = mapOf(CATEGORIES_FILE to Ledger(groupVersions, categoryVersions))
-    val bankAccounts = mapOf(BANK_ACCOUNTS_FILE to Ledger(bankAccountVersions = bankAccountVersions))
+    val bankAccounts = mapOf(BANK_ACCOUNTS_FILE to Ledger(bankAccountVersions = bankAccountVersions, startingDateVersions = startingDateVersions))
     return categories +
         bankAccounts.filterValues { it.size > 0 } +
         datedVersions.groupBy(::fileOf).mapValues { (_, versions) -> ledgerWith(versions) }
