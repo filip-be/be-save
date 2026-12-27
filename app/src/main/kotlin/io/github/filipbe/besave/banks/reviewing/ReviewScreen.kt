@@ -60,6 +60,7 @@ fun ReviewScreen(
     decision: Decision,
     today: () -> LocalDate,
     onSwitch: (Decision) -> Unit,
+    onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onSave: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onClose: () -> Unit,
 ) = Column {
@@ -88,14 +89,16 @@ fun ReviewScreen(
     when (decision) {
         Decision.Expense -> {
             val edited = before as? Expense
-            ExpenseForm(ledger, edited, today, edited?.toDraft() ?: ExpenseDraft(amount, date, merchant = name)) { draft ->
+            val start = edited?.toDraft() ?: ExpenseDraft(amount, date, merchant = name)
+            ExpenseForm(ledger, edited, today, start, onSaveCategory) { draft ->
                 save(draft != edited?.toDraft()) { user, now -> newExpense(draft, user, now) }
             }
         }
 
         Decision.Income -> {
             val edited = before as? Income
-            IncomeForm(ledger, edited, today, edited?.toDraft() ?: IncomeDraft(amount, date, payer = name)) { draft ->
+            val start = edited?.toDraft() ?: IncomeDraft(amount, date, payer = name)
+            IncomeForm(ledger, edited, today, start, onSaveCategory) { draft ->
                 save(draft != edited?.toDraft()) { user, now -> newIncome(draft, user, now) }
             }
         }

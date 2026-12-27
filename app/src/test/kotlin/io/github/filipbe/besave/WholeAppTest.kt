@@ -153,6 +153,19 @@ abstract class WholeAppTest {
         see("Category: $name")
     }
 
+    /** Adds a Category from the list that a form shows. */
+    protected fun pickNewCategory(name: String, group: String) {
+        tap("Category")
+        addCategoryTo(group, name)
+        see("Category: $name")
+    }
+
+    protected fun addCategoryTo(group: String, name: String) {
+        screen.onNodeWithContentDescription("Add a Category to $group").performClick()
+        fill("Name", name)
+        tap("Save")
+    }
+
     protected fun pickDate(from: LocalDate, to: LocalDate) {
         tap("Date: ${from.format()}")
         screen.onNodeWithContentDescription("Switch to text input mode").performClick()

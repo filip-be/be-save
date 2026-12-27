@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -18,6 +20,7 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -36,12 +39,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
+import io.github.filipbe.besave.categories.CategoryDialog
+import io.github.filipbe.besave.categories.CategoryGroup
+import io.github.filipbe.besave.categories.addCategory
 import io.github.filipbe.besave.categories.pickableCategories
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.ledger.newId
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -86,6 +94,7 @@ fun DateField(date: LocalDate, problem: DateProblem?, onChange: (LocalDate) -> U
 /**
  * Takes one line, because the full list is long and is only needed to pick another Category.
  * The one of the edited Transaction, [editedId], can be kept even if it is retired.
+ * If the right one is missing, the User adds it on the spot, which [onSaveCategory] saves.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,9 +104,11 @@ fun CategoryField(
     editedId: String?,
     pickedId: String?,
     problem: CategoryMissing?,
+    onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onPick: (String) -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
+    var addingTo by remember { mutableStateOf<CategoryGroup?>(null) }
 
     Column {
         val label = stringResource(R.string.category)
@@ -111,12 +122,30 @@ fun CategoryField(
             sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                CategoryChoices(ledger, forIncome, editedId, pickedId) {
+                CategoryChoices(ledger, forIncome, editedId, pickedId, onAddTo = { addingTo = it }) {
                     onPick(it)
                     picking = false
                 }
             }
         }
+    }
+    addingTo?.let { initialGroup ->
+        CategoryDialog(
+            title = stringResource(R.string.add_category),
+            ledger = ledger,
+            category = null,
+            initialGroup = initialGroup,
+            onSave = { name, group ->
+                if (addingTo != null) { // Not a second fast tap.
+                    addingTo = null
+                    picking = false
+                    val id = newId()
+                    onSaveCategory { user, now -> addCategory(name, group, user, now, id) }
+                    onPick(id)
+                }
+            },
+            onCancel = { addingTo = null },
+        )
     }
 }
 
@@ -126,6 +155,7 @@ private fun CategoryChoices(
     forIncome: Boolean,
     editedId: String?,
     pickedId: String?,
+    onAddTo: (CategoryGroup) -> Unit,
     onPick: (String) -> Unit,
 ) {
     val current = ledger.categories[editedId]
@@ -147,6 +177,10 @@ private fun CategoryChoices(
                         label = { Text(category.name) },
                     )
                 }
+                AssistChip(
+                    onClick = { onAddTo(group) },
+                    label = { Icon(painterResource(R.drawable.add), stringResource(R.string.add_category_to, group.name), Modifier.size(18.dp)) },
+                )
             }
         }
     }

@@ -145,7 +145,7 @@ private fun GroupDialog(
 
 /** [actions] are extra buttons below the fields. */
 @Composable
-private fun CategoryDialog(
+fun CategoryDialog(
     title: String,
     ledger: Ledger,
     category: Category?,

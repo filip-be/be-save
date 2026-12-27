@@ -255,7 +255,7 @@ fun LedgerScreens(
 
                     Screen.AddExpense -> Column {
                         ExpenseOrIncome(screen, ::switchTo)
-                        ExpenseForm(ledger, edited = null, today) { draft ->
+                        ExpenseForm(ledger, edited = null, today, onSaveCategory = model::save) { draft ->
                             finish(screen) {
                                 model.save { user, now -> addExpense(draft, user, now) }
                             }
@@ -264,7 +264,7 @@ fun LedgerScreens(
 
                     Screen.AddIncome -> Column {
                         ExpenseOrIncome(screen, ::switchTo)
-                        IncomeForm(ledger, edited = null, today) { draft ->
+                        IncomeForm(ledger, edited = null, today, onSaveCategory = model::save) { draft ->
                             finish(screen) {
                                 model.save { user, now -> addIncome(draft, user, now) }
                             }
@@ -277,6 +277,7 @@ fun LedgerScreens(
                         decision = screen.decision,
                         today = today,
                         onSwitch = { switchTo(screen.copy(decision = it)) },
+                        onSaveCategory = model::save,
                         onSave = { change -> finish(screen) { model.save(change) } },
                         onClose = { finish(screen) {} },
                     )
@@ -312,7 +313,7 @@ fun LedgerScreens(
 
                     is Screen.EditIncome -> {
                         val income = ledger.incomeVersions.first { it.version == screen.version }
-                        IncomeForm(ledger, income, today) { draft ->
+                        IncomeForm(ledger, income, today, onSaveCategory = model::save) { draft ->
                             finish(screen) {
                                 if (draft != income.toDraft()) model.save { user, now -> editIncome(income, draft, user, now) }
                             }
@@ -321,7 +322,7 @@ fun LedgerScreens(
 
                     is Screen.EditExpense -> {
                         val expense = ledger.expenseVersions.first { it.version == screen.version }
-                        ExpenseForm(ledger, expense, today) { draft ->
+                        ExpenseForm(ledger, expense, today, onSaveCategory = model::save) { draft ->
                             finish(screen) {
                                 if (draft != expense.toDraft()) model.save { user, now -> editExpense(expense, draft, user, now) }
                             }

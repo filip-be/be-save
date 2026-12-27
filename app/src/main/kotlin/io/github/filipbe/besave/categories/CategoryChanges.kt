@@ -50,10 +50,10 @@ fun Ledger.renameGroup(group: CategoryGroup, name: String, user: String, now: In
     )
 )
 
-fun addCategory(name: String, group: CategoryGroup, user: String, now: Instant) = Ledger(
+fun addCategory(name: String, group: CategoryGroup, user: String, now: Instant, id: String = newId()) = Ledger(
     categoryVersions = setOf(
         Category(
-            id = newId(),
+            id = id,
             version = newId(),
             replaces = null,
             groupId = group.id,

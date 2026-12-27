@@ -545,6 +545,21 @@ class BanksAppTest : WholeAppTest() {
         assertEquals("45.00", expensesOnOtherPhone().single().amountPLN.toString())
     }
 
+    // @id:categories/managing-categories/adds-while-picking
+    @Test
+    fun `adds a Category during a Review`() {
+        otherUserAdds(bankTransaction("45.00", "Kino Muza", day = yesterday))
+        open()
+        tap("Transactions")
+        tap("Kino Muza")
+        fill("Amount in PLN", "44.00")
+        pickNewCategory("Kino", group = "Rozrywka")
+        tap("Save")
+
+        val expense = ledgerOnOtherPhone().run { expenses.values.single().let { it.amountPLN.toString() to categories.getValue(it.categoryId).name } }
+        assertEquals("44.00" to "Kino", expense)
+    }
+
     // @id:banks/reviewing/incoming-money
     @Test
     fun `makes a Refund of money that came back`() {

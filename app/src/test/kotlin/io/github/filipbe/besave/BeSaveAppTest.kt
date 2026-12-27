@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.filipbe.besave.access.signin.SignInExpiredException
+import io.github.filipbe.besave.categories.INCOME_GROUP_ID
 import io.github.filipbe.besave.ledger.AccessRefusedException
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
@@ -378,6 +379,69 @@ class BeSaveAppTest : WholeAppTest() {
     }
 
     // @id:categories/managing-categories/retired-category-keeps-its-past
+    // @id:categories/managing-categories/adds-while-picking
+    @Test
+    fun `adds a Category while adding an Expense, and keeps it without the Expense`() {
+        open()
+        tap("Add Expense")
+        fill("Amount in PLN", "42.50")
+        pickNewCategory("Rower", group = "Transport")
+        see("42.50")
+        screen.onNodeWithContentDescription("Back").performClick()
+
+        tap("Categories")
+        see("Rower")
+        assertTrue(expensesOnOtherPhone().isEmpty())
+    }
+
+    // @id:categories/managing-categories/adds-while-picking
+    @Test
+    fun `adds a Category while editing an Expense`() {
+        open()
+        addExpense("42.50")
+        tap("Paliwo")
+        tap("Edit")
+        fill("Amount in PLN", "43.00")
+        tap("Category: Paliwo")
+        addCategoryTo("Transport", "Rower")
+        see("Category: Rower")
+        tap("Save")
+
+        val expense = ledgerOnOtherPhone().run { expenses.values.single().let { it.amountPLN.toString() to categories.getValue(it.categoryId).name } }
+        assertEquals("43.00" to "Rower", expense)
+    }
+
+    // @id:categories/managing-categories/adds-while-picking
+    @Test
+    fun `adds a Category while adding an Income`() {
+        open()
+        tap("Add Expense")
+        tap("Income")
+        fill("Amount in PLN", "500")
+        pickNewCategory("Premia", group = "Przychody")
+        tap("Save")
+
+        val category = ledgerOnOtherPhone().run { categories.getValue(incomes.values.single().categoryId) }
+        assertEquals("Premia" to INCOME_GROUP_ID, category.name to category.groupId)
+    }
+
+    @Test
+    fun `changes nothing when adding a Category while picking is cancelled or refused`() {
+        open()
+        tap("Add Expense")
+        fill("Amount in PLN", "42.50")
+        tap("Category")
+        addCategoryTo("Transport", "Paliwo")
+        see("\"Transport\" already has \"Paliwo\"")
+        tap("Cancel")
+        val before = model.ledger
+        tap("Bilety")
+
+        see("Category: Bilety")
+        see("42.50")
+        assertEquals(before, model.ledger)
+    }
+
     // @id:categories/managing-categories/brings-back-a-retired-category
     @Test
     fun `retires a Category and brings it back`() {

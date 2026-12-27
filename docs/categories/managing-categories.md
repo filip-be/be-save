@@ -6,6 +6,8 @@ Users want totals that match how they think about their money, and that changes 
 
 Categories sit in Category Groups. The Ledger starts with the list below. Users can add groups and Categories, rename them, move a Category to another group, retire a Category and bring it back.
 
+Wherever a User picks a Category, each group in the list also offers to add one. The new Category is picked at once, and everything filled in before stays.
+
 | Category Group | Categories |
 | --- | --- |
 | Dom | Czynsz, Prąd i gaz, Internet i telefon, Wyposażenie |
@@ -28,6 +30,7 @@ Przychody is the Income Group. Its Categories are for Income, and all others are
 - A Category cannot move into or out of the Income Group, because that would turn past Expenses into Income or the other way round.
 - Categories are never deleted, only retired. Category Groups can be neither. A group without active Categories is not offered for new Expenses.
 - A name cannot be empty or repeat another group, or another Category in the same group.
+- A Category added while picking one stays, even if the User then leaves the form without saving.
 - If Users add the same name while offline, each addition stays, and a User can rename or retire the extra ones.
 
 ## References
