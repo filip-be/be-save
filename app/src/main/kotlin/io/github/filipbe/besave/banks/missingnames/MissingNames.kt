@@ -15,7 +15,7 @@ import java.time.YearMonth
 fun Ledger.detailsIds(account: ConnectedAccount, report: Report): Map<String, String> {
     val reported = report.transactions.filter { it.reference != null }.groupBy { it.reference }
     return toReview.values
-        .filter { it.bankAccountId == account.id && it.name.isEmpty() }
+        .filter { it.bankAccountId == account.id && it.name.isEmpty() && it.id !in account.unknownNames }
         .mapNotNull { nameless ->
             // With one reference for several payments, nobody knows which is which.
             val detailsId = reported[nameless.reference]?.singleOrNull()?.detailsId ?: account.detailsIds[nameless.id]

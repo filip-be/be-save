@@ -16,6 +16,7 @@ If the bank refuses, BeSave stops and offers a new login. After it, BeSave reads
 - Each name is saved as soon as it arrives. After an interruption, another tap goes on with the rest.
 - Only the phone that imported a Bank Transaction can ask for its name, and only while it has the Bank Connection. The names are part of the Ledger, so everyone sees them.
 - Only the name is taken. If the bank does not know it either, BeSave does not ask again.
+- If the bank cannot find a payment even after a new login, only that one stays without a name.
 - A User's decision counts more than a name that arrives later.
 - The name can be a Payment Service. Such a payment still waits for its Review.
 

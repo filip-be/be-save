@@ -80,6 +80,9 @@ class FakeBanks : AutoCloseable {
     /** The banks that never tell more about one payment. */
     val tellNoDetails = mutableSetOf<String>()
 
+    /** The references of payments that the banks list, but cannot find when asked about them. */
+    val notFound = mutableSetOf<String>()
+
     /** How many times the banks still answer about one payment before the connection breaks. */
     var detailsUntilBreak = Int.MAX_VALUE
 
@@ -214,7 +217,8 @@ class FakeBanks : AutoCloseable {
         val (index, session) = uid.split("-")
         val bank = sessions[session] ?: return refusal(401, "CLOSED_SESSION")
         val payment = accounts.getValue(bank)[index.toInt()].payments.find { it.detailsId(session) == detailsId }
-        if (bank in tellNoDetails || payment == null) return refusal(400, "ASPSP_ERROR")
+        if (bank in tellNoDetails) return refusal(400, "ASPSP_ERROR")
+        if (payment == null || payment.reference in notFound) return refusal(404, "TRANSACTION_DOES_NOT_EXIST")
         return json { putJsonObject(if (payment.incoming) "debtor" else "creditor") { put("name", payment.nameInDetails) } }
     }
 

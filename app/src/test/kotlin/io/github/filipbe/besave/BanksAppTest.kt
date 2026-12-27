@@ -3,9 +3,11 @@ package io.github.filipbe.besave
 import android.content.ClipboardManager
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.filipbe.besave.banks.BANK_REDIRECT
 import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.BankRedirect
@@ -646,6 +648,41 @@ class BanksAppTest : WholeAppTest() {
         tap("Transactions")
         see("45.00 PLN")
         screen.onAllNodesWithText("missing name", substring = true).assertCountEquals(1) // Only what the banner says.
+    }
+
+    // @id:banks/missing-names/bank-does-not-know
+    @Test
+    fun `does not ask again for a name that the bank does not know`() {
+        everyday.payments += nameless("45.00", "", yesterday)
+        openNameless()
+        tap("Get 1 missing name")
+        assertEquals(1, banks.detailsAsked)
+
+        refresh()
+
+        assertEquals(mapOf("45.00" to ""), waitingOnOtherPhone())
+        screen.onAllNodesWithText("missing name", substring = true).assertCountEquals(0)
+    }
+
+    // @id:banks/missing-names/one-not-found
+    @Test
+    fun `gets the other names if the bank cannot find one of the payments`() {
+        val (november, december) = twoMonths
+        everyday.payments += nameless("45.00", "Kino Muza", november)
+        everyday.payments += nameless("180.00", "Orlen", november)
+        everyday.payments += nameless("30.00", "Teatr", december)
+        banks.notFound += "ref Kino Muza"
+        openNameless()
+        tap("Get 2 missing names")
+        see("ING refused to tell the missing names. A new login may help.")
+        screen.onAllNodesWithText("Log in to ING to get", substring = true).onLast().performScrollTo().performClick()
+        comeBackFromTheBank()
+
+        assertEquals(mapOf("45.00" to "", "180.00" to "Orlen", "30.00" to ""), waitingOnOtherPhone())
+        goBack()
+        tap("Transactions")
+        see("Get 1 missing name")
+        screen.onAllNodesWithText("refused", substring = true).assertCountEquals(0)
     }
 
     // ---- Reviewing

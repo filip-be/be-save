@@ -74,6 +74,8 @@ data class ConnectedAccount(
     val mayLackOlder: Boolean = false,
     /** What the bank calls those Bank Transactions without a name that it may tell more about, by their ids. */
     val detailsIds: Map<String, String> = emptyMap(),
+    /** The ids of those Bank Transactions whose names the bank does not know either. */
+    val unknownNames: Set<String> = emptySet(),
     val nameRequests: NameRequests = NameRequests.Welcome,
 )
 
@@ -117,14 +119,17 @@ fun List<BankConnection>.with(new: BankConnection, renews: String? = null): List
     return others.filter { old -> old.accounts.any { it.chosen } } + new.copy(accounts = accounts)
 }
 
-private fun ConnectedAccount.loggedInAgain(new: ConnectedAccount) = copy(
-    uid = new.uid,
-    currency = new.currency,
-    // Reads everything again, also because the bank may call its payments something else after a login.
-    readSince = readSince.takeUnless { mayLackOlder || nameRequests == NameRequests.NeedLogin },
-    mayLackOlder = false,
-    nameRequests = if (nameRequests == NameRequests.NeedLogin) NameRequests.LastTry else nameRequests,
-)
+private fun ConnectedAccount.loggedInAgain(new: ConnectedAccount): ConnectedAccount {
+    val account = copy(uid = new.uid, currency = new.currency)
+    if (!mayLackOlder && nameRequests != NameRequests.NeedLogin) return account
+    return account.copy(
+        // Reads everything again, also because the bank may call its payments something else after a login.
+        readSince = null,
+        detailsIds = emptyMap(),
+        mayLackOlder = false,
+        nameRequests = if (nameRequests == NameRequests.NeedLogin) NameRequests.LastTry else nameRequests,
+    )
+}
 
 /** The bank ended the session early, so that the User is asked to log in again. */
 fun BankAccess.withEnded(sessionId: String, now: Instant) =

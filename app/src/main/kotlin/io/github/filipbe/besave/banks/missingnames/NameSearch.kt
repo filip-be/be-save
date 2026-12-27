@@ -5,6 +5,7 @@ import io.github.filipbe.besave.banks.BankConnection
 import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.BankException
 import io.github.filipbe.besave.banks.BankProblem
+import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.ConnectedAccount
 import io.github.filipbe.besave.banks.EnableBanking
 import io.github.filipbe.besave.banks.NameRequests
@@ -47,7 +48,9 @@ class NameSearch(
                 val isRefusal = e is BankException && e.error in setOf(BANK_REFUSED, UNKNOWN_TRANSACTION)
                 if (!isRefusal) return BankProblem.NamesNotFound(connection.bank, e)
 
-                val isFinal = account.nameRequests == NameRequests.LastTry
+                // Not from [account], because the bank may have told some names since.
+                val isFinal = connections.access.connections.flatMap { it.accounts }
+                    .any { it.id == account.id && it.nameRequests == NameRequests.LastTry }
                 change(account) { it.copy(nameRequests = if (isFinal) NameRequests.Refused else NameRequests.NeedLogin) }
                 return BankProblem.NamesRefused(connection.bank, isFinal)
             }
@@ -56,16 +59,29 @@ class NameSearch(
     }
 
     private suspend fun ask(account: ConnectedAccount, month: YearMonth, userAddress: String?) {
-        val nameless = phone.ledger.namelessIn(month, account)
-        for (bankTransaction in nameless) {
-            val name = bank.nameOf(account.detailsIds.getValue(bankTransaction.id), account.uid, bankTransaction.direction, userAddress)
+        for (bankTransaction in phone.ledger.namelessIn(month, account)) {
+            val name = nameOf(bankTransaction, account, userAddress)
             if (name != null) {
                 val named = bankTransaction.named(name)
                 phone.add(ledgerWith(listOfNotNull(named, phone.ledger.recognise(named))))
             }
-            change(account) { it.copy(detailsIds = it.detailsIds - bankTransaction.id) }
+            change(account) {
+                it.copy(
+                    detailsIds = it.detailsIds - bankTransaction.id,
+                    unknownNames = if (name == null) it.unknownNames + bankTransaction.id else it.unknownNames,
+                    nameRequests = NameRequests.Welcome,
+                )
+            }
         }
-        if (nameless.isNotEmpty()) change(account) { it.copy(nameRequests = NameRequests.Welcome) }
+    }
+
+    /** Null if the bank does not know it either. */
+    private suspend fun nameOf(bankTransaction: BankTransaction, account: ConnectedAccount, userAddress: String?): String? = try {
+        bank.nameOf(account.detailsIds.getValue(bankTransaction.id), account.uid, bankTransaction.direction, userAddress)
+    } catch (e: BankException) {
+        // After a new login BeSave asks with new ids, so another login would not help with this one.
+        if (e.error != UNKNOWN_TRANSACTION || account.nameRequests != NameRequests.LastTry) throw e
+        null
     }
 
     private fun change(account: ConnectedAccount, change: (ConnectedAccount) -> ConnectedAccount) =

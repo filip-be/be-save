@@ -27,6 +27,20 @@ Feature: Missing names
     Then I am told that these names stay missing
     And BeSave does not offer to get them any more
 
+  @id:banks/missing-names/bank-does-not-know
+  Scenario: The bank does not know who was paid either
+    Given I asked for the missing name of a payment, and the bank does not know it
+    When BeSave imports from the bank again
+    Then the payment still waits without a name
+    And BeSave does not offer to get its name any more
+
+  @id:banks/missing-names/one-not-found
+  Scenario: The bank cannot find one of the payments
+    Given two payments without a name, and the bank cannot find one of them when asked
+    When I log in to it again, as BeSave offers
+    Then BeSave gets the name of the other
+    And it still offers to get the names of other months
+
   @id:banks/missing-names/decision-counts-more
   Scenario: Another User has decided meanwhile
     Given another User decided about a payment without a name
