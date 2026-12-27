@@ -5,7 +5,7 @@ An expense tracking app for Android 17 or later, written in Kotlin with Jetpack 
 - What the system does: `docs/<capability>/`
 - Why it is built this way: [docs/adr/](docs/adr/)
 - How to set up Azure, deploy and release: [docs/infra/](docs/infra/README.md)
-- For its users: the [privacy policy](https://filip-be.github.io/be-save/privacy.html) and [terms of service](https://filip-be.github.io/be-save/terms.html), in `docs/`. Change them when BeSave stores something else or contacts another service.
+- For its users: the [privacy policy](https://filip-be.github.io/be-save/privacy.html) and [terms of service](https://filip-be.github.io/be-save/terms.html), in `docs/`
 
 ## Build and test
 
