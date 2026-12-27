@@ -378,7 +378,6 @@ class BeSaveAppTest : WholeAppTest() {
         screen.onAllNodesWithText("paliwo", ignoreCase = true).assertCountEquals(1)
     }
 
-    // @id:categories/managing-categories/retired-category-keeps-its-past
     // @id:categories/managing-categories/adds-while-picking
     @Test
     fun `adds a Category while adding an Expense, and keeps it without the Expense`() {
@@ -442,6 +441,7 @@ class BeSaveAppTest : WholeAppTest() {
         assertEquals(before, model.ledger)
     }
 
+    // @id:categories/managing-categories/retired-category-keeps-its-past
     // @id:categories/managing-categories/brings-back-a-retired-category
     @Test
     fun `retires a Category and brings it back`() {
