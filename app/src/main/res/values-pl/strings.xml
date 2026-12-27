@@ -137,8 +137,8 @@
     <string name="save_certificate">Zapisz jako plik</string>
     <string name="certificate_failed">Nie udało się pobrać certyfikatu: %s</string>
     <string name="register_application">2. Zaloguj się w Enable Banking swoim adresem e-mail i dodaj nową aplikację. Wybierz „Production”, potem „Generate outside the browser and import public certificate”, i wklej certyfikat w polu „Public certificate in PEM format”.</string>
-    <string name="register_redirect">„Allowed redirect URLs (one per line)”:</string>
-    <string name="register_details">„Application name” i „Application description”: BeSave.\n\n„Email for data protection matters”: Twój własny adres e-mail.\n\n„Privacy URL of the application” i „Terms URL of the application” nie są sprawdzane, dopóki odczytujesz tylko własne konta. W obu wpisz:</string>
+    <string name="register_details">Pozostałe pola wypełnij tym, co poniżej. „Email for data protection matters” to Twój własny adres e-mail. Adresy polityki prywatności i regulaminu nie są sprawdzane, dopóki odczytujesz tylko własne konta.</string>
+    <string name="copy_field">Skopiuj do pola „%s”</string>
     <string name="register_submit">Na koniec naciśnij „Register”.</string>
     <string name="register_accounts">3. Przy nowej aplikacji naciśnij „Activate by linking accounts”, wybierz Polskę („Poland”), swój bank i „personal”, a potem zaloguj się w banku. Powtarzaj to przyciskiem „Link accounts”, aż połączysz KAŻDE konto, które chcesz mieć w BeSave. Pozostałych BeSave nie zobaczy. To dopiero ich połączenie z aplikacją: bank połączysz potem w BeSave, logując się jeszcze raz.</string>
     <string name="register_id">4. Skopiuj identyfikator aplikacji (ID) i wpisz go tutaj.</string>

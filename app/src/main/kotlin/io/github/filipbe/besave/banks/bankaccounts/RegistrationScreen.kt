@@ -6,14 +6,16 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -25,11 +27,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.toClipEntry
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
@@ -41,8 +46,16 @@ import kotlinx.coroutines.withContext
 
 private const val CONTROL_PANEL = "https://enablebanking.com/cp/applications"
 
-/** For the fields of Enable Banking's form that ask for a page about the application. */
 private const val ABOUT_BESAVE = "https://github.com/filip-be/be-save"
+
+/** The fields of Enable Banking's form, which is only in English, with what to enter in each. */
+private val FORM = listOf(
+    "Allowed redirect URLs (one per line)" to BANK_REDIRECT,
+    "Application name" to "BeSave",
+    "Application description" to "BeSave",
+    "Privacy URL of the application" to ABOUT_BESAVE,
+    "Terms URL of the application" to ABOUT_BESAVE,
+)
 
 /** Leads the User through registering with Enable Banking, which is needed once per phone, or corrects the id they [registered]. */
 @Composable
@@ -61,10 +74,8 @@ fun RegistrationScreen(registered: String?, certificate: () -> String, onRegiste
 
         Text(stringResource(R.string.register_application))
         OutlinedButton({ browser.openUri(CONTROL_PANEL) }) { Text(stringResource(R.string.open_enable_banking)) }
-        Text(stringResource(R.string.register_redirect))
-        SelectionContainer { Text(BANK_REDIRECT, style = MaterialTheme.typography.titleMedium) }
         Text(stringResource(R.string.register_details))
-        SelectionContainer { Text(ABOUT_BESAVE, style = MaterialTheme.typography.titleMedium) }
+        for ((field, content) in FORM) FieldToCopy(field, content)
         Text(stringResource(R.string.register_submit))
 
         Text(stringResource(R.string.register_accounts))
@@ -82,6 +93,21 @@ fun RegistrationScreen(registered: String?, certificate: () -> String, onRegiste
         }
     }
 }
+
+@Composable
+private fun FieldToCopy(field: String, content: String) = Row(verticalAlignment = Alignment.CenterVertically) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    Column(Modifier.weight(1f)) {
+        Text(field, style = MaterialTheme.typography.bodySmall)
+        Text(content, style = MaterialTheme.typography.titleMedium)
+    }
+    IconButton({ scope.launch { clipboard.setText(content) } }) {
+        Icon(painterResource(R.drawable.copy), stringResource(R.string.copy_field, field))
+    }
+}
+
+private suspend fun Clipboard.setText(text: String) = setClipEntry(ClipData.newPlainText("BeSave", text).toClipEntry())
 
 /** Enable Banking's page wants it pasted. A file helps to bring it to a computer. */
 @Composable
@@ -114,7 +140,7 @@ private fun Certificate(certificate: () -> String) {
 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
-            onClick = { handOver { clipboard.setClipEntry(ClipData.newPlainText("BeSave", it).toClipEntry()) } },
+            onClick = { handOver { clipboard.setText(it) } },
             enabled = !working,
         ) { Text(stringResource(R.string.copy_certificate)) }
         OutlinedButton({ save.launch("besave.pem") }, enabled = !working) { Text(stringResource(R.string.save_certificate)) }

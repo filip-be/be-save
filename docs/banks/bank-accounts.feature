@@ -7,6 +7,12 @@ Feature: Bank accounts
     When I connect it and log in on the bank's page
     Then its Bank Transactions since the Starting Date are in BeSave, each of them once
 
+  @id:banks/bank-accounts/copies-what-to-register
+  Scenario: Filling in the registration form
+    Given I am registering with Enable Banking
+    When I copy what BeSave shows for a field of its form
+    Then I can paste exactly that into the form
+
   @id:banks/bank-accounts/connects-chosen-accounts
   Scenario: Choosing what to import from
     Given my bank has the accounts "Konto osobiste" and "Konto wakacyjne"

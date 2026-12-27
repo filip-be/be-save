@@ -45,6 +45,27 @@ class BanksAppTest : WholeAppTest() {
 
     // ---- Bank accounts
 
+    // @id:banks/bank-accounts/copies-what-to-register
+    @Test
+    fun `copies what to enter in each field of the registration form`() {
+        open()
+        openBankAccounts()
+        tap("Connect a bank")
+
+        val fields = mapOf(
+            "Allowed redirect URLs (one per line)" to BANK_REDIRECT,
+            "Application name" to "BeSave",
+            "Application description" to "BeSave",
+            "Privacy URL of the application" to "https://github.com/filip-be/be-save",
+            "Terms URL of the application" to "https://github.com/filip-be/be-save",
+        )
+        for ((field, content) in fields) {
+            clipboard.clearPrimaryClip()
+            screen.onNodeWithContentDescription("Copy for “$field”").performScrollTo().performClick()
+            screen.waitUntil { copied() == content }
+        }
+    }
+
     // @id:banks/bank-accounts/connects-chosen-accounts
     @Test
     fun `registers, connects a bank and imports only from the chosen account`() {
@@ -56,8 +77,7 @@ class BanksAppTest : WholeAppTest() {
         tap("Connect a bank")
         see(BANK_REDIRECT)
         tap("Copy the certificate")
-        val clipboard = screen.activity.getSystemService(ClipboardManager::class.java)
-        screen.waitUntil { clipboard.primaryClip?.getItemAt(0)?.text == "certificate" }
+        screen.waitUntil { copied() == "certificate" }
         fill("Application id", "my-application")
         tap("Save")
         tap("ING")
@@ -1067,6 +1087,10 @@ class BanksAppTest : WholeAppTest() {
         screen.onAllNodesWithText("has ended", substring = true).assertCountEquals(0)
         assertEquals(listOf("Kino Muza"), model.ledger.toReview.values.map { it.name })
     }
+
+    private val clipboard get() = screen.activity.getSystemService(ClipboardManager::class.java)
+
+    private fun copied() = clipboard.primaryClip?.getItemAt(0)?.text
 
     private fun openBankAccounts() {
         screen.onNodeWithContentDescription("More").performClick()
