@@ -495,6 +495,30 @@ class BanksAppTest : WholeAppTest() {
         assertTrue(model.ledger.toReview.isEmpty())
     }
 
+    // @id:banks/importing/older-may-be-missing
+    @Test
+    fun `offers a new login when older payments may be missing`() {
+        val longAgo = today.withDayOfYear(1).minusDays(100)
+        everyday.payments += Payment("45.00", "Kino Muza", "1", bookedOn = longAgo)
+        open()
+        connect(everyday to "Codzienne")
+        BankConnections(phoneFolder).run {
+            open()
+            change { access -> access.copy(connections = access.connections.map { it.copy(loggedInAt = Instant.now() - Duration.ofHours(14)) }) }
+        }
+        openAgain()
+        banks.leaveOutOlder += "ING"
+        model.startOn(longAgo.minusDays(10))
+        seePart("ING may have left out payments older than 90 days")
+        assertTrue(model.ledger.toReview.isEmpty())
+
+        banks.leaveOutOlder.clear()
+        tap("Log in to ING")
+        comeBackFromTheBank()
+        screen.onAllNodesWithText("may have left out", substring = true).assertCountEquals(0)
+        assertEquals(1, model.ledger.toReview.size)
+    }
+
     // @id:banks/importing/one-bank-fails
     @Test
     fun `says which bank failed`() {

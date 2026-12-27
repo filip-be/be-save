@@ -1,5 +1,6 @@
 package io.github.filipbe.besave.banks
 
+import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.TODAY
 import io.github.filipbe.besave.banks.importing.Reported
 import io.github.filipbe.besave.transactions.Direction
@@ -81,7 +82,7 @@ class EnableBankingTest {
             """
         )
 
-        val connection = bank.connect(login, "my-code")
+        val connection = bank.connect(login, "my-code", NOON)
 
         assertEquals("""{"code":"my-code"}""", server.takeRequest().body?.utf8())
         assertEquals("s1", connection.sessionId)
@@ -97,7 +98,7 @@ class EnableBankingTest {
     fun `gives an account the same id in every session`() = runTest {
         val ids = (1..2).map {
             answer("""{"session_id": "s$it", "accounts": [{"uid": "u$it", "identification_hash": "h1"}]}""")
-            val connection = bank.connect(login, "my-code")
+            val connection = bank.connect(login, "my-code", NOON)
             assertEquals("Without an end, what was asked for counts", login.endsAt, connection.endsAt)
             connection.accounts.single().id
         }
@@ -211,6 +212,18 @@ class EnableBankingTest {
     }
 
     @Test
+    fun `asks for no day if the bank refuses one long ago`() = runTest {
+        answer("""{"code": 400, "error": "ASPSP_ERROR"}""", status = 400)
+        answer("""{"transactions": [${payment("2025-12-02")}, ${payment("2026-11-20")}]}""")
+
+        val report = bank.transactions("u1", LocalDate.parse("2026-01-01"), mayBeTooLongAgo = true, userAddress = null)
+
+        assertEquals(LocalDate.parse("2026-01-01"), report.completeSince)
+        server.takeRequest()
+        assertEquals("GET /accounts/u1/transactions?strategy=longest HTTP/1.1", server.takeRequest().requestLine)
+    }
+
+    @Test
     fun `tells of a booked transaction without a day`() = runTest {
         answer("""{"transactions": [${payment("2026-12-02")}, {"transaction_amount": {"currency": "PLN", "amount": "5"}, "credit_debit_indicator": "DBIT", "status": "BOOK"}]}""")
 
@@ -223,11 +236,11 @@ class EnableBankingTest {
     @Test
     fun `connects nothing without an account to read`() {
         answer("""{"session_id": "s1", "accounts": []}""")
-        val unlinked = assertThrows(BankException::class.java) { runTest { bank.connect(login, "my-code") } }
+        val unlinked = assertThrows(BankException::class.java) { runTest { bank.connect(login, "my-code", NOON) } }
         assertEquals(NO_ACCOUNTS_ADDED, unlinked.error)
 
         answer("""{"session_id": "s1", "accounts": [{"uid": null, "identification_hash": "h1"}]}""")
-        assertThrows(NoOpenAccountException::class.java) { runTest { bank.connect(login, "my-code") } }
+        assertThrows(NoOpenAccountException::class.java) { runTest { bank.connect(login, "my-code", NOON) } }
     }
 
     @Test

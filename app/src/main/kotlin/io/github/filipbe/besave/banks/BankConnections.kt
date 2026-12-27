@@ -43,6 +43,7 @@ data class PendingLogin(
 data class BankConnection(
     val bank: String,
     val sessionId: String,
+    val loggedInAt: Instant,
     val endsAt: Instant,
     val accounts: List<ConnectedAccount>,
     /** Whether the User has renewed it, and the bank did not return the accounts that are still here. */
@@ -67,6 +68,8 @@ data class ConnectedAccount(
     val importedOn: LocalDate? = null,
     /** The Starting Date of that import. Everything since then has been read. */
     val readSince: LocalDate? = null,
+    /** Whether the login was too long ago for the bank to show payments that old, which it does not say. */
+    val mayLackOlder: Boolean = false,
 )
 
 val ConnectedAccount.isImported get() = chosen && !paused
@@ -87,7 +90,7 @@ fun BankAccess.hasImports(now: Instant) = connections.any { it.endsAt > now && i
  */
 fun List<BankConnection>.with(new: BankConnection, renews: String? = null): List<BankConnection> {
     val known = flatMap { it.accounts }.associateBy { it.id }
-    val accounts = new.accounts.map { account -> known[account.id]?.copy(uid = account.uid, currency = account.currency) ?: account }
+    val accounts = new.accounts.map { account -> known[account.id]?.loggedInAgain(account) ?: account }
     val others = map { old ->
         old.copy(
             accounts = old.accounts.filter { account -> accounts.none { it.id == account.id } },
@@ -96,6 +99,13 @@ fun List<BankConnection>.with(new: BankConnection, renews: String? = null): List
     }
     return others.filter { old -> old.accounts.any { it.chosen } } + new.copy(accounts = accounts)
 }
+
+private fun ConnectedAccount.loggedInAgain(new: ConnectedAccount) = copy(
+    uid = new.uid,
+    currency = new.currency,
+    readSince = readSince.takeUnless { mayLackOlder },
+    mayLackOlder = false,
+)
 
 fun BankAccess.withAccount(id: String, change: (ConnectedAccount) -> ConnectedAccount) = copy(
     connections = connections.map { connection ->

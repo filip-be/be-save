@@ -45,7 +45,8 @@ fun BankBanner(
     val (leftBehind, others) = access.connections.partition { it.isLeftBehind }
     val ending = others.filter { it.needsRenewal(now) }
     val missing = leftBehind.filter { connection -> connection.accounts.any { it.isImported } }
-    if (ending.isEmpty() && missing.isEmpty() && problem == null) return
+    val incomplete = (others - ending).filter { connection -> connection.accounts.any { it.isImported && it.mayLackOlder } }
+    if (ending.isEmpty() && missing.isEmpty() && incomplete.isEmpty() && problem == null) return
 
     Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -56,6 +57,10 @@ fun BankBanner(
             ending.forEach { connection ->
                 val endsOn = connection.endsAt.atZone(ZoneId.systemDefault()).toLocalDate().format()
                 Text(stringResource(if (connection.endsAt > now) R.string.connection_ends else R.string.connection_ended, connection.bank, endsOn))
+                TextButton({ onRenew(connection) }) { Text(stringResource(R.string.log_in_to, connection.bank)) }
+            }
+            incomplete.forEach { connection ->
+                Text(stringResource(R.string.older_may_be_missing, connection.bank))
                 TextButton({ onRenew(connection) }) { Text(stringResource(R.string.log_in_to, connection.bank)) }
             }
             missing.forEach { connection ->

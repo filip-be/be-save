@@ -36,6 +36,7 @@ import java.time.Year
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -422,6 +423,43 @@ class ImportingTest {
         assertEquals(2, mine.phone.ledger.toReview.size)
     }
 
+    // @id:banks/importing/first-import-gets-everything
+    @Test
+    fun `gets everything since a Starting Date long ago, also from a bank that refuses such a day`() = runTest {
+        everyday.payments += Payment("1.00", "Kiosk", "1", bookedOn = TODAY.minusDays(299))
+        everyday.payments += Payment("2.00", "Kiosk", "2", bookedOn = TODAY.minusDays(301))
+        for (refusing in listOf(emptySet(), setOf("ING"))) {
+            bank.refuseLongAgo += refusing
+            val phone = Phone("Anna").apply { connect(startsOn = TODAY.minusDays(300)) }
+            assertTrue(phone.import().isEmpty())
+            assertEquals(listOf("1.00"), phone.phone.ledger.toReview.values.map { it.amount.toString() })
+            assertTrue(phone.banks.access.connections.single().accounts.none { it.mayLackOlder })
+        }
+    }
+
+    // @id:banks/importing/older-may-be-missing
+    @Test
+    fun `reads a period again after a new login if the first one was too long ago`() = runTest {
+        mine.connect(startsOn = TODAY.minusDays(300))
+        everyday.payments += Payment("1.00", "Kiosk", "1", bookedOn = TODAY.minusDays(299))
+        everyday.payments += Payment("2.00", "Kiosk", "2")
+        val (tomorrow, later) = listOf(1L, 2L).map { NOON.plusSeconds(86_400 * it) to TODAY.plusDays(it) }
+        fun mayLackOlder() = mine.banks.access.connections.single().accounts.first { it.name == everyday.name }.mayLackOlder
+
+        bank.leaveOutOlder += "ING"
+        for ((now, today) in listOf(tomorrow, later)) {
+            mine.import(now, today)
+            assertTrue(mayLackOlder())
+        }
+        assertEquals(1, mine.phone.ledger.toReview.size)
+
+        bank.leaveOutOlder.clear()
+        mine.connect(startsOn = TODAY.minusDays(300), now = later.first)
+        mine.import(later.first, later.second)
+        assertFalse(mayLackOlder())
+        assertEquals(2, mine.phone.ledger.toReview.size)
+    }
+
     @Test
     fun `reads as far back as the bank allows, the first time and after a long break`() = runTest {
         mine.connect(startsOn = TODAY.minusDays(300))
@@ -539,11 +577,11 @@ class ImportingTest {
     private inner class Phone(val user: String) {
         private val phoneFolder = folder.newFolder()
         val phone = PhoneLedger(phoneFolder)
-        private val banks = bank.on(phoneFolder)
+        val banks = bank.on(phoneFolder)
 
-        suspend fun connect(name: String = "ING", startsOn: LocalDate = TODAY.withDayOfMonth(1)) {
-            val redirect = bank.logInOn(banks.startLogin(name, NOON))
-            val connection = banks.finishLogin(banks.loginOf(redirect)!!, redirect)!!
+        suspend fun connect(name: String = "ING", startsOn: LocalDate = TODAY.withDayOfMonth(1), now: Instant = NOON) {
+            val redirect = bank.logInOn(banks.startLogin(name, now))
+            val connection = banks.finishLogin(banks.loginOf(redirect)!!, redirect, now)!!
             val names = mapOf(everyday.name to "Codzienne", savings.name to "Oszczędności")
             save { startOn(startsOn, user, NOON) }
             for (account in connection.accounts) {

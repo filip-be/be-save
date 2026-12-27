@@ -185,7 +185,7 @@ class BeSaveViewModel(
     /** Lets the User choose accounts if the bank is new, and goes on importing if it is not. */
     fun finishBankLogin(login: PendingLogin, redirect: BankRedirect, onNewBank: (BankConnection) -> Unit) = reachBanks {
         connecting(login.bank) {
-            val connection = withContext(io) { banks.finishLogin(login, redirect) }
+            val connection = withContext(io) { banks.finishLogin(login, redirect, Instant.now()) }
             when {
                 connection == null -> bankProblem = BankProblem.NotConnected(login.bank)
                 connection.accounts.any { it.chosen } -> importNow()

@@ -38,6 +38,7 @@ private const val NO_CURRENCY = "XXX"
 
 const val NO_ACCOUNTS_ADDED = "NO_ACCOUNTS_ADDED"
 const val RATE_LIMIT_EXCEEDED = "ASPSP_RATE_LIMIT_EXCEEDED"
+const val BANK_REFUSED = "ASPSP_ERROR"
 const val ACTION_REQUIRED = "ASPSP_PSU_ACTION_REQUIRED"
 private const val WRONG_PERIOD = "WRONG_TRANSACTIONS_PERIOD"
 
@@ -94,7 +95,7 @@ class EnableBanking(
      * Opens the Bank Connection that the User allowed at the bank. Enable Banking leaves out accounts that are not
      * linked in its Control Panel, and may answer with none at all.
      */
-    suspend fun connect(login: PendingLogin, code: String): BankConnection {
+    suspend fun connect(login: PendingLogin, code: String, now: Instant): BankConnection {
         val session: SessionAnswer = send(request("sessions").post(buildJsonObject { put("code", code) }))
         if (session.accounts.isEmpty()) throw BankException(200, NO_ACCOUNTS_ADDED)
         val open = session.accounts.filter { it.uid != null }
@@ -102,6 +103,7 @@ class EnableBanking(
         return BankConnection(
             bank = login.bank,
             sessionId = session.sessionId,
+            loggedInAt = now,
             endsAt = session.access?.validUntil?.let { OffsetDateTime.parse(it).toInstant() } ?: login.endsAt,
             accounts = open.map { account ->
                 ConnectedAccount(
@@ -136,19 +138,25 @@ class EnableBanking(
     }
 
     private suspend fun sinceEarliest(uid: String, from: LocalDate, userAddress: String?): Report {
-        val report = allPages(uid, from, strategy = "longest", userAddress)
+        val report = try {
+            allPages(uid, from, strategy = "longest", userAddress)
+        } catch (e: BankException) {
+            if (e.error != BANK_REFUSED) throw e
+            // Some banks refuse a day too long ago, but give all they have if asked for no day.
+            allPages(uid, from = null, strategy = "longest", userAddress)
+        }
         // The bank does not say how far back it went, except by what it reports.
         val earliest = report.transactions.minOfOrNull { it.bookedOn } ?: from
         return report.copy(completeSince = maxOf(from, earliest))
     }
 
-    private suspend fun allPages(uid: String, from: LocalDate, strategy: String, userAddress: String?): Report {
+    private suspend fun allPages(uid: String, from: LocalDate?, strategy: String, userAddress: String?): Report {
         val transactions = mutableListOf<TransactionAnswer>()
         var next: String? = null
         do {
             val page: TransactionsAnswer = send(
                 request("accounts/$uid/transactions") {
-                    addQueryParameter("date_from", from.toString())
+                    from?.let { addQueryParameter("date_from", it.toString()) }
                     addQueryParameter("strategy", strategy)
                     next?.let { addQueryParameter("continuation_key", it) }
                 }.fromUserAt(userAddress)
@@ -158,7 +166,7 @@ class EnableBanking(
             next = page.continuationKey // A page can be empty and still have a next one.
         } while (!next.isNullOrEmpty())
         val reported = understand { transactions.map { it.toReported() } }
-        return Report(reported.filterNotNull(), completeSince = from, hasUndated = null in reported)
+        return Report(reported.filterNotNull(), completeSince = from ?: LocalDate.MIN, hasUndated = null in reported)
     }
 
     private fun request(path: String, query: HttpUrl.Builder.() -> Unit = {}) = Request.Builder()

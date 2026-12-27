@@ -69,6 +69,12 @@ class FakeBanks : AutoCloseable {
     /** The errors that banks answer with instead of transactions. */
     val errors = mutableMapOf<String, String>()
 
+    /** The banks that refuse to go back further than [DAYS_OPEN], unless they are asked for no day. */
+    val refuseLongAgo = mutableSetOf<String>()
+
+    /** The banks whose logins are so old that they leave out what is older than [DAYS_OPEN]. */
+    val leaveOutOlder = mutableSetOf<String>()
+
     var today: LocalDate = LocalDate.now()
 
     /** How often anyone asked for transactions. */
@@ -169,12 +175,14 @@ class FakeBanks : AutoCloseable {
     private fun transactions(uid: String, url: HttpUrl): MockResponse {
         imports++
         val (index, session) = uid.split("-")
-        val from = LocalDate.parse(url.queryParameter("date_from"))
+        val from = url.queryParameter("date_from")?.let(LocalDate::parse) ?: LocalDate.MIN
         val bank = sessions[session] ?: return refusal(401, "CLOSED_SESSION")
         errors[bank]?.let { return refusal(if (it == "ASPSP_RATE_LIMIT_EXCEEDED") 429 else 400, it) }
         if (from > today) return refusal(422, "DATE_FROM_IN_FUTURE")
+        val open = today.minusDays(DAYS_OPEN)
+        if (bank in refuseLongAgo && from < open && from != LocalDate.MIN) return refusal(400, "ASPSP_ERROR")
         if (url.queryParameter("strategy") != LONGEST) {
-            if (from < today.minusDays(DAYS_OPEN)) return refusal(422, "WRONG_TRANSACTIONS_PERIOD")
+            if (from < open) return refusal(422, "WRONG_TRANSACTIONS_PERIOD")
         } else if (url.queryParameter("continuation_key") == null) {
             // Nothing yet, but there is more to ask for.
             return json {
@@ -183,7 +191,8 @@ class FakeBanks : AutoCloseable {
             }
         }
 
-        val payments = accounts.getValue(bank)[index.toInt()].payments.filter { it.bookedOn == null || it.bookedOn >= from }
+        val payments = accounts.getValue(bank)[index.toInt()].payments
+            .filter { it.bookedOn == null || it.bookedOn >= if (bank in leaveOutOlder) maxOf(from, open) else from }
         return json { putJsonArray("transactions") { payments.forEach { add(it.toJson()) } } }
     }
 

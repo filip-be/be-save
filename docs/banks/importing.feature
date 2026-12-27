@@ -119,6 +119,25 @@ Feature: Importing
     And I am told that one was left out
     And it is imported once the bank reports its day
 
+  @id:banks/importing/first-import-gets-everything
+  Scenario Outline: A Starting Date long ago
+    Given the Starting Date is 300 days ago and a payment was booked 299 days ago
+    And the bank <allows>
+    When I connect it and BeSave imports right after the login
+    Then the payment is imported, and nothing from before the Starting Date
+
+    Examples:
+      | allows                                         |
+      | shows as much as BeSave asks for               |
+      | refuses to go back that far, but not to answer |
+
+  @id:banks/importing/older-may-be-missing
+  Scenario: The bank shows older payments only soon after a login
+    Given the Starting Date is 300 days ago and the first import comes a day after the login
+    When the bank leaves out older payments without saying so
+    Then I am told that they may be missing
+    And after I log in again, they are imported
+
   @id:banks/importing/nameless-waits-for-review
   Scenario: The bank does not say who was paid
     Given I decided that a cash withdrawal without a name was an Own Transfer

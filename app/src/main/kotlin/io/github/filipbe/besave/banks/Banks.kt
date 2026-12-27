@@ -75,12 +75,12 @@ class Banks(
     fun loginOf(redirect: BankRedirect) = access.login?.takeIf { it.state == redirect.state }
 
     /** Returns the new Bank Connection, or null if the User gave up. If it fails, earlier Bank Connections stay as they are. */
-    suspend fun finishLogin(login: PendingLogin, redirect: BankRedirect): BankConnection? {
+    suspend fun finishLogin(login: PendingLogin, redirect: BankRedirect, now: Instant): BankConnection? {
         connections.change { it.copy(login = null) }
         if (redirect.isCancelled) return null
         val code = redirect.code ?: throw LoginRefusedException(redirect.reason)
 
-        val new = bank.connect(login, code)
+        val new = bank.connect(login, code, now)
         connections.change { it.copy(connections = it.connections.with(new, login.renews)) }
         return access.connections.last()
     }

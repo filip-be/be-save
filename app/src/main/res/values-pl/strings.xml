@@ -127,6 +127,7 @@
     <string name="payment_without_a_day">Bank podał płatność bez daty, więc BeSave ją pominął. Wszystko inne zostało zaimportowane. Poszukaj jej w aplikacji banku.</string>
     <string name="connection_ends">Połączenie z bankiem %1$s kończy się %2$s. Zaloguj się do banku ponownie, aby dalej importować.</string>
     <string name="connection_ended">Połączenie z bankiem %1$s wygasło. Zaloguj się do banku ponownie, aby dalej importować.</string>
+    <string name="older_may_be_missing">Bank %1$s mógł pominąć płatności starsze niż 90 dni, bo niektóre banki pokazują je tylko tuż po zalogowaniu. Zaloguj się ponownie, aby pobrać wszystkie.</string>
     <string name="accounts_not_returned">Ostatnie logowanie do banku %1$s nie zwróciło kont: %2$s. Zezwól na dostęp w banku i połącz brakujące konta w Enable Banking, a potem zaloguj się ponownie. Możesz też wstrzymać ich import.</string>
     <string name="pause_imports">Wstrzymaj import</string>
     <string name="registration">Rejestracja w Enable Banking</string>
