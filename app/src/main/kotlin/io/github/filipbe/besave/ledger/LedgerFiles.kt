@@ -1,6 +1,5 @@
 package io.github.filipbe.besave.ledger
 
-import io.github.filipbe.besave.transactions.Transaction
 import java.io.IOException
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -14,33 +13,28 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Raise it when the files get details that earlier versions of the app would drop. */
-private const val FORMAT_VERSION = 2
+private const val FORMAT_VERSION = 3
 private const val CATEGORIES_FILE = "categories.json"
-private val LEDGER_FILE = Regex("""categories\.json|transactions-\d{4}-\d{2}\.json""")
+private const val BANK_ACCOUNTS_FILE = "bank-accounts.json"
+private val LEDGER_FILE = Regex("""categories\.json|bank-accounts\.json|transactions-\d{4}-\d{2}\.json""")
 
 /** Another User has a newer version of the app, whose files this one would damage. */
 class UpdateNeededException : IOException("The app has to be updated")
 
 fun isLedgerFile(name: String) = LEDGER_FILE.matches(name)
 
-/** The Ledger split into its files. Categories come first, because Transactions need them. */
+/** The Ledger split into its files. The Starting Date is with the Bank Accounts. Categories and Bank Accounts come first, because Transactions need them. */
 fun Ledger.files(): Map<String, Ledger> {
-    val expenses = expenseVersions.groupBy(::fileOf)
-    val refunds = refundVersions.groupBy(::fileOf)
-    val incomes = incomeVersions.groupBy(::fileOf)
-    return mapOf(CATEGORIES_FILE to Ledger(groupVersions, categoryVersions)) +
-        (expenses.keys + refunds.keys + incomes.keys).associateWith { name ->
-            Ledger(
-                expenseVersions = expenses[name].orEmpty().toSet(),
-                refundVersions = refunds[name].orEmpty().toSet(),
-                incomeVersions = incomes[name].orEmpty().toSet(),
-            )
-        }
+    val categories = mapOf(CATEGORIES_FILE to Ledger(groupVersions, categoryVersions))
+    val bankAccounts = mapOf(BANK_ACCOUNTS_FILE to Ledger(bankAccountVersions = bankAccountVersions, startingDateVersions = startingDateVersions))
+    return categories +
+        bankAccounts.filterValues { it.size > 0 } +
+        datedVersions.groupBy(::fileOf).mapValues { (_, versions) -> ledgerWith(versions) }
 }
 
-/** All versions of a Transaction share [Transaction.addedAt], so it never moves to another file. */
-private fun fileOf(transaction: Transaction): String {
-    val month = transaction.addedAt.atOffset(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("uuuu-MM"))
+/** All versions of a Transaction share [Dated.addedAt], so it never moves to another file. */
+private fun fileOf(version: Dated): String {
+    val month = version.addedAt.atOffset(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("uuuu-MM"))
     return "transactions-$month.json"
 }
 

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- Banks send the User here after the login, because Enable Banking accepts only web addresses. It opens the app. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>BeSave</title>
+  <style>
+    :root { color-scheme: light dark; font: 1.125rem/1.5 system-ui, sans-serif }
+    body { max-width: 24rem; margin: 20vh auto 0; padding: 0 1.5rem; text-align: center }
+    a { display: inline-block; margin: 1rem; padding: .75rem 1.5rem; border-radius: 2rem; background: #4a5f8c; color: #fff; text-decoration: none }
+  </style>
+</head>
+<body>
+  <p>Go back to BeSave to finish connecting your bank.</p>
+  <p lang="pl">Wróć do BeSave, aby dokończyć łączenie banku.</p>
+  <a href="besave://bank">BeSave</a>
+  <script>
+    // Some browsers open an app only when the User taps the link.
+    const app = document.querySelector("a")
+    app.href += location.search
+    if (location.search) location.replace(app.href)
+  </script>
+</body>
+</html>

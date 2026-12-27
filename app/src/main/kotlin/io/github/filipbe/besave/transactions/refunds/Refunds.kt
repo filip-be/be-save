@@ -49,11 +49,10 @@ private fun dateProblem(draft: RefundDraft, expense: Expense, edited: Refund?, t
     else -> null
 }
 
-// Each function returns the new version, to be added to the Ledger. Drafts must have no problems.
-
-fun addRefund(draft: RefundDraft, expense: Expense, user: String, now: Instant): Ledger {
+/** The first version of what the User filled in. */
+fun newRefund(draft: RefundDraft, expense: Expense, user: String, now: Instant): Refund {
     val addedAt = now.truncatedTo(ChronoUnit.MILLIS)
-    val refund = Refund(
+    return Refund(
         id = newId(),
         version = newId(),
         replaces = null,
@@ -65,8 +64,12 @@ fun addRefund(draft: RefundDraft, expense: Expense, user: String, now: Instant):
         savedAt = addedAt,
         deleted = false,
     )
-    return Ledger(refundVersions = setOf(refund))
 }
+
+// Each function returns the new version, to be added to the Ledger. Drafts must have no problems.
+
+fun addRefund(draft: RefundDraft, expense: Expense, user: String, now: Instant) =
+    Ledger(refundVersions = setOf(newRefund(draft, expense, user, now)))
 
 fun Ledger.editRefund(refund: Refund, draft: RefundDraft, user: String, now: Instant) =
     saveRefund(refund.copy(amountPLN = parseAmount(draft.amount)!!.toLedgerAmount(), date = draft.date), user, now)
@@ -80,7 +83,7 @@ private fun Ledger.saveRefund(edited: Refund, user: String, now: Instant) = Ledg
             version = newId(),
             replaces = edited.version,
             savedBy = user,
-            savedAt = refundVersions.nextSavedAt(edited.id, now),
+            savedAt = datedVersions.nextSavedAt(edited.id, now),
         )
     )
 )

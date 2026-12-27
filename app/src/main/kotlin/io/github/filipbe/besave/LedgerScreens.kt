@@ -27,23 +27,48 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.filipbe.besave.access.signin.SignOutDialog
+import io.github.filipbe.besave.banks.BankConnection
+import io.github.filipbe.besave.banks.bankaccounts.BankAccountsScreen
+import io.github.filipbe.besave.banks.bankaccounts.BankBanner
+import io.github.filipbe.besave.banks.bankaccounts.ChooseAccountsScreen
+import io.github.filipbe.besave.banks.bankaccounts.PickBankScreen
+import io.github.filipbe.besave.banks.bankaccounts.RegistrationScreen
+import io.github.filipbe.besave.banks.bankaccounts.renameBankAccount
+import io.github.filipbe.besave.banks.missingnames.MonthToReview
+import io.github.filipbe.besave.banks.reviewing.Decision
+import io.github.filipbe.besave.banks.reviewing.OthersDialog
+import io.github.filipbe.besave.banks.reviewing.ReviewScreen
+import io.github.filipbe.besave.banks.reviewing.changeOthersLike
+import io.github.filipbe.besave.banks.reviewing.decisionIn
+import io.github.filipbe.besave.banks.reviewing.decisionsAbout
+import io.github.filipbe.besave.banks.reviewing.deleteOwnTransfer
+import io.github.filipbe.besave.banks.reviewing.othersLike
+import io.github.filipbe.besave.banks.reviewing.withOwnCategory
 import io.github.filipbe.besave.categories.CategoriesScreen
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.syncing.SyncBanner
 import io.github.filipbe.besave.ledger.syncing.SyncState
+import io.github.filipbe.besave.ledger.syncing.connections
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.overview.OverviewScreen
 import io.github.filipbe.besave.overview.RefundsCountSetting
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
+import io.github.filipbe.besave.transactions.OwnTransfer
 import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.TransactionList
 import io.github.filipbe.besave.transactions.TransactionScreen
+import io.github.filipbe.besave.transactions.categoryOf
 import io.github.filipbe.besave.transactions.income.IncomeForm
 import io.github.filipbe.besave.transactions.income.addIncome
 import io.github.filipbe.besave.transactions.income.deleteIncome
@@ -60,6 +85,7 @@ import io.github.filipbe.besave.transactions.refunds.deleteRefund
 import io.github.filipbe.besave.transactions.refunds.editRefund
 import io.github.filipbe.besave.transactions.refunds.toDraft
 import java.io.Serializable
+import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -77,6 +103,14 @@ private sealed interface Screen : Serializable {
     data class EditRefund(val version: String) : Screen
     data object AddIncome : Screen
     data class EditIncome(val version: String) : Screen
+
+    /** The version is a waiting Bank Transaction or an earlier decision about one. */
+    data class Review(val version: String, val decision: Decision) : Screen
+    data object BankAccounts : Screen
+    data object Registration : Screen
+    /** For a new Bank Connection, or to go on with the session that it [renews]. */
+    data class PickBank(val renews: String? = null) : Screen
+    data class ChooseAccounts(val sessionId: String) : Screen
 }
 
 /** Lets the end of a list scroll out from under the Add Expense button. */
@@ -122,7 +156,38 @@ fun LedgerScreens(
         close()
         save()
     }
+
+    /** What the User has just given another Category than others like it have. */
+    var unlikeOthers by rememberSaveable { mutableStateOf<String?>(null) }
+
+    /** Saves a Review or an edit of the Transaction [id], and asks about the others if it got another Category. */
+    fun saveDecision(id: String, change: Ledger.(user: String, now: Instant) -> Ledger) {
+        val before = model.ledger.withOwnCategory(id)?.let(model.ledger::categoryOf)
+        model.save(change)
+        val decided = model.ledger.withOwnCategory(id) ?: return
+        if (model.ledger.categoryOf(decided)?.id != before?.id && model.ledger.othersLike(decided).isNotEmpty()) unlikeOthers = id
+    }
     BackHandler(enabled = screens.size > 1) { close() }
+
+    val browser = LocalUriHandler.current
+    val access = model.banks.access
+    fun renew(connection: BankConnection) = model.logInToBank(connection.bank, connection.sessionId, openPage = browser::openUri)
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val context = LocalContext.current
+    LaunchedEffect(model) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            model.import()
+            connections(context).collect { model.import() }
+        }
+    }
+    LaunchedEffect(model.bankRedirect) {
+        val redirect = model.bankRedirect ?: return@LaunchedEffect
+        model.bankRedirect = null
+        val login = model.banks.loginOf(redirect) ?: return@LaunchedEffect
+        screens = listOf(Screen.Overview, Screen.BankAccounts)
+        model.finishBankLogin(login, redirect) { open(Screen.ChooseAccounts(it.sessionId)) }
+    }
 
     Scaffold(
         topBar = {
@@ -133,7 +198,7 @@ fun LedgerScreens(
                         IconButton(::close) { Icon(painterResource(R.drawable.back), stringResource(R.string.back)) }
                     }
                 },
-                actions = { if (screen in tabs) AccountMenu(user, model.waiting, model::signOut) },
+                actions = { if (screen in tabs) AccountMenu(user, model.waiting, { open(Screen.BankAccounts) }, model::signOut) },
             )
         },
         bottomBar = {
@@ -150,6 +215,16 @@ fun LedgerScreens(
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding)) {
             SyncBanner(model.syncState, model.waiting, onSignIn)
+            if (screen in tabs || screen == Screen.BankAccounts) {
+                BankBanner(
+                    ledger = ledger,
+                    access = access,
+                    problem = model.bankProblem,
+                    onRenew = ::renew,
+                    onPause = { accountId -> model.pauseImports(accountId, paused = true) },
+                    onPickBank = { renews -> open(Screen.PickBank(renews)) },
+                )
+            }
             states.SaveableStateProvider(screen) {
                 when (screen) {
                     Screen.Overview -> Refreshable(model) {
@@ -157,7 +232,15 @@ fun LedgerScreens(
                     }
 
                     Screen.Transactions -> Refreshable(model) {
-                        TransactionList(ledger) { open(Screen.OneTransaction(it.id)) }
+                        TransactionList(
+                            ledger = ledger,
+                            onReview = { open(Screen.Review(it.version, decisionsAbout(it).first())) },
+                            onOpen = { open(Screen.OneTransaction(it.id)) },
+                        ) { month ->
+                            MonthToReview(ledger, access, month, model.reachingBanks, model::getNames) { connection, wanted ->
+                                model.logInToBank(connection.bank, connection.sessionId, wanted, browser::openUri)
+                            }
+                        }
                     }
 
                     Screen.Categories -> Refreshable(model) { CategoriesScreen(ledger, model::save) }
@@ -167,11 +250,13 @@ fun LedgerScreens(
                             ledger = ledger,
                             transaction = transaction,
                             onEdit = {
+                                val isImported = transaction.id in ledger.bankTransactions
                                 open(
-                                    when (transaction) {
-                                        is Expense -> Screen.EditExpense(transaction.version)
-                                        is Refund -> Screen.EditRefund(transaction.version)
-                                        is Income -> Screen.EditIncome(transaction.version)
+                                    when {
+                                        isImported -> Screen.Review(transaction.version, decisionIn(transaction))
+                                        transaction is Refund -> Screen.EditRefund(transaction.version)
+                                        transaction is Income -> Screen.EditIncome(transaction.version)
+                                        else -> Screen.EditExpense(transaction.version)
                                     }
                                 )
                             },
@@ -181,6 +266,7 @@ fun LedgerScreens(
                                         is Expense -> deleteExpense(transaction, user, now)
                                         is Refund -> deleteRefund(transaction, user, now)
                                         is Income -> deleteIncome(transaction, user, now)
+                                        is OwnTransfer -> deleteOwnTransfer(transaction, user, now)
                                     }
                                 }
                             },
@@ -191,7 +277,7 @@ fun LedgerScreens(
 
                     Screen.AddExpense -> Column {
                         ExpenseOrIncome(screen, ::switchTo)
-                        ExpenseForm(ledger, edited = null, today) { draft ->
+                        ExpenseForm(ledger, edited = null, today, onSaveCategory = model::save) { draft ->
                             finish(screen) {
                                 model.save { user, now -> addExpense(draft, user, now) }
                             }
@@ -200,27 +286,69 @@ fun LedgerScreens(
 
                     Screen.AddIncome -> Column {
                         ExpenseOrIncome(screen, ::switchTo)
-                        IncomeForm(ledger, edited = null, today) { draft ->
+                        IncomeForm(ledger, edited = null, today, onSaveCategory = model::save) { draft ->
                             finish(screen) {
                                 model.save { user, now -> addIncome(draft, user, now) }
                             }
                         }
                     }
 
+                    is Screen.Review -> ReviewScreen(
+                        ledger = ledger,
+                        before = ledger.datedVersions.first { it.version == screen.version },
+                        decision = screen.decision,
+                        today = today,
+                        onSwitch = { switchTo(screen.copy(decision = it)) },
+                        onSaveCategory = model::save,
+                        onSave = { id, change -> finish(screen) { saveDecision(id, change) } },
+                        onClose = { finish(screen) {} },
+                    )
+
+                    Screen.BankAccounts -> BankAccountsScreen(
+                        ledger = ledger,
+                        access = access,
+                        busy = model.reachingBanks,
+                        today = today,
+                        onRename = { bankAccount, name -> model.save { user, now -> renameBankAccount(bankAccount, name, user, now) } },
+                        onStartOn = model::startOn,
+                        onPause = model::pauseImports,
+                        onChooseAccounts = { open(Screen.ChooseAccounts(it.sessionId)) },
+                        onRenew = ::renew,
+                        onAddBank = { open(if (access.applicationId == null) Screen.Registration else Screen.PickBank()) },
+                        onRegistration = { open(Screen.Registration) },
+                    )
+
+                    Screen.Registration -> RegistrationScreen(access.applicationId, model.banks.certificate) { applicationId ->
+                        finish(screen) {
+                            model.banks.register(applicationId)
+                            open(Screen.PickBank())
+                        }
+                    }
+
+                    is Screen.PickBank -> PickBankScreen(model::findBanks) { bank ->
+                        finish(screen) { model.logInToBank(bank.name, screen.renews, openPage = browser::openUri) }
+                    }
+
+                    is Screen.ChooseAccounts -> IfPresent(access.connections.find { it.sessionId == screen.sessionId }, ::close) { connection ->
+                        ChooseAccountsScreen(ledger, connection, today) { choices, startsOn ->
+                            finish(screen) { model.importFrom(connection, choices, startsOn) }
+                        }
+                    }
+
                     is Screen.EditIncome -> {
                         val income = ledger.incomeVersions.first { it.version == screen.version }
-                        IncomeForm(ledger, income, today) { draft ->
+                        IncomeForm(ledger, income, today, onSaveCategory = model::save) { draft ->
                             finish(screen) {
-                                if (draft != income.toDraft()) model.save { user, now -> editIncome(income, draft, user, now) }
+                                if (draft != income.toDraft()) saveDecision(income.id) { user, now -> editIncome(income, draft, user, now) }
                             }
                         }
                     }
 
                     is Screen.EditExpense -> {
                         val expense = ledger.expenseVersions.first { it.version == screen.version }
-                        ExpenseForm(ledger, expense, today) { draft ->
+                        ExpenseForm(ledger, expense, today, onSaveCategory = model::save) { draft ->
                             finish(screen) {
-                                if (draft != expense.toDraft()) model.save { user, now -> editExpense(expense, draft, user, now) }
+                                if (draft != expense.toDraft()) saveDecision(expense.id) { user, now -> editExpense(expense, draft, user, now) }
                             }
                         }
                     }
@@ -247,6 +375,20 @@ fun LedgerScreens(
             }
         }
     }
+
+    unlikeOthers?.let(ledger::withOwnCategory)?.let { decided ->
+        OthersDialog(
+            ledger = ledger,
+            decided = decided,
+            onChange = { from ->
+                if (unlikeOthers != null) { // Not a second fast tap.
+                    unlikeOthers = null
+                    model.save { user, _ -> changeOthersLike(decided, from, user) }
+                }
+            },
+            onLeave = { unlikeOthers = null },
+        )
+    }
 }
 
 @Composable
@@ -258,6 +400,7 @@ private fun titleOf(screen: Screen, ledger: Ledger) = stringResource(
         is Screen.OneTransaction -> when (screen.id) {
             in ledger.refunds -> R.string.refund
             in ledger.incomes -> R.string.income
+            in ledger.ownTransfers -> R.string.own_transfer
             else -> R.string.expense
         }
         Screen.AddExpense -> R.string.add_expense
@@ -266,10 +409,15 @@ private fun titleOf(screen: Screen, ledger: Ledger) = stringResource(
         is Screen.EditRefund -> R.string.edit_refund
         Screen.AddIncome -> R.string.add_income
         is Screen.EditIncome -> R.string.edit_income
+        is Screen.Review -> R.string.review
+        Screen.BankAccounts -> R.string.bank_accounts
+        Screen.Registration -> R.string.registration
+        is Screen.PickBank -> R.string.connect_bank
+        is Screen.ChooseAccounts -> R.string.choose_accounts
     }
 )
 
-private fun Ledger.transaction(id: String): Transaction? = expenses[id] ?: refunds[id] ?: incomes[id]
+private fun Ledger.transaction(id: String): Transaction? = expenses[id] ?: refunds[id] ?: incomes[id] ?: ownTransfers[id]
 
 /** One button adds both, because Expenses are far more common and should stay one tap away. */
 @Composable
@@ -293,16 +441,16 @@ private fun <T : Any> IfPresent(item: T?, onGone: () -> Unit, content: @Composab
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Refreshable(model: BeSaveViewModel, content: @Composable () -> Unit) {
-    // Only a sync the User asked for shows the spinner, because others happen after every change.
+    // Only what the User asked for shows the spinner, because syncs happen after every change.
     var asked by remember { mutableStateOf(false) }
-    val syncing = model.syncState == SyncState.Syncing
-    LaunchedEffect(syncing) { if (!syncing) asked = false }
+    val busy = model.syncState == SyncState.Syncing || model.reachingBanks
+    LaunchedEffect(busy) { if (!busy) asked = false }
 
     PullToRefreshBox(
-        isRefreshing = asked && syncing,
+        isRefreshing = asked && busy,
         onRefresh = {
             asked = true
-            model.sync()
+            model.refresh()
         },
         modifier = Modifier.fillMaxSize(),
     ) { content() }
@@ -325,7 +473,7 @@ private fun TabBar(current: Screen, onOpen: (Screen) -> Unit) = NavigationBar {
 }
 
 @Composable
-private fun AccountMenu(user: String, waiting: Int, onSignOut: () -> Unit) {
+private fun AccountMenu(user: String, waiting: Int, onBankAccounts: () -> Unit, onSignOut: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     var signingOut by rememberSaveable { mutableStateOf(false) }
 
@@ -333,6 +481,10 @@ private fun AccountMenu(user: String, waiting: Int, onSignOut: () -> Unit) {
         IconButton({ open = true }) { Icon(painterResource(R.drawable.more), stringResource(R.string.more)) }
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem({ Text(stringResource(R.string.signed_in_as, user)) }, onClick = {}, enabled = false)
+            DropdownMenuItem({ Text(stringResource(R.string.bank_accounts)) }, onClick = {
+                open = false
+                onBankAccounts()
+            })
             DropdownMenuItem({ Text(stringResource(R.string.sign_out)) }, onClick = {
                 open = false
                 signingOut = true

@@ -50,7 +50,7 @@ fun Ledger.overview(period: Period, refundsCount: RefundsCount): Overview {
 }
 
 private fun <T : Transaction> Ledger.totalsByGroup(transactions: List<T>, totalOf: (List<T>) -> BigDecimal): List<GroupTotal> =
-    transactions.groupBy(::categoryOf)
+    transactions.groupBy { categoryOf(it)!! }
         .map { (category, inCategory) -> CategoryTotal(category, totalOf(inCategory), inCategory.newestFirst()) }
         .sortedByDescending { it.total }
         .groupBy { groups.getValue(it.category.groupId) }

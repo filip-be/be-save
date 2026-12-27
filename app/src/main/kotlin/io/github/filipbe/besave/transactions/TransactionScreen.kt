@@ -23,6 +23,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
+import io.github.filipbe.besave.banks.reviewing.BankDetails
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.transactions.history.HistoryList
 import io.github.filipbe.besave.transactions.refunds.refundsOf
@@ -45,12 +46,13 @@ fun TransactionScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(transaction.amountPLN.formatPLN(), style = MaterialTheme.typography.displaySmall)
-        Text(ledger.categoryOf(transaction).name, style = MaterialTheme.typography.titleMedium)
+        Text(ledger.categoryOf(transaction)?.name ?: stringResource(R.string.own_transfer), style = MaterialTheme.typography.titleMedium)
         Text(transaction.date.format())
         val details = when (transaction) {
             is Expense -> listOf(transaction.merchant, transaction.note)
             is Refund -> emptyList()
             is Income -> listOf(transaction.payer, transaction.note)
+            is OwnTransfer -> listOf(transaction.otherSide)
         }
         details.filter { it.isNotEmpty() }.forEach { Text(it) }
 
@@ -70,6 +72,11 @@ fun TransactionScreen(
             refunds.newestFirst().forEach { TransactionRow(ledger, it, onOpen) }
         }
 
+        ledger.bankTransactions[transaction.id]?.let {
+            Heading(stringResource(R.string.from_the_bank))
+            BankDetails(ledger, it)
+        }
+
         Heading(stringResource(R.string.history))
         HistoryList(ledger, transaction)
     }
@@ -84,6 +91,7 @@ fun TransactionScreen(
                             is Expense -> R.string.delete_expense_title
                             is Refund -> R.string.delete_refund_title
                             is Income -> R.string.delete_income_title
+                            is OwnTransfer -> R.string.delete_own_transfer_title
                         }
                     )
                 )

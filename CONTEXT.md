@@ -48,6 +48,10 @@ _Avoid_: Shop, payee, recipient, vendor
 Who an Income came from, such as an employer. In Polish "płatnik".
 _Avoid_: Sender, source, employer
 
+**Payment Service**:
+A company that a payment goes through on its way to a Merchant, or a marketplace with many of them, such as PayU or Allegro. Its name does not say what the payment was for.
+_Avoid_: Payment operator, intermediary
+
 **Category**:
 What an Expense was for, such as Rent, or what kind of Income it was, such as Salary. It belongs to one Category Group.
 _Avoid_: Subcategory, tag, label
@@ -73,7 +77,7 @@ What was spent and received in a Period, in total and by Category Group and Cate
 _Avoid_: Report, dashboard, statistics
 
 **Bank Account**:
-An account at a bank whose transactions are imported into the Ledger, under a name the Users choose. An account in several currencies is one Bank Account.
+An account at a bank whose transactions are imported into the Ledger, under a name the Users choose. If the bank lists an account once per currency, as Revolut does, each currency is a Bank Account of its own.
 _Avoid_: Account, wallet
 
 **Bank Connection**:
@@ -83,6 +87,10 @@ _Avoid_: Consent, session, link
 **Bank Transaction**:
 One movement of money as the bank reported it. It becomes a Transaction, either at once or in a Review, or it is dismissed.
 _Avoid_: Statement line, raw transaction
+
+**Starting Date**:
+The first booking day that is imported, the same for every Bank Account and every User.
+_Avoid_: Start date, import date
 
 **Import**:
 Bringing new Bank Transactions from a bank into the Ledger. Syncing, in contrast, is how phones exchange the Ledger.

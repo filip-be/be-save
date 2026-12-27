@@ -33,12 +33,20 @@ import io.github.filipbe.besave.transactions.DateField
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.NameField
+import java.time.Instant
 import java.time.LocalDate
 
-/** Adds an Expense, or edits the [edited] one. Problems show up after the first try to save. */
+/** Adds an Expense, or edits the [edited] one, beginning with [start]. Problems show up after the first try to save. */
 @Composable
-fun ExpenseForm(ledger: Ledger, edited: Expense?, today: () -> LocalDate, onSave: (ExpenseDraft) -> Unit) {
-    var draft by rememberSaveable { mutableStateOf(edited?.toDraft() ?: ExpenseDraft(date = today())) }
+fun ExpenseForm(
+    ledger: Ledger,
+    edited: Expense?,
+    today: () -> LocalDate,
+    start: ExpenseDraft = edited?.toDraft() ?: ExpenseDraft(date = today()),
+    onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
+    onSave: (ExpenseDraft) -> Unit,
+) {
+    var draft by rememberSaveable { mutableStateOf(start) }
     var tried by rememberSaveable { mutableStateOf(false) }
     val problems = if (tried) ledger.problemsWith(draft, edited, today()) else emptyList()
 
@@ -48,7 +56,7 @@ fun ExpenseForm(ledger: Ledger, edited: Expense?, today: () -> LocalDate, onSave
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val amountFocus = remember { FocusRequester() }
-            if (edited == null) LaunchedEffect(Unit) { amountFocus.requestFocus() }
+            if (start.amount.isEmpty()) LaunchedEffect(Unit) { amountFocus.requestFocus() }
             AmountField(
                 amount = draft.amount,
                 problem = problems.firstNotNullOfOrNull { it as? AmountProblem },
@@ -61,6 +69,7 @@ fun ExpenseForm(ledger: Ledger, edited: Expense?, today: () -> LocalDate, onSave
                 editedId = edited?.categoryId,
                 pickedId = draft.categoryId,
                 problem = CategoryMissing.takeIf { it in problems },
+                onSaveCategory = onSaveCategory,
             ) { draft = draft.copy(categoryId = it) }
 
             DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { draft = draft.copy(date = it) }

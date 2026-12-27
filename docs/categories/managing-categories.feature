@@ -59,3 +59,17 @@ Feature: Managing categories
       | category      | group     |
       | Paliwo        | Przychody |
       | Wynagrodzenie | Transport |
+
+  @id:categories/managing-categories/adds-while-picking
+  Scenario Outline: The right Category is missing while I <do something>
+    Given I <do something> and have filled in an amount
+    When I add the Category "<category>" to "<group>" from the list of Categories
+    Then I am back where I was, with the amount and the new Category picked
+    And the Category stays even if I leave without saving
+
+    Examples:
+      | do something                 | category   | group     |
+      | add an Expense               | Rower      | Transport |
+      | edit an Expense              | Rower      | Transport |
+      | add an Income                | Premia     | Przychody |
+      | review a Bank Transaction    | Kino       | Rozrywka  |

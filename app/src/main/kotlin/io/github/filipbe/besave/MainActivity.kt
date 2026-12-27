@@ -1,34 +1,51 @@
 package io.github.filipbe.besave
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.filipbe.besave.access.applock.AppLock
 import io.github.filipbe.besave.access.applock.PhoneUserCheck
 import io.github.filipbe.besave.access.signin.DebugSignIn
 import io.github.filipbe.besave.access.signin.MicrosoftSignIn
+import io.github.filipbe.besave.banks.BankConnections
+import io.github.filipbe.besave.banks.BankKey
+import io.github.filipbe.besave.banks.BankRedirect
+import io.github.filipbe.besave.banks.Banks
+import io.github.filipbe.besave.banks.EnableBanking
+import io.github.filipbe.besave.banks.NbpRates
+import io.github.filipbe.besave.banks.PublicAddress
+import io.github.filipbe.besave.banks.bankToken
 import io.github.filipbe.besave.ledger.AzureFiles
 import io.github.filipbe.besave.ledger.LocalFolder
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.overview.RefundsCountSetting
 import java.io.File
 import java.time.Duration
+import java.time.Instant
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 class MainActivity : ComponentActivity() {
+    private val model by viewModels<BeSaveViewModel> {
+        viewModelFactory { initializer { beSaveViewModel(applicationContext) } }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setRecentsScreenshotEnabled(false) // Keeps the Ledger out of Android's recent apps view.
+        receive(intent)
         setContent {
             BeSaveTheme {
-                val model = viewModel { beSaveViewModel(applicationContext) }
                 BeSaveApp(
                     model = model,
                     lock = viewModel { AppLockViewModel() }.lock,
@@ -39,6 +56,22 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        receive(intent)
+    }
+
+    /** Takes the User back from the bank's page. Anyone can send this, so it counts only with the state of a pending login. */
+    private fun receive(intent: Intent) {
+        val redirect = intent.data?.takeIf { it.isHierarchical } ?: return
+        model.bankRedirect = BankRedirect(
+            state = redirect.getQueryParameter("state"),
+            code = redirect.getQueryParameter("code"),
+            error = redirect.getQueryParameter("error"),
+            errorDescription = redirect.getQueryParameter("error_description"),
+        )
+    }
 }
 
 /** Keeps the lock open while Android recreates the activity, such as when the phone is turned. */
@@ -48,9 +81,25 @@ private class AppLockViewModel : ViewModel() {
 
 private fun beSaveViewModel(context: Context): BeSaveViewModel {
     val phone = PhoneLedger(context.filesDir)
+    val banks = banks(context.filesDir)
     if (BuildConfig.DEBUG) {
-        return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")))
+        return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks)
     }
     val signIn = MicrosoftSignIn(context)
-    return BeSaveViewModel(signIn, phone, AzureFiles(BuildConfig.LEDGER_URL.toHttpUrl(), signIn::storageToken))
+    return BeSaveViewModel(signIn, phone, AzureFiles(BuildConfig.LEDGER_URL.toHttpUrl(), signIn::storageToken), banks)
+}
+
+private fun banks(folder: File): Banks {
+    val connections = BankConnections(folder)
+    val key = BankKey()
+    val enableBanking = EnableBanking("https://api.enablebanking.com".toHttpUrl()) {
+        bankToken(connections.access.applicationId!!, Instant.now(), key::sign)
+    }
+    return Banks(
+        connections = connections,
+        bank = enableBanking,
+        rates = NbpRates("https://api.nbp.pl".toHttpUrl()),
+        publicAddress = PublicAddress("https://checkip.amazonaws.com".toHttpUrl()),
+        certificate = key::certificate,
+    )
 }

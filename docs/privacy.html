@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy – BeSave</title>
+  <style>
+    :root { color-scheme: light dark; font: 1.0625rem/1.6 system-ui, sans-serif }
+    body { max-width: 42rem; margin: 2rem auto 4rem; padding: 0 1.25rem }
+    h2 { margin-top: 2rem; font-size: 1.25rem }
+    li { margin: .5rem 0 }
+  </style>
+</head>
+<body>
+  <h1>BeSave privacy policy</h1>
+  <p>Last changed on 27 December 2026. <a href="https://github.com/filip-be/be-save/commits/main/docs/privacy.html">Earlier versions</a></p>
+  <p>BeSave is a private, non-commercial app for tracking spending. Only people whom its administrator has invited can use it, and they all share one ledger. It has no ads and no analytics, and nobody sells your data.</p>
+
+  <h2>What BeSave stores</h2>
+  <ul>
+    <li><strong>What you enter:</strong> transactions, categories and notes, with your name and the time of each change.</li>
+    <li><strong>What your banks report, if you connect them:</strong> the bank, name and number of each account you choose, and its booked transactions with their amount, days, reference and description, and the name and account number of the other side. It does not read balances.</li>
+    <li><strong>Only on your phone:</strong> your sign-in, the connections to your banks, and the key that opens them. The key cannot be copied from the phone. The connections include the names and numbers of accounts that you linked at Enable Banking but did not choose in BeSave.</li>
+  </ul>
+  <p>You type your bank password only on your bank's own page. BeSave never sees it.</p>
+
+  <h2>Where it is stored, and who can see it</h2>
+  <ul>
+    <li>The ledger is on the phone of everyone who uses it, and in Microsoft Azure's data centre in Poland. It is sent encrypted.</li>
+    <li>Everyone who shares the ledger sees all of it, including what is imported from your banks.</li>
+    <li>The administrator runs the storage and can get access to the ledger.</li>
+    <li>BeSave keeps the ledger out of Android's backups, and asks for your fingerprint, face or PIN before it shows it.</li>
+  </ul>
+
+  <h2>Which services BeSave contacts</h2>
+  <p>Like any internet service, each of them sees your IP address. Their own privacy policies apply to what they do with the data.</p>
+  <ul>
+    <li><strong>Google and Microsoft</strong> sign you in. They know your email address and name, and Microsoft stores the shared ledger.</li>
+    <li><strong>Enable Banking</strong>, a licensed company, reads your bank accounts for BeSave, so what your banks report passes through it. You register with it yourself. BeSave also sends it your phone's public IP address, for your bank, as proof that you are present.</li>
+    <li><strong>Your banks</strong> learn that you let BeSave read the accounts you chose.</li>
+    <li><strong>Amazon</strong> (<code>checkip.amazonaws.com</code>) tells BeSave your phone's public IP address when it asks your banks for data. BeSave does not store the address.</li>
+    <li><strong>The National Bank of Poland</strong> gives exchange rates. It sees the currency and the days asked for, but no amounts.</li>
+    <li><strong>GitHub</strong> hosts this page, and the page that leads from your bank's login back to the app. That one receives a one-time code, which is useless without the key on your phone.</li>
+  </ul>
+
+  <h2>How long it is kept, and how to delete it</h2>
+  <ul>
+    <li>The ledger is kept until the administrator deletes it. Changing or deleting a transaction keeps its earlier versions, so that everyone can see what happened.</li>
+    <li>Azure keeps replaced and deleted files for up to 13 months, so that mistakes can be undone.</li>
+    <li>To stop imports, pause an account in BeSave. To cut the app off from your banks, sign out of BeSave, or delete your application at Enable Banking. What was already imported stays in the ledger.</li>
+    <li>Signing out also removes the ledger from your phone. If you are offline, the connections to your banks may run on at Enable Banking until they expire, but your phone has forgotten them. The key and the ID of your Enable Banking application stay on the phone until you uninstall BeSave. They open nothing without a new login at your bank.</li>
+    <li>To have your data erased from the ledger, or to get a copy, ask the administrator. Copies on the phones of others go only when they sign out.</li>
+  </ul>
+
+  <h2>Contact</h2>
+  <p>Ask the administrator who invited you, or <a href="https://github.com/filip-be/be-save/issues">open an issue on GitHub</a>. Issues are public, so put no private data there.</p>
+  <p>You can check all of this in <a href="https://github.com/filip-be/be-save">the source code</a>. See also the <a href="terms.html">terms of service</a>.</p>
+</body>
+</html>

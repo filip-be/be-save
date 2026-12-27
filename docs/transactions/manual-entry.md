@@ -10,7 +10,7 @@ The form shows only the picked Category. Tapping it opens the full list by Categ
 
 While the User types a Merchant, the form suggests those already in the Ledger, so that the same one is not saved under several names. A new name can still be typed.
 
-Transactions are listed by date, newest first. Any User can edit or delete any of them.
+Transactions are listed by date, newest first. Any User can edit or delete any of them. When an edit moves an Expense to another Category, BeSave offers to [change others](../banks/reviewing.md) at the same Merchant too.
 
 <img src="manual-entry.png" width="260" alt="The form with an amount and a picked Category">
 <img src="manual-entry-category.png" width="260" alt="The list of Categories, opened over the form">

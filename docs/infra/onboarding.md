@@ -182,6 +182,13 @@ Run the workflow "Release" on `main`, approve it, and install `besave.apk` from 
 
 The workflow chooses the version, see [Versions](../../README.md#versions).
 
+#### 11. Turn on GitHub Pages
+
+After a bank's login, the browser goes to [a page](../banks/login.html) that opens the app, and GitHub Pages serves it.
+
+1. In the repository's Settings > Pages, choose the source "Deploy from a branch", then `main` and `/docs`.
+2. After a few minutes, `https://filip-be.github.io/be-save/banks/login.html` shows a button to BeSave.
+
 ### If a User gets a code by email instead of Google
 
 Entra sometimes offers an invited Gmail user a code, [also in other directories](https://learn.microsoft.com/en-us/answers/questions/6100044/entra-b2b-workforce-tenant-google-federation-is-co). We don't know why. A sign-up flow fixed it, and Google kept working after the flow was gone:

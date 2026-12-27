@@ -1,9 +1,15 @@
 package io.github.filipbe.besave.ledger
 
+import io.github.filipbe.besave.NOON
+import io.github.filipbe.besave.bankAccount
+import io.github.filipbe.besave.bankTransaction
+import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.income
 import io.github.filipbe.besave.ledgerOf
 import io.github.filipbe.besave.refund
+import io.github.filipbe.besave.transactions.manualentry.ExpenseDraft
+import io.github.filipbe.besave.transactions.manualentry.newExpense
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -24,7 +30,7 @@ class LedgerFilesTest {
         val json = Ledger(expenseVersions = setOf(expense)).toJson()
 
         assertEquals(
-            """{"formatVersion":2,"expenses":[{"id":"e1","version":"v1","replaces":null,""" +
+            """{"formatVersion":3,"expenses":[{"id":"e1","version":"v1","replaces":null,""" +
                 """"addedAt":"2026-12-24T12:00:00Z","amountPLN":42.50,"date":"2026-11-30","categoryId":"ubrania",""" +
                 """"merchant":"","note":"","savedBy":"Anna","savedAt":"2026-12-24T12:00:00Z","deleted":false}]}""",
             json,
@@ -33,17 +39,21 @@ class LedgerFilesTest {
 
     @Test
     fun `reads what it wrote`() {
-        val ledger = ledgerOf(expense, refund("20.00", of = expense), income("5000.00"))
+        val ledger = ledgerOf(expense, refund("20.00", of = expense), income("5000.00"), bankTransaction("20.00", currency = "EUR", amountPLN = null)) +
+            Ledger(bankAccountVersions = setOf(bankAccount("Codzienne")))
 
         assertEquals(ledger, ledger.files().values.map { ledgerFrom(it.toJson()) }.reduce(Ledger::plus))
         assertEquals(Ledger(setOf(), setOf(), setOf(expense)), ledgerFrom(Ledger(expenseVersions = setOf(expense)).toJson().replace("42.50", "42.5")))
     }
 
     @Test
-    fun `reads files from before there was Income`() {
-        val json = Ledger(expenseVersions = setOf(expense)).toJson().replace("\"formatVersion\":2", "\"formatVersion\":1")
+    fun `reads files from earlier versions of the app`() {
+        val json = Ledger(expenseVersions = setOf(expense)).toJson()
 
-        assertEquals(Ledger(expenseVersions = setOf(expense)), ledgerFrom(json))
+        for (version in 1..2) {
+            val earlier = json.replace("\"formatVersion\":3", "\"formatVersion\":$version")
+            assertEquals(Ledger(expenseVersions = setOf(expense)), ledgerFrom(earlier))
+        }
     }
 
     @Test
@@ -55,6 +65,15 @@ class LedgerFilesTest {
 
         assertEquals(listOf("categories.json", "transactions-2026-12.json", "transactions-2027-01.json"), files.keys.toList())
         assertEquals(setOf(refund), files.getValue("transactions-2027-01.json").refundVersions)
+    }
+
+    @Test
+    fun `keeps a decision about a Bank Transaction in the same file`() {
+        val payment = bankTransaction("45.00", "Kino Muza", day = LocalDate.parse("2026-11-30"))
+        val ledger = ledgerOf(payment) + Ledger(bankAccountVersions = setOf(bankAccount("Codzienne")))
+        val decided = ledger + ledger.decide(payment, newExpense(ExpenseDraft("45", payment.date, "wyjscia"), "Anna", NOON), NOON)
+
+        assertEquals(listOf("categories.json", "bank-accounts.json", "transactions-2026-11.json"), decided.files().keys.toList())
     }
 
     @Test

@@ -33,12 +33,20 @@ import io.github.filipbe.besave.transactions.DateField
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.NameField
+import java.time.Instant
 import java.time.LocalDate
 
-/** Adds an Income, or edits the [edited] one. Problems show up after the first try to save. */
+/** Adds an Income, or edits the [edited] one, beginning with [start]. Problems show up after the first try to save. */
 @Composable
-fun IncomeForm(ledger: Ledger, edited: Income?, today: () -> LocalDate, onSave: (IncomeDraft) -> Unit) {
-    var draft by rememberSaveable { mutableStateOf(edited?.toDraft() ?: IncomeDraft(date = today())) }
+fun IncomeForm(
+    ledger: Ledger,
+    edited: Income?,
+    today: () -> LocalDate,
+    start: IncomeDraft = edited?.toDraft() ?: IncomeDraft(date = today()),
+    onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
+    onSave: (IncomeDraft) -> Unit,
+) {
+    var draft by rememberSaveable { mutableStateOf(start) }
     var tried by rememberSaveable { mutableStateOf(false) }
     val problems = if (tried) problemsWith(draft, today()) else emptyList()
 
@@ -48,7 +56,7 @@ fun IncomeForm(ledger: Ledger, edited: Income?, today: () -> LocalDate, onSave: 
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val amountFocus = remember { FocusRequester() }
-            if (edited == null) LaunchedEffect(Unit) { amountFocus.requestFocus() }
+            if (start.amount.isEmpty()) LaunchedEffect(Unit) { amountFocus.requestFocus() }
             AmountField(
                 amount = draft.amount,
                 problem = problems.firstNotNullOfOrNull { it as? AmountProblem },
@@ -61,6 +69,7 @@ fun IncomeForm(ledger: Ledger, edited: Income?, today: () -> LocalDate, onSave: 
                 editedId = edited?.categoryId,
                 pickedId = draft.categoryId,
                 problem = CategoryMissing.takeIf { it in problems },
+                onSaveCategory = onSaveCategory,
             ) { draft = draft.copy(categoryId = it) }
 
             DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { draft = draft.copy(date = it) }

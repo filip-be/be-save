@@ -24,7 +24,34 @@ Feature: Reviewing
   Scenario: Several payments to the same new Merchant
     Given three payments to "Kino Muza" wait for a Review
     When I pick the Category "Wyjścia" for one of them
-    Then all three are Expenses in "Wyjścia"
+    Then I am told before saving that this also decides 2 others
+    And all three are Expenses in "Wyjścia"
+
+  @id:banks/reviewing/changes-others-if-asked
+  Scenario Outline: A Merchant that belongs to another Category after all
+    Given an imported Expense at "Decathlon" in "Ubrania", and one in "Prezenty" that I typed in
+    And <what> at "Decathlon"
+    When I give it the Category "Hobby"
+    Then I am asked whether to change the others too, 1 in "Prezenty" and 1 in "Ubrania"
+    And if I tick only "Ubrania", the one in "Prezenty" stays as it was
+    And the change is in the History
+
+    Examples:
+      | what                          |
+      | an earlier Expense            |
+      | a payment waits for a Review  |
+
+  @id:banks/reviewing/leaves-others-alone
+  Scenario: Only this one is different
+    Given two Expenses at "Decathlon" in "Ubrania"
+    When I move one of them to "Hobby" and leave the other
+    Then the other one is still in "Ubrania"
+
+  @id:banks/reviewing/decides-payment-services-one-by-one
+  Scenario: Several payments through the same Payment Service
+    Given two payments to "PayPro S.A." wait for a Review
+    When I pick the Category "Hobby" for one of them
+    Then the other one still waits for a Review
 
   @id:banks/reviewing/dismisses-what-is-already-there
   Scenario: Dismissing a payment that I typed in earlier

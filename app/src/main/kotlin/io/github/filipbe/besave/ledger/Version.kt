@@ -16,18 +16,33 @@ interface Version {
     val savedAt: Instant
 }
 
+/** A version of something that happened on a day, kept with others from the month it was added. */
+interface Dated : Version {
+    /** When its first version was saved. It never changes. */
+    val addedAt: Instant
+}
+
+/** Stands in [Version.savedBy] for what no User decided. */
+const val BESAVE = "BeSave"
+
 fun newId() = UUID.randomUUID().toString()
 
+/** The same on every phone for the same [parts]. */
+fun idFrom(vararg parts: Any?) = UUID.nameUUIDFromBytes(parts.joinToString("\n").toByteArray()).toString()
+
 /** Equal times are decided by the version, so that all phones choose the same one. */
-private val latestLast = compareBy<Version>({ it.savedAt }, { it.version })
+val latestLast = compareBy<Version>({ it.savedAt }, { it.version })
 
 /** The version of each thing that counts, by id. */
 fun <V : Version> Collection<V>.latest(): Map<String, V> = groupBy { it.id }.mapValues { (_, versions) -> versions.maxWith(latestLast) }
 
 fun <V : Version> Collection<V>.historyOf(id: String): List<V> = filter { it.id == id }.sortedWith(latestLast)
 
-/** Now, or right after the latest version if this phone's clock is behind. */
+/**
+ * Now, or right after the latest version if this phone's clock is behind or a bank books ahead.
+ * Three milliseconds leave room for what another phone knows already: a name that arrived later, and what BeSave decided.
+ */
 fun Collection<Version>.nextSavedAt(id: String, now: Instant): Instant {
     val latest = filter { it.id == id }.maxOf { it.savedAt }
-    return maxOf(now.truncatedTo(ChronoUnit.MILLIS), latest.plusMillis(1))
+    return maxOf(now.truncatedTo(ChronoUnit.MILLIS), latest.plusMillis(3))
 }

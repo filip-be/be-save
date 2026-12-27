@@ -9,6 +9,17 @@ import androidx.lifecycle.viewModelScope
 import io.github.filipbe.besave.access.signin.SignIn
 import io.github.filipbe.besave.access.signin.SignInExpiredException
 import io.github.filipbe.besave.access.signin.SignInState
+import io.github.filipbe.besave.banks.Bank
+import io.github.filipbe.besave.banks.BankConnection
+import io.github.filipbe.besave.banks.BankProblem
+import io.github.filipbe.besave.banks.BankRedirect
+import io.github.filipbe.besave.banks.Banks
+import io.github.filipbe.besave.banks.PendingLogin
+import io.github.filipbe.besave.banks.bankaccounts.AccountChoice
+import io.github.filipbe.besave.banks.bankaccounts.nameBankAccount
+import io.github.filipbe.besave.banks.hasImports
+import io.github.filipbe.besave.banks.isImportDue
+import io.github.filipbe.besave.banks.startOn
 import io.github.filipbe.besave.ledger.AccessRefusedException
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
@@ -19,18 +30,25 @@ import io.github.filipbe.besave.ledger.syncing.SyncState
 import io.github.filipbe.besave.ledger.syncing.sync
 import java.io.IOException
 import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Connects the sign-in, the Ledger on this phone and the remote files. */
+/** Connects the sign-in, the Ledger on this phone, the remote files and the banks. */
 class BeSaveViewModel(
     private val signIn: SignIn,
     private val phone: PhoneLedger,
     private val remote: RemoteFiles,
+    val banks: Banks,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
@@ -51,9 +69,27 @@ class BeSaveViewModel(
     /** Held by each sync and by signing out, so that a late sync cannot bring the Ledger back. */
     private val syncing = Mutex()
 
+    /** Whether BeSave talks to a bank right now. */
+    var reachingBanks by mutableStateOf(false)
+        private set
+
+    /** Why the last thing BeSave did with the banks did not work, or null if it did. */
+    var bankProblem by mutableStateOf<BankProblem?>(null)
+        private set
+
+    /** The way back from the bank's page, until the app is unlocked and can deal with it. */
+    var bankRedirect by mutableStateOf<BankRedirect?>(null)
+
+    /** Holds all work with the banks, which signing out stops, so that it cannot bring anything back either. */
+    private val bankScope = viewModelScope + SupervisorJob(viewModelScope.coroutineContext.job)
+    private val withBanks = Mutex()
+
     init {
         viewModelScope.launch {
-            withContext(io) { phone.open() }
+            withContext(io) {
+                phone.open()
+                banks.open()
+            }
             enterAs { signIn.currentUser() }
         }
     }
@@ -73,13 +109,18 @@ class BeSaveViewModel(
         }
     }
 
-    /** Removes the Ledger from the phone, including changes that have not synced. */
+    /** Ends the Bank Connections and removes the Ledger from the phone, including changes that have not synced. */
     fun signOut() {
         // Hides the Ledger at once, so that nobody adds to it while a slow sync ends.
         signInState = SignInState.Loading
         viewModelScope.launch {
+            bankScope.coroutineContext.job.children.forEach { it.cancelAndJoin() }
+            bankProblem = null
             syncing.withLock {
-                withContext(io) { phone.clear() }
+                withContext(io) {
+                    phone.clear()
+                    banks.disconnect()
+                }
                 signInState = try {
                     signIn.signOut()
                     SignInState.SignedOut()
@@ -98,23 +139,117 @@ class BeSaveViewModel(
     }
 
     fun sync() {
-        viewModelScope.launch {
-            syncing.withLock {
+        viewModelScope.launch { syncNow() }
+    }
+
+    private suspend fun syncNow(): Unit = syncing.withLock {
+        if (signInState !is SignInState.SignedIn) return
+        syncState = SyncState.Syncing
+        syncState = try {
+            withContext(io) { sync(phone, remote) }
+            SyncState.Done
+        } catch (_: NoConnectionException) {
+            SyncState.NoConnection
+        } catch (_: AccessRefusedException) {
+            SyncState.Refused
+        } catch (_: SignInExpiredException) {
+            SyncState.SignInExpired
+        } catch (_: UpdateNeededException) {
+            SyncState.UpdateNeeded
+        } catch (e: IOException) {
+            SyncState.Failed(e.message.orEmpty())
+        }
+    }
+
+    // ---- Banks
+
+    /** Imports what is new at the banks, unless that happened a short while ago. */
+    fun import() = reachBanks { if (banks.access.isImportDue(Instant.now())) importNow() }
+
+    /** Syncs, and imports if the User has any banks. */
+    fun refresh() = if (banks.access.hasImports(Instant.now())) reachBanks { importNow() } else sync()
+
+    /** Syncs first, so that Users who share a Bank Account don't decide the same things twice. */
+    private suspend fun importNow() {
+        syncNow()
+        if (syncState != SyncState.Done) return
+        val failures = withContext(io) { banks.import(phone, Instant.now(), LocalDate.now()) }
+        bankProblem = BankProblem.NotImported(failures).takeIf { failures.isNotEmpty() }
+        syncNow()
+    }
+
+    /** Asks the banks for the names that they left out in [month]. */
+    fun getNames(month: YearMonth) = reachBanks { getNamesNow(month) }
+
+    private suspend fun getNamesNow(month: YearMonth) {
+        bankProblem = withContext(io) { banks.getNames(phone, month, Instant.now()) }
+        syncNow()
+    }
+
+    /** Opens the bank's page in the browser, which later brings the User back with a [bankRedirect]. */
+    fun logInToBank(name: String, renews: String? = null, namesOf: YearMonth? = null, openPage: (String) -> Unit) = reachBanks {
+        connecting(name) { openPage(withContext(io) { banks.startLogin(name, Instant.now(), renews, namesOf) }) }
+    }
+
+    /** Lets the User choose accounts if the bank is new, and goes on importing if it is not. */
+    fun finishBankLogin(login: PendingLogin, redirect: BankRedirect, onNewBank: (BankConnection) -> Unit) = reachBanks {
+        connecting(login.bank) {
+            val connection = withContext(io) { banks.finishLogin(login, redirect, Instant.now()) }
+            when {
+                connection == null -> bankProblem = BankProblem.NotConnected(login.bank)
+                connection.accounts.any { it.chosen } -> {
+                    importNow()
+                    if (login.namesOf != null && bankProblem == null) getNamesNow(YearMonth.parse(login.namesOf))
+                }
+                else -> onNewBank(connection)
+            }
+        }
+    }
+
+    suspend fun findBanks(): List<Bank> = withContext(io) { banks.available() }
+
+    /** Adds the chosen accounts to the Bank Accounts, and imports from them. The first time, the User also chose the Starting Date. */
+    fun importFrom(connection: BankConnection, choices: List<AccountChoice>, startsOn: LocalDate?) {
+        if (startsOn != null) save { user, now -> startOn(startsOn, user, now) }
+        for (choice in choices) {
+            val account = connection.accounts.first { it.id == choice.accountId }
+            save { user, now -> nameBankAccount(account, connection.bank, choice.name, user, now) }
+            banks.startImporting(choice.accountId)
+        }
+        reachBanks { importNow() }
+    }
+
+    /** What is missing since an earlier day is imported at once. */
+    fun startOn(day: LocalDate) {
+        save { user, now -> startOn(day, user, now) }
+        refresh()
+    }
+
+    /** What was missed in the meantime is imported at once. */
+    fun pauseImports(accountId: String, paused: Boolean) {
+        banks.pause(accountId, paused)
+        if (!paused) reachBanks { importNow() }
+    }
+
+    private suspend fun connecting(bank: String, connect: suspend () -> Unit) {
+        bankProblem = null
+        try {
+            connect()
+        } catch (e: IOException) {
+            bankProblem = BankProblem.NotConnected(bank, e)
+        }
+    }
+
+    /** One thing at a time, because each of them changes the Bank Connections. */
+    private fun reachBanks(work: suspend () -> Unit) {
+        bankScope.launch {
+            withBanks.withLock {
                 if (signInState !is SignInState.SignedIn) return@launch
-                syncState = SyncState.Syncing
-                syncState = try {
-                    withContext(io) { sync(phone, remote) }
-                    SyncState.Done
-                } catch (_: NoConnectionException) {
-                    SyncState.NoConnection
-                } catch (_: AccessRefusedException) {
-                    SyncState.Refused
-                } catch (_: SignInExpiredException) {
-                    SyncState.SignInExpired
-                } catch (_: UpdateNeededException) {
-                    SyncState.UpdateNeeded
-                } catch (e: IOException) {
-                    SyncState.Failed(e.message.orEmpty())
+                reachingBanks = true
+                try {
+                    work()
+                } finally {
+                    reachingBanks = false
                 }
             }
         }
