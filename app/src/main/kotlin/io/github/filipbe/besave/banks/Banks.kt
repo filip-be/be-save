@@ -47,6 +47,7 @@ class Banks(
     private val connections: BankConnections,
     private val bank: EnableBanking,
     private val rates: NbpRates,
+    private val publicAddress: PublicAddress,
     /** The certificate to register with Enable Banking. */
     val certificate: () -> String,
 ) {
@@ -92,7 +93,7 @@ class Banks(
         connections.change { it.withAccount(accountId, change) }
 
     suspend fun import(phone: PhoneLedger, now: Instant, today: LocalDate): List<ImportFailure> =
-        Import(phone, connections, bank, rates).run(now, today)
+        Import(phone, connections, bank, rates, publicAddress).run(now, today)
 
     /** Forgets the Bank Connections at once. Without a connection to the internet, they end by themselves later. */
     suspend fun disconnect() {

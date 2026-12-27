@@ -23,6 +23,7 @@ import io.github.filipbe.besave.banks.BankRedirect
 import io.github.filipbe.besave.banks.Banks
 import io.github.filipbe.besave.banks.EnableBanking
 import io.github.filipbe.besave.banks.NbpRates
+import io.github.filipbe.besave.banks.PublicAddress
 import io.github.filipbe.besave.banks.bankToken
 import io.github.filipbe.besave.ledger.AzureFiles
 import io.github.filipbe.besave.ledger.LocalFolder
@@ -94,5 +95,11 @@ private fun banks(folder: File): Banks {
     val enableBanking = EnableBanking("https://api.enablebanking.com".toHttpUrl()) {
         bankToken(connections.access.applicationId!!, Instant.now(), key::sign)
     }
-    return Banks(connections, enableBanking, NbpRates("https://api.nbp.pl".toHttpUrl()), key::certificate)
+    return Banks(
+        connections = connections,
+        bank = enableBanking,
+        rates = NbpRates("https://api.nbp.pl".toHttpUrl()),
+        publicAddress = PublicAddress("https://checkip.amazonaws.com".toHttpUrl()),
+        certificate = key::certificate,
+    )
 }

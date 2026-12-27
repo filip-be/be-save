@@ -433,6 +433,22 @@ class ImportingTest {
     }
 
     @Test
+    fun `gives the bank the User's address, and imports without it if nobody knows it`() = runTest {
+        mine.connect()
+        everyday.payments += Payment("1.00", "Kiosk", "1")
+        mine.import()
+        assertEquals(setOf("203.0.113.7"), bank.addressesSeen)
+
+        for (answer in listOf("<html>Log in to the Wi-Fi</html>", "")) {
+            bank.addressesSeen.clear()
+            bank.address = answer
+            assertTrue(mine.import().isEmpty())
+            assertEquals(setOf(null), bank.addressesSeen)
+        }
+        assertEquals(1, mine.phone.ledger.toReview.size)
+    }
+
+    @Test
     fun `goes on after the phone's clock was ahead`() = runTest {
         mine.connect()
         assertTrue(mine.import(NOON.plusSeconds(86_400 * 60), TODAY.plusDays(60)).isEmpty())

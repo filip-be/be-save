@@ -27,7 +27,7 @@ An imported Transaction shows its Bank Account, what the bank wrote about it, an
 - BeSave does not look for an Expense that was already typed in by hand. The User removes one of the two.
 - An import starts by syncing the Ledger, so that Users who share a Bank Account don't decide the same things twice.
 - If one bank fails, the others are still imported, and BeSave says which one failed. If the bank wants something from the User first, BeSave sends them to the bank's own app.
-- Many banks allow only four imports a day from an app that does not prove that its User is present. That proof includes the phone's public IP address, which the phone does not know, so BeSave does not give any. When a bank allows no more, BeSave says so and leaves it alone for six hours, unless the User pulls to refresh.
+- Many banks allow only four imports a day while no User is there, and some none at all. BeSave imports only while it is open, so it tells the bank that its User is present. That takes the phone's public IP address, which the phone does not know, so BeSave asks a service of Amazon for it at each import and stores it nowhere. Amazon learns only that this address asked. Without an answer, BeSave imports without that proof. When a bank allows no more, BeSave says so and leaves it alone for six hours, unless the User pulls to refresh.
 - The first import of a Bank Account goes back to the starting date, or as far as the bank allows. Later ones look at the last two weeks before the previous import again, for what the bank booked late.
 
 ## Out of scope

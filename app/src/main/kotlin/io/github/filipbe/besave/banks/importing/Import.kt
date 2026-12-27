@@ -5,7 +5,9 @@ import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.ConnectedAccount
 import io.github.filipbe.besave.banks.EnableBanking
 import io.github.filipbe.besave.banks.NbpRates
+import io.github.filipbe.besave.banks.PublicAddress
 import io.github.filipbe.besave.banks.SessionEndedException
+import io.github.filipbe.besave.banks.hasImports
 import io.github.filipbe.besave.banks.isImported
 import io.github.filipbe.besave.banks.withAccount
 import io.github.filipbe.besave.ledger.PhoneLedger
@@ -38,20 +40,22 @@ class Import(
     private val connections: BankConnections,
     private val bank: EnableBanking,
     private val rates: NbpRates,
+    private val publicAddress: PublicAddress,
 ) {
     suspend fun run(now: Instant, today: LocalDate): List<ImportFailure> {
+        val userAddress = if (connections.access.hasImports(now)) publicAddress.find() else null
         val failures = connections.access.connections
             .filter { it.endsAt > now }
-            .mapNotNull { importFrom(it, now, today) }
+            .mapNotNull { importFrom(it, now, today, userAddress) }
         connections.change { it.copy(importedAt = now) }
         return failures
     }
 
-    private suspend fun importFrom(connection: BankConnection, now: Instant, today: LocalDate): ImportFailure? {
+    private suspend fun importFrom(connection: BankConnection, now: Instant, today: LocalDate, userAddress: String?): ImportFailure? {
         var failure: ImportFailure? = null
         for (account in connection.accounts.filter { it.isImported }) {
             try {
-                importFrom(account, now, today)
+                importFrom(account, now, today, userAddress)
             } catch (_: SessionEndedException) {
                 endNow(connection, now)
                 return null // The User is asked to log in again instead.
@@ -62,7 +66,7 @@ class Import(
         return failure
     }
 
-    private suspend fun importFrom(account: ConnectedAccount, now: Instant, today: LocalDate) {
+    private suspend fun importFrom(account: ConnectedAccount, now: Instant, today: LocalDate, userAddress: String?) {
         val startsOn = account.startsOn!!
         // The phone's clock may have been ahead.
         val lastImport = account.importedOn?.coerceAtMost(today)
@@ -70,7 +74,7 @@ class Import(
         // Enable Banking refuses a day that is still to come in UTC, and this one never is.
         val from = since.minusDays(DAYS_MOVED)
         val mayBeTooLongAgo = lastImport == null || from < today.minusDays(DAYS_ALWAYS_OPEN)
-        val report = account.uids.map { bank.transactions(it, from, mayBeTooLongAgo) }.reduce(Report::plus)
+        val report = account.uids.map { bank.transactions(it, from, mayBeTooLongAgo, userAddress) }.reduce(Report::plus)
 
         val stored = phone.ledger.bankTransactions.values.filter { it.bankAccountId == account.id }
         val new = newBankTransactions(stored, report, since)

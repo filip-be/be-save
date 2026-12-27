@@ -5,6 +5,7 @@ import io.github.filipbe.besave.banks.BankRedirect
 import io.github.filipbe.besave.banks.Banks
 import io.github.filipbe.besave.banks.EnableBanking
 import io.github.filipbe.besave.banks.NbpRates
+import io.github.filipbe.besave.banks.PublicAddress
 import io.github.filipbe.besave.transactions.PLN
 import java.io.File
 import java.time.LocalDate
@@ -74,6 +75,12 @@ class FakeBanks : AutoCloseable {
     var imports = 0
         private set
 
+    /** What the phone hears when it asks for its address. */
+    var address = "203.0.113.7"
+
+    /** The addresses of Users that banks were told, with null for none. */
+    val addressesSeen = mutableSetOf<String?>()
+
     /** Rates in PLN by currency, each published on a day. */
     val rates = mutableMapOf<String, Map<LocalDate, String>>()
 
@@ -93,6 +100,7 @@ class FakeBanks : AutoCloseable {
         connections = BankConnections(phoneFolder),
         bank = EnableBanking(server.url("/"), Dispatchers.Unconfined) { "token" },
         rates = NbpRates(server.url("/"), Dispatchers.Unconfined),
+        publicAddress = PublicAddress(server.url("/address"), Dispatchers.Unconfined),
         certificate = { "certificate" },
     )
 
@@ -105,6 +113,8 @@ class FakeBanks : AutoCloseable {
     private fun answer(request: RecordedRequest): MockResponse {
         val path = request.url.pathSegments.filter { it.isNotEmpty() }
         return when {
+            path == listOf("address") -> MockResponse(body = "$address\n")
+
             path == listOf("aspsps") -> json { putJsonArray("aspsps") { accounts.keys.forEach { add(buildJsonObject { put("name", it) }) } } }
 
             path == listOf("auth") -> startLogin(request.body!!.utf8())
@@ -116,7 +126,10 @@ class FakeBanks : AutoCloseable {
                 json {}
             }
 
-            path[0] == "accounts" -> transactions(path[1], request.url)
+            path[0] == "accounts" -> {
+                addressesSeen += request.headers["Psu-Ip-Address"]
+                transactions(path[1], request.url)
+            }
 
             else -> rates(path[4], LocalDate.parse(path[5])..LocalDate.parse(path[6]), path[3])
         }

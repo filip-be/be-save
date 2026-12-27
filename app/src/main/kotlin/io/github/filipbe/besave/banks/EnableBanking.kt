@@ -123,25 +123,27 @@ class EnableBanking(
     /**
      * Everything the bank booked since [from]. If that [mayBeTooLongAgo], or turns out to be, Enable Banking looks for
      * the earliest day that the bank still shows, which may take it more requests.
+     *
+     * The [userAddress] tells the bank that the User is present, and is null if it is not known.
      */
-    suspend fun transactions(uid: String, from: LocalDate, mayBeTooLongAgo: Boolean): Report {
-        if (mayBeTooLongAgo) return sinceEarliest(uid, from)
+    suspend fun transactions(uid: String, from: LocalDate, mayBeTooLongAgo: Boolean, userAddress: String?): Report {
+        if (mayBeTooLongAgo) return sinceEarliest(uid, from, userAddress)
         return try {
-            allPages(uid, from, strategy = "default")
+            allPages(uid, from, strategy = "default", userAddress)
         } catch (e: BankException) {
             if (e.error != WRONG_PERIOD) throw e
-            sinceEarliest(uid, from)
+            sinceEarliest(uid, from, userAddress)
         }
     }
 
-    private suspend fun sinceEarliest(uid: String, from: LocalDate): Report {
-        val report = allPages(uid, from, strategy = "longest")
+    private suspend fun sinceEarliest(uid: String, from: LocalDate, userAddress: String?): Report {
+        val report = allPages(uid, from, strategy = "longest", userAddress)
         // The bank does not say how far back it went, except by what it reports.
         val earliest = report.transactions.minOfOrNull { it.bookedOn } ?: from
         return report.copy(completeSince = maxOf(from, earliest))
     }
 
-    private suspend fun allPages(uid: String, from: LocalDate, strategy: String): Report {
+    private suspend fun allPages(uid: String, from: LocalDate, strategy: String, userAddress: String?): Report {
         val transactions = mutableListOf<TransactionAnswer>()
         var next: String? = null
         do {
@@ -150,7 +152,7 @@ class EnableBanking(
                     addQueryParameter("date_from", from.toString())
                     addQueryParameter("strategy", strategy)
                     next?.let { addQueryParameter("continuation_key", it) }
-                }
+                }.fromUserAt(userAddress)
             )
             // The others can still change, and may not even have a day yet.
             transactions += page.transactions.orEmpty().filter { it.status == "BOOK" }
@@ -163,6 +165,10 @@ class EnableBanking(
     private fun request(path: String, query: HttpUrl.Builder.() -> Unit = {}) = Request.Builder()
         .url(url.newBuilder().addPathSegments(path).apply(query).build())
         .header("Authorization", "Bearer ${token()}")
+
+    /** Enable Banking wants both headers or none. */
+    private fun Request.Builder.fromUserAt(address: String?) =
+        if (address == null) this else header("Psu-Ip-Address", address).header("Psu-User-Agent", "BeSave")
 
     private fun Request.Builder.post(body: JsonObject) =
         header("Content-Type", "application/json").post(body.toString().toByteArray().toRequestBody())

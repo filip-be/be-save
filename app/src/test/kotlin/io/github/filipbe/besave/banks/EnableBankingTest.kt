@@ -134,7 +134,7 @@ class EnableBankingTest {
             """
         )
 
-        val (hotel, salary) = bank.transactions("u1", LocalDate.parse("2026-12-01"), mayBeTooLongAgo = false).transactions
+        val (hotel, salary) = bank.transactions("u1", LocalDate.parse("2026-12-01"), mayBeTooLongAgo = false, userAddress = null).transactions
 
         assertEquals("GET /accounts/u1/transactions?date_from=2026-12-01&strategy=default HTTP/1.1", server.takeRequest().requestLine)
         assertEquals("GET /accounts/u1/transactions?date_from=2026-12-01&strategy=default&continuation_key=more HTTP/1.1", server.takeRequest().requestLine)
@@ -158,6 +158,21 @@ class EnableBankingTest {
     }
 
     @Test
+    fun `tells the bank that the User is present, on every page`() = runTest {
+        answer("""{"transactions": [], "continuation_key": "more"}""")
+        repeat(2) { answer("""{"transactions": []}""") }
+
+        bank.transactions("u1", TODAY, mayBeTooLongAgo = false, userAddress = "203.0.113.7")
+        repeat(2) {
+            val headers = server.takeRequest().headers
+            assertEquals("203.0.113.7" to "BeSave", headers["Psu-Ip-Address"] to headers["Psu-User-Agent"])
+        }
+
+        bank.transactions("u1", TODAY, mayBeTooLongAgo = false, userAddress = null)
+        assertTrue(server.takeRequest().headers.names().none { it.startsWith("Psu-", ignoreCase = true) })
+    }
+
+    @Test
     fun `leaves out what is not booked yet, which may have no day`() = runTest {
         answer(
             """
@@ -169,7 +184,7 @@ class EnableBankingTest {
             """
         )
 
-        assertEquals("7.00", bank.transactions("u1", TODAY, mayBeTooLongAgo = false).transactions.single().amount.toString())
+        assertEquals("7.00", bank.transactions("u1", TODAY, mayBeTooLongAgo = false, userAddress = null).transactions.single().amount.toString())
     }
 
     @Test
@@ -177,7 +192,7 @@ class EnableBankingTest {
         answer("""{"transactions": [], "continuation_key": "more"}""")
         answer("""{"transactions": [${payment("2026-12-02")}, ${payment("2026-11-20")}]}""")
 
-        val report = bank.transactions("u1", LocalDate.parse("2026-01-01"), mayBeTooLongAgo = true)
+        val report = bank.transactions("u1", LocalDate.parse("2026-01-01"), mayBeTooLongAgo = true, userAddress = null)
 
         assertEquals(2, report.transactions.size)
         assertEquals("The bank showed nothing older", LocalDate.parse("2026-11-20"), report.completeSince)
@@ -190,7 +205,7 @@ class EnableBankingTest {
         answer("""{"code": 422, "error": "WRONG_TRANSACTIONS_PERIOD"}""", status = 422)
         answer("""{"transactions": []}""")
 
-        assertTrue(bank.transactions("u1", TODAY, mayBeTooLongAgo = false).transactions.isEmpty())
+        assertTrue(bank.transactions("u1", TODAY, mayBeTooLongAgo = false, userAddress = null).transactions.isEmpty())
 
         server.takeRequest()
         assertEquals("longest", server.takeRequest().url.queryParameter("strategy"))
@@ -200,7 +215,7 @@ class EnableBankingTest {
     fun `tells of a booked transaction without a day`() = runTest {
         answer("""{"transactions": [${payment("2026-12-02")}, {"transaction_amount": {"currency": "PLN", "amount": "5"}, "credit_debit_indicator": "DBIT", "status": "BOOK"}]}""")
 
-        val report = bank.transactions("u1", TODAY, mayBeTooLongAgo = false)
+        val report = bank.transactions("u1", TODAY, mayBeTooLongAgo = false, userAddress = null)
 
         assertEquals(1, report.transactions.size)
         assertTrue(report.hasUndated)
@@ -220,11 +235,11 @@ class EnableBankingTest {
     fun `tells an ended session from other refusals, and repeats nothing private`() {
         for (error in listOf("EXPIRED_SESSION", "WRONG_SESSION_STATUS", "SESSION_DOES_NOT_EXIST", "ACCOUNT_DOES_NOT_EXIST")) {
             answer("""{"code": 401, "message": "Session of JAN KOWALSKI", "error": "$error"}""", status = 401)
-            assertThrows(SessionEndedException::class.java) { runTest { bank.transactions("u1", TODAY, mayBeTooLongAgo = false) } }
+            assertThrows(SessionEndedException::class.java) { runTest { bank.transactions("u1", TODAY, mayBeTooLongAgo = false, userAddress = null) } }
         }
 
         answer("""{"code": 400, "message": "JAN KOWALSKI", "error": "ASPSP_ERROR"}""", status = 400)
-        val refusal = assertThrows(BankException::class.java) { runTest { bank.transactions("u1", TODAY, mayBeTooLongAgo = false) } }
+        val refusal = assertThrows(BankException::class.java) { runTest { bank.transactions("u1", TODAY, mayBeTooLongAgo = false, userAddress = null) } }
         assertEquals("Enable Banking answered 400 ASPSP_ERROR", refusal.message)
 
         answer("<html>", status = 502)
@@ -232,7 +247,7 @@ class EnableBankingTest {
         assertEquals("Enable Banking answered 502", failure.message)
 
         answer("""{"transactions": [{"name": "JAN KOWALSKI"}]}""")
-        val nonsense = assertThrows(IOException::class.java) { runTest { bank.transactions("u1", TODAY, mayBeTooLongAgo = false) } }
+        val nonsense = assertThrows(IOException::class.java) { runTest { bank.transactions("u1", TODAY, mayBeTooLongAgo = false, userAddress = null) } }
         assertFalse(nonsense.stackTraceToString().contains("KOWALSKI"))
     }
 
