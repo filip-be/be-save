@@ -8,7 +8,7 @@ A User connects their Gmail account in the settings. With each [import](../banks
 
 BeSave matches an Order to the payment to Allegro with the same amount, made on the same day or up to three days later. The Review of that payment shows what was bought. With one seller, the Expense stays whole and the seller is its Merchant. With several, it is already divided into one [Part](../transactions/splitting.md) for each, and each seller is the Merchant of theirs. A seller that the Users know brings its Category. For others, BeSave makes a [Suggestion](../banks/suggestions.md) from the items.
 
-Google ends the permission after a week. BeSave then asks for it again with one tap, and catches up on what it missed.
+If Google ends the permission, BeSave asks for it again with one tap, and catches up on what it missed.
 
 ## Rules
 
