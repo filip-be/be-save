@@ -24,7 +24,7 @@ import io.github.filipbe.besave.transactions.formatPLN
 fun HistoryList(ledger: Ledger, transaction: Transaction) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     ledger.historyOf(transaction).forEach { (saved, before) ->
         Column {
-            Text(describe(saved, isFirst = before == null))
+            Text(ledger.describe(saved, isFirst = before == null))
             if (before == null) {
                 Detail(amountIn(saved))
             } else if (!isOver(saved)) {
@@ -35,9 +35,14 @@ fun HistoryList(ledger: Ledger, transaction: Transaction) = Column(verticalArran
 }
 
 @Composable
-private fun describe(saved: Dated, isFirst: Boolean): String = when {
+private fun Ledger.describe(saved: Dated, isFirst: Boolean): String = when {
     saved is BankTransaction && !saved.dismissed ->
-        if (isFirst) stringResource(R.string.history_imported, saved.bookedOn.format()) else stringResource(R.string.history_named)
+        if (isFirst) {
+            // The Bank Account may not have arrived yet.
+            stringResource(R.string.history_imported, bankAccounts[saved.bankAccountId]?.bank ?: "–", saved.bookedOn.format())
+        } else {
+            stringResource(R.string.history_named)
+        }
 
     saved.savedBy == BESAVE -> stringResource(R.string.history_recognised)
     else -> {

@@ -46,15 +46,13 @@ import kotlinx.coroutines.withContext
 
 private const val CONTROL_PANEL = "https://enablebanking.com/cp/applications"
 
-private const val ABOUT_BESAVE = "https://github.com/filip-be/be-save"
-
 /** The fields of Enable Banking's form, which is only in English, with what to enter in each. */
 private val FORM = listOf(
     "Allowed redirect URLs (one per line)" to BANK_REDIRECT,
     "Application name" to "BeSave",
     "Application description" to "BeSave",
-    "Privacy URL of the application" to ABOUT_BESAVE,
-    "Terms URL of the application" to ABOUT_BESAVE,
+    "Privacy URL of the application" to "https://filip-be.github.io/be-save/privacy.html",
+    "Terms URL of the application" to "https://filip-be.github.io/be-save/terms.html",
 )
 
 /** Leads the User through registering with Enable Banking, which is needed once per phone, or corrects the id they [registered]. */

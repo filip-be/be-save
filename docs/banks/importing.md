@@ -8,7 +8,7 @@ BeSave imports when the app is opened, at most every six hours, and whenever the
 
 BeSave does with it what the Users did last time with the same Merchant or Payer. If the last payment to Orlen was an Expense in "Paliwo", the new one is too. If the last transfer to a savings account was an Own Transfer, so is the next. Money moved between two Bank Accounts is always an Own Transfer, shown once on each. Everything else waits for a [Review](reviewing.md).
 
-An imported Transaction shows its Bank Account, what the bank wrote about it, and the original amount if it was not in PLN. It can be edited and deleted like any other.
+An imported Transaction shows its Bank Account and the bank, what the bank wrote about it, and the original amount if it was not in PLN. It can be edited and deleted like any other.
 
 <img src="importing.png" width="260" alt="An imported Expense with its Bank Account, the original amount in EUR, what the bank wrote and its History">
 

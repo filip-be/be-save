@@ -15,6 +15,12 @@ Feature: Importing
       | payment from | Pracodawca | an Income in "Wynagrodzenie" |
       | payment to   | Kantor     | an Own Transfer             |
 
+  @id:banks/importing/names-the-bank
+  Scenario: Seeing where a Transaction comes from
+    Given an Expense that was imported from "Codzienne", my Bank Account at ING
+    When I open it
+    Then I see that it comes from "Codzienne" at ING
+
   @id:banks/importing/latest-decision-counts
   Scenario: Correcting an imported Expense changes the next one
     Given an imported Expense at "Decathlon" in "Ubrania"

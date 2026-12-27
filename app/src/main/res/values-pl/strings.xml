@@ -184,7 +184,7 @@
     <string name="dismiss">Odrzuć</string>
     <string name="delete_own_transfer_title">Usunąć ten przelew własny?</string>
     <string name="from_the_bank">Z banku</string>
-    <string name="history_imported">Import z banku, zaksięgowano %s</string>
+    <string name="history_imported">Import z banku %1$s, zaksięgowano %2$s</string>
     <string name="history_recognised">BeSave – rozpoznanie</string>
     <string name="history_dismissed">%1$s – odrzucenie, %2$s</string>
     <string name="undecided">Do sprawdzenia</string>

@@ -31,6 +31,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
 
+/** Serves `docs/`. */
+private const val PAGES = "https://filip-be.github.io/be-save"
+
 private const val NOT_RETURNED = "The last login to ING did not return:"
 
 /** Banks as a User sees them. */
@@ -56,13 +59,14 @@ class BanksAppTest : WholeAppTest() {
             "Allowed redirect URLs (one per line)" to BANK_REDIRECT,
             "Application name" to "BeSave",
             "Application description" to "BeSave",
-            "Privacy URL of the application" to "https://github.com/filip-be/be-save",
-            "Terms URL of the application" to "https://github.com/filip-be/be-save",
+            "Privacy URL of the application" to "$PAGES/privacy.html",
+            "Terms URL of the application" to "$PAGES/terms.html",
         )
         for ((field, content) in fields) {
             clipboard.clearPrimaryClip()
             screen.onNodeWithContentDescription("Copy for “$field”").performScrollTo().performClick()
             screen.waitUntil { copied() == content }
+            if (content.startsWith(PAGES)) assertTrue(File("../docs${content.removePrefix(PAGES)}").exists())
         }
     }
 
@@ -727,6 +731,7 @@ class BanksAppTest : WholeAppTest() {
     // ---- Reviewing
 
     // @id:banks/reviewing/becomes-an-expense
+    // @id:banks/importing/names-the-bank
     @Test
     fun `makes an Expense of a payment to a new Merchant`() {
         val account = bankAccount("Codzienne")
@@ -744,7 +749,7 @@ class BanksAppTest : WholeAppTest() {
         screen.onAllNodesWithText("To review", substring = true).assertCountEquals(0)
         see("${yesterday.format()} · Kino Muza · Codzienne")
         tap("Wyjścia")
-        for (detail in listOf("45.00 PLN", "Codzienne", "Zakup kartą", "Kind: To review → Expense")) see(detail)
+        for (detail in listOf("45.00 PLN", "Codzienne · ING", "Imported from ING, which booked it on ${yesterday.format()}", "Zakup kartą", "Kind: To review → Expense")) see(detail)
         assertEquals("45.00", expensesOnOtherPhone().single().amountPLN.toString())
     }
 

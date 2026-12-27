@@ -14,7 +14,7 @@ import io.github.filipbe.besave.transactions.formatIn
 /** Where a Bank Transaction comes from and what the bank wrote about it. */
 @Composable
 fun BankDetails(ledger: Ledger, bankTransaction: BankTransaction, modifier: Modifier = Modifier) = Column(modifier) {
-    ledger.bankAccounts[bankTransaction.bankAccountId]?.let { Text(it.name, style = MaterialTheme.typography.titleSmall) }
+    ledger.bankAccounts[bankTransaction.bankAccountId]?.let { Text("${it.name} · ${it.bank}", style = MaterialTheme.typography.titleSmall) }
     if (bankTransaction.currency != PLN) Text(bankTransaction.amount.formatIn(bankTransaction.currency))
     if (bankTransaction.name.isNotEmpty()) Text(bankTransaction.name)
     if (bankTransaction.description.isNotEmpty()) {
