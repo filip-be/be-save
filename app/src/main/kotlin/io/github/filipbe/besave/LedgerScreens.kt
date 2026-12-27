@@ -61,6 +61,7 @@ import io.github.filipbe.besave.ledger.syncing.connections
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.overview.OverviewScreen
 import io.github.filipbe.besave.overview.RefundsCountSetting
+import io.github.filipbe.besave.settings.SettingsScreen
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
@@ -111,6 +112,7 @@ private sealed interface Screen : Serializable {
     /** For a new Bank Connection, or to go on with the session that it [renews]. */
     data class PickBank(val renews: String? = null) : Screen
     data class ChooseAccounts(val sessionId: String) : Screen
+    data object Settings : Screen
 }
 
 /** Lets the end of a list scroll out from under the Add Expense button. */
@@ -198,7 +200,11 @@ fun LedgerScreens(
                         IconButton(::close) { Icon(painterResource(R.drawable.back), stringResource(R.string.back)) }
                     }
                 },
-                actions = { if (screen in tabs) AccountMenu(user, model.waiting, { open(Screen.BankAccounts) }, model::signOut) },
+                actions = {
+                    if (screen in tabs) {
+                        AccountMenu(user, model.waiting, { open(Screen.BankAccounts) }, { open(Screen.Settings) }, model::signOut)
+                    }
+                },
             )
         },
         bottomBar = {
@@ -335,6 +341,8 @@ fun LedgerScreens(
                         }
                     }
 
+                    Screen.Settings -> SettingsScreen()
+
                     is Screen.EditIncome -> {
                         val income = ledger.incomeVersions.first { it.version == screen.version }
                         IncomeForm(ledger, income, today, onSaveCategory = model::save) { draft ->
@@ -414,6 +422,7 @@ private fun titleOf(screen: Screen, ledger: Ledger) = stringResource(
         Screen.Registration -> R.string.registration
         is Screen.PickBank -> R.string.connect_bank
         is Screen.ChooseAccounts -> R.string.choose_accounts
+        Screen.Settings -> R.string.settings
     }
 )
 
@@ -473,7 +482,7 @@ private fun TabBar(current: Screen, onOpen: (Screen) -> Unit) = NavigationBar {
 }
 
 @Composable
-private fun AccountMenu(user: String, waiting: Int, onBankAccounts: () -> Unit, onSignOut: () -> Unit) {
+private fun AccountMenu(user: String, waiting: Int, onBankAccounts: () -> Unit, onSettings: () -> Unit, onSignOut: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     var signingOut by rememberSaveable { mutableStateOf(false) }
 
@@ -484,6 +493,10 @@ private fun AccountMenu(user: String, waiting: Int, onBankAccounts: () -> Unit, 
             DropdownMenuItem({ Text(stringResource(R.string.bank_accounts)) }, onClick = {
                 open = false
                 onBankAccounts()
+            })
+            DropdownMenuItem({ Text(stringResource(R.string.settings)) }, onClick = {
+                open = false
+                onSettings()
             })
             DropdownMenuItem({ Text(stringResource(R.string.sign_out)) }, onClick = {
                 open = false

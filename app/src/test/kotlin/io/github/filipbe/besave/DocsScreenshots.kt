@@ -182,6 +182,14 @@ class DocsScreenshots : WholeAppTest() {
     }
 
     @Test
+    fun settings() {
+        open()
+        screen.onNodeWithContentDescription("More").performClick()
+        tap("Settings")
+        shoot("settings/language-and-theme")
+    }
+
+    @Test
     fun syncing() {
         otherUserAdds(*decemberTransactions)
         open()
