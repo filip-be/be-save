@@ -35,13 +35,20 @@ import io.github.filipbe.besave.categories.CategoriesScreen
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.syncing.SyncBanner
 import io.github.filipbe.besave.ledger.syncing.SyncState
+import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.overview.OverviewScreen
 import io.github.filipbe.besave.overview.RefundsCountSetting
 import io.github.filipbe.besave.transactions.Expense
+import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.TransactionList
 import io.github.filipbe.besave.transactions.TransactionScreen
+import io.github.filipbe.besave.transactions.income.IncomeForm
+import io.github.filipbe.besave.transactions.income.addIncome
+import io.github.filipbe.besave.transactions.income.deleteIncome
+import io.github.filipbe.besave.transactions.income.editIncome
+import io.github.filipbe.besave.transactions.income.toDraft
 import io.github.filipbe.besave.transactions.manualentry.ExpenseForm
 import io.github.filipbe.besave.transactions.manualentry.addExpense
 import io.github.filipbe.besave.transactions.manualentry.deleteExpense
@@ -68,6 +75,8 @@ private sealed interface Screen : Serializable {
     data class EditExpense(val version: String) : Screen
     data class AddRefund(val expenseId: String) : Screen
     data class EditRefund(val version: String) : Screen
+    data object AddIncome : Screen
+    data class EditIncome(val version: String) : Screen
 }
 
 /** Lets the end of a list scroll out from under the Add Expense button. */
@@ -98,6 +107,13 @@ fun LedgerScreens(
         if (screens.size == 1) return
         states.removeState(screens.last())
         screens = screens.dropLast(1)
+    }
+
+    /** Replaces a form, and forgets what was filled in there. */
+    fun switchTo(form: Screen) {
+        if (screens.last() == form) return
+        states.removeState(screens.last())
+        screens = screens.dropLast(1) + form
     }
 
     /** Saves a form and closes it, once, however fast the User taps. */
@@ -155,6 +171,7 @@ fun LedgerScreens(
                                     when (transaction) {
                                         is Expense -> Screen.EditExpense(transaction.version)
                                         is Refund -> Screen.EditRefund(transaction.version)
+                                        is Income -> Screen.EditIncome(transaction.version)
                                     }
                                 )
                             },
@@ -163,6 +180,7 @@ fun LedgerScreens(
                                     when (transaction) {
                                         is Expense -> deleteExpense(transaction, user, now)
                                         is Refund -> deleteRefund(transaction, user, now)
+                                        is Income -> deleteIncome(transaction, user, now)
                                     }
                                 }
                             },
@@ -171,9 +189,30 @@ fun LedgerScreens(
                         )
                     }
 
-                    Screen.AddExpense -> ExpenseForm(ledger, edited = null, today) { draft ->
-                        finish(screen) {
-                            model.save { user, now -> addExpense(draft, user, now) }
+                    Screen.AddExpense -> Column {
+                        ExpenseOrIncome(screen, ::switchTo)
+                        ExpenseForm(ledger, edited = null, today) { draft ->
+                            finish(screen) {
+                                model.save { user, now -> addExpense(draft, user, now) }
+                            }
+                        }
+                    }
+
+                    Screen.AddIncome -> Column {
+                        ExpenseOrIncome(screen, ::switchTo)
+                        IncomeForm(ledger, edited = null, today) { draft ->
+                            finish(screen) {
+                                model.save { user, now -> addIncome(draft, user, now) }
+                            }
+                        }
+                    }
+
+                    is Screen.EditIncome -> {
+                        val income = ledger.incomeVersions.first { it.version == screen.version }
+                        IncomeForm(ledger, income, today) { draft ->
+                            finish(screen) {
+                                if (draft != income.toDraft()) model.save { user, now -> editIncome(income, draft, user, now) }
+                            }
                         }
                     }
 
@@ -216,15 +255,34 @@ private fun titleOf(screen: Screen, ledger: Ledger) = stringResource(
         Screen.Overview -> R.string.overview
         Screen.Transactions -> R.string.transactions
         Screen.Categories -> R.string.categories
-        is Screen.OneTransaction -> if (screen.id in ledger.refunds) R.string.refund else R.string.expense
+        is Screen.OneTransaction -> when (screen.id) {
+            in ledger.refunds -> R.string.refund
+            in ledger.incomes -> R.string.income
+            else -> R.string.expense
+        }
         Screen.AddExpense -> R.string.add_expense
         is Screen.EditExpense -> R.string.edit_expense
         is Screen.AddRefund -> R.string.add_refund
         is Screen.EditRefund -> R.string.edit_refund
+        Screen.AddIncome -> R.string.add_income
+        is Screen.EditIncome -> R.string.edit_income
     }
 )
 
-private fun Ledger.transaction(id: String): Transaction? = expenses[id] ?: refunds[id]
+private fun Ledger.transaction(id: String): Transaction? = expenses[id] ?: refunds[id] ?: incomes[id]
+
+/** One button adds both, because Expenses are far more common and should stay one tap away. */
+@Composable
+private fun ExpenseOrIncome(current: Screen, onSwitch: (Screen) -> Unit) = Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+    Choices(
+        options = listOf(
+            Screen.AddExpense to stringResource(R.string.expense),
+            Screen.AddIncome to stringResource(R.string.income),
+        ),
+        isChosen = { it == current },
+        onChoose = onSwitch,
+    )
+}
 
 /** Leaves the screen when what it shows is deleted, here or by another User. */
 @Composable

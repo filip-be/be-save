@@ -1,18 +1,31 @@
 package io.github.filipbe.besave.transactions
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,9 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
+import io.github.filipbe.besave.categories.pickableCategories
+import io.github.filipbe.besave.ledger.Ledger
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -63,6 +80,110 @@ fun DateField(date: LocalDate, problem: DateProblem?, onChange: (LocalDate) -> U
             },
             dismissButton = { TextButton({ picking = false }) { Text(stringResource(R.string.cancel)) } },
         ) { DatePicker(picker) }
+    }
+}
+
+/**
+ * Takes one line, because the full list is long and is only needed to pick another Category.
+ * The one of the edited Transaction, [editedId], can be kept even if it is retired.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CategoryField(
+    ledger: Ledger,
+    forIncome: Boolean,
+    editedId: String?,
+    pickedId: String?,
+    problem: CategoryMissing?,
+    onPick: (String) -> Unit,
+) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+
+    Column {
+        val label = stringResource(R.string.category)
+        val picked = ledger.categories[pickedId]
+        OutlinedButton({ picking = true }) { Text(if (picked == null) label else "$label: ${picked.name}") }
+        problem?.let { ProblemText(it) }
+    }
+    if (picking) {
+        ModalBottomSheet(
+            onDismissRequest = { picking = false },
+            sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                CategoryChoices(ledger, forIncome, editedId, pickedId) {
+                    onPick(it)
+                    picking = false
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryChoices(
+    ledger: Ledger,
+    forIncome: Boolean,
+    editedId: String?,
+    pickedId: String?,
+    onPick: (String) -> Unit,
+) {
+    val current = ledger.categories[editedId]
+    if (current != null && current.retired) {
+        FilterChip(
+            selected = current.id == pickedId,
+            onClick = { onPick(current.id) },
+            label = { Text(stringResource(R.string.retired_category, current.name)) },
+        )
+    }
+    ledger.pickableCategories(forIncome).forEach { (group, categories) ->
+        Column {
+            Text(group.name, style = MaterialTheme.typography.labelMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                categories.forEach { category ->
+                    FilterChip(
+                        selected = category.id == pickedId,
+                        onClick = { onPick(category.id) },
+                        label = { Text(category.name) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A Merchant or a Payer. Shows [suggestions] while the User types, but takes any name. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NameField(label: String, name: String, suggestions: List<String>, onChange: (String) -> Unit) {
+    var suggesting by remember { mutableStateOf(false) }
+    val others = suggestions - name
+    val expanded = suggesting && others.isNotEmpty()
+    val focus = LocalFocusManager.current
+
+    ExposedDropdownMenuBox(expanded, onExpandedChange = { suggesting = it }) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = {
+                onChange(it)
+                suggesting = true
+            },
+            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            label = { Text(label) },
+            singleLine = true,
+        )
+        ExposedDropdownMenu(expanded, onDismissRequest = { suggesting = false }) {
+            others.forEach { suggestion ->
+                DropdownMenuItem(
+                    text = { Text(suggestion) },
+                    onClick = {
+                        onChange(suggestion)
+                        suggesting = false
+                        focus.clearFocus()
+                    },
+                )
+            }
+        }
     }
 }
 

@@ -8,19 +8,25 @@ import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.categoryOf
 import io.github.filipbe.besave.transactions.expenseOf
 import io.github.filipbe.besave.transactions.newestFirst
+import io.github.filipbe.besave.transactions.total
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 
 enum class RefundsCount { WithPurchase, WhenMoneyCameBack }
 
-/** What was spent in a Period. The largest amounts come first. */
+/** What was spent and received in a Period. The largest amounts come first. */
 data class Overview(
     val total: BigDecimal,
     val groups: List<GroupTotal>,
     /** Every month the Period touches, also those without Transactions. */
     val months: List<MonthTotal>,
-)
+    /** The Income Group, or null if there was no Income. */
+    val income: GroupTotal?,
+) {
+    /** What the Users did not spend of their Income. Below zero if they spent more. */
+    val left: BigDecimal? get() = income?.let { it.total - total }
+}
 
 data class GroupTotal(val group: CategoryGroup, val total: BigDecimal, val categories: List<CategoryTotal>)
 
@@ -29,27 +35,27 @@ data class CategoryTotal(val category: Category, val total: BigDecimal, val tran
 data class MonthTotal(val month: YearMonth, val total: BigDecimal)
 
 fun Ledger.overview(period: Period, refundsCount: RefundsCount): Overview {
-    fun countedOn(transaction: Transaction): LocalDate = when (refundsCount) {
-        RefundsCount.WithPurchase -> expenseOf(transaction).date
-        RefundsCount.WhenMoneyCameBack -> transaction.date
-    }
+    fun countedOn(transaction: Transaction): LocalDate =
+        if (transaction is Refund && refundsCount == RefundsCount.WithPurchase) expenseOf(transaction).date else transaction.date
 
     val counted = (expenses.values + refunds.values).filter { countedOn(it) in period }
-
-    val categoryTotals = counted.groupBy(::categoryOf)
-        .map { (category, transactions) -> CategoryTotal(category, spent(transactions), transactions.newestFirst()) }
-        .sortedByDescending { it.total }
-    val groupTotals = categoryTotals.groupBy { groups.getValue(it.category.groupId) }
-        .map { (group, categories) -> GroupTotal(group, categories.sumOf { it.total }, categories) }
-        .sortedByDescending { it.total }
     val byMonth = counted.groupBy { YearMonth.from(countedOn(it)) }
 
     return Overview(
         total = spent(counted),
-        groups = groupTotals,
+        groups = totalsByGroup(counted, ::spent),
         months = period.months().map { MonthTotal(it, spent(byMonth[it].orEmpty())) },
+        income = totalsByGroup(incomes.values.filter { it.date in period }) { it.total() }.singleOrNull(),
     )
 }
+
+private fun <T : Transaction> Ledger.totalsByGroup(transactions: List<T>, totalOf: (List<T>) -> BigDecimal): List<GroupTotal> =
+    transactions.groupBy(::categoryOf)
+        .map { (category, inCategory) -> CategoryTotal(category, totalOf(inCategory), inCategory.newestFirst()) }
+        .sortedByDescending { it.total }
+        .groupBy { groups.getValue(it.category.groupId) }
+        .map { (group, categories) -> GroupTotal(group, categories.sumOf { it.total }, categories) }
+        .sortedByDescending { it.total }
 
 /** Refunds are subtracted, so this can fall below zero. */
 private fun spent(transactions: List<Transaction>): BigDecimal =

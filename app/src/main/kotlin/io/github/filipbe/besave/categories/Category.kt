@@ -21,6 +21,9 @@ data class CategoryGroup(
     override val savedAt: Instant,
 ) : Version
 
+/** The Income Group. All others are for Expenses. */
+val CategoryGroup.isForIncome get() = id == INCOME_GROUP_ID
+
 @Serializable
 data class Category(
     override val id: String,
@@ -41,7 +44,8 @@ fun Ledger.sortedGroups() = groups.values.sortedWith(compareBy(byName) { it.name
 fun Ledger.categoriesIn(group: CategoryGroup) =
     categories.values.filter { it.groupId == group.id }.sortedWith(compareBy(byName) { it.name })
 
-/** The Categories a new Expense can use, by group. A group without any is left out. */
-fun Ledger.pickableCategories(): Map<CategoryGroup, List<Category>> = sortedGroups()
+/** The Categories a new Expense or Income can use, by group. A group without any is left out. */
+fun Ledger.pickableCategories(forIncome: Boolean): Map<CategoryGroup, List<Category>> = sortedGroups()
+    .filter { it.isForIncome == forIncome }
     .associateWith { group -> categoriesIn(group).filterNot { it.retired } }
     .filterValues { it.isNotEmpty() }

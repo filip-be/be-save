@@ -27,8 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.github.filipbe.besave.ADD_BUTTON_SPACE
 import androidx.lifecycle.compose.LifecycleStartEffect
+import io.github.filipbe.besave.ADD_BUTTON_SPACE
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.transactions.Transaction
@@ -67,25 +67,43 @@ fun OverviewScreen(
             Text(stringResource(R.string.total), style = MaterialTheme.typography.labelLarge)
             Text(overview.total.formatPLN(), style = MaterialTheme.typography.displaySmall)
         }
-        if (overview.months.size > 1) MonthBars(overview.months)
-        if (overview.groups.isEmpty()) Text(stringResource(R.string.nothing_recorded), Modifier.padding(16.dp))
-
-        overview.groups.forEach { (group, total, categories) ->
-            TotalRow(group.name, total.formatPLN(), indent = 0) { toggle("group ${group.id}") }
-            if ("group ${group.id}" in openIds) {
-                categories.forEach { (category, total, transactions) ->
-                    TotalRow(category.name, total.formatPLN(), indent = 1) { toggle(category.id) }
-                    if (category.id in openIds) {
-                        Column(Modifier.padding(start = 32.dp)) {
-                            transactions.forEach { TransactionRow(ledger, it, onOpen) }
-                        }
-                    }
-                }
+        overview.income?.let { income ->
+            GroupRows(ledger, income, openIds, ::toggle, onOpen)
+            ListItem(trailingContent = { Text(overview.left!!.formatPLN(), style = MaterialTheme.typography.bodyLarge) }) {
+                Text(stringResource(R.string.left))
             }
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
         }
+        if (overview.months.size > 1) MonthBars(overview.months)
+        if (overview.groups.isEmpty() && overview.income == null) Text(stringResource(R.string.nothing_recorded), Modifier.padding(16.dp))
+
+        overview.groups.forEach { GroupRows(ledger, it, openIds, ::toggle, onOpen) }
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         RefundsSwitch(refundsCount, onRefundsCount)
+    }
+}
+
+/** A Category Group that opens into its Categories, and those into their Transactions. */
+@Composable
+private fun GroupRows(
+    ledger: Ledger,
+    groupTotal: GroupTotal,
+    openIds: List<String>,
+    onToggle: (String) -> Unit,
+    onOpen: (Transaction) -> Unit,
+) {
+    val (group, total, categories) = groupTotal
+    TotalRow(group.name, total.formatPLN(), indent = 0) { onToggle("group ${group.id}") }
+    if ("group ${group.id}" in openIds) {
+        categories.forEach { (category, total, transactions) ->
+            TotalRow(category.name, total.formatPLN(), indent = 1) { onToggle(category.id) }
+            if (category.id in openIds) {
+                Column(Modifier.padding(start = 32.dp)) {
+                    transactions.forEach { TransactionRow(ledger, it, onOpen) }
+                }
+            }
+        }
     }
 }
 

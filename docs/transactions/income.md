@@ -4,9 +4,11 @@ Users want to see what they earn next to what they spend.
 
 ## How it works
 
-An Income has an amount, a date, a Category from the Income Group, and optionally a Payer and a note. A User adds one in the same way as an [Expense](manual-entry.md), and any User can edit or delete it. It is listed among the Transactions with a plus.
+An Income has an amount, a date, a Category from the Income Group, and optionally a Payer and a note. A User adds one with the same button as an [Expense](manual-entry.md), by switching the form to Income, and any User can edit or delete it. Payers are suggested in the same way as Merchants. It is listed among the Transactions with a plus.
 
 The [Overview](../overview/period-overview.md) shows it next to the spending.
+
+<img src="income.png" width="260" alt="The form switched to Income, with an amount and a picked Category">
 
 ## Rules
 
@@ -16,3 +18,4 @@ The [Overview](../overview/period-overview.md) shows it next to the spending.
 ## References
 
 - [Scenarios](income.feature)
+- Code: [transactions/income](../../app/src/main/kotlin/io/github/filipbe/besave/transactions/income)

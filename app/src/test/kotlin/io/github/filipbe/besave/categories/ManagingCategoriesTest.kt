@@ -24,11 +24,21 @@ class ManagingCategoriesTest {
     fun `offers a new Category in a new group`() {
         val withGroup = starterLedger + addGroup("Zwierzęta ", "Anna", NOON)
         val group = withGroup.groups.values.single { it.name == "Zwierzęta" }
-        assertFalse("A group without Categories is not offered", group in withGroup.pickableCategories())
+        assertFalse("A group without Categories is not offered", group in withGroup.pickableCategories(forIncome = false))
 
         val ledger = withGroup + addCategory("Weterynarz", group, "Anna", NOON)
 
-        assertEquals(listOf("Weterynarz"), ledger.pickableCategories().getValue(group).map { it.name })
+        assertEquals(listOf("Weterynarz"), ledger.pickableCategories(forIncome = false).getValue(group).map { it.name })
+    }
+
+    // @id:categories/managing-categories/income-stays-apart
+    @Test
+    fun `keeps Categories for Income and for Expenses apart`() {
+        val income = starterLedger.groups.getValue(INCOME_GROUP_ID)
+
+        assertEquals(listOf(income), starterLedger.groupsOnTheSideOf(income))
+        assertEquals(starterLedger.sortedGroups() - income, starterLedger.groupsOnTheSideOf(transport))
+        assertEquals(setOf(income), starterLedger.pickableCategories(forIncome = true).keys)
     }
 
     // @id:categories/managing-categories/renaming-changes-past-transactions
@@ -102,7 +112,7 @@ class ManagingCategoriesTest {
     private fun Ledger.lastMonthsGroups() =
         overview(Period.Month(YearMonth.from(lastMonth)), RefundsCount.WithPurchase).groups
 
-    private fun Ledger.offers(categoryId: String) = pickableCategories().values.flatten().any { it.id == categoryId }
+    private fun Ledger.offers(categoryId: String) = pickableCategories(forIncome = false).values.flatten().any { it.id == categoryId }
 
     private fun groupOf(ledger: Ledger, category: Category) = ledger.groups.getValue(category.groupId)
 }

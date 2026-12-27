@@ -34,7 +34,7 @@ class DocsScreenshots : WholeAppTest() {
 
     @Test
     fun overview() {
-        otherUserAdds(*decemberTransactions, *earlierTransactions)
+        otherUserAdds(*decemberTransactions, *earlierTransactions, salary)
         open()
         tap("Year")
         shoot("overview/period-overview-year")
@@ -74,6 +74,17 @@ class DocsScreenshots : WholeAppTest() {
     }
 
     @Test
+    fun income() {
+        otherUserAdds(*decemberTransactions, salary)
+        open()
+        tap("Add Expense")
+        tap("Income")
+        fill("Amount in PLN", "180.00")
+        pickCategory("Inne przychody")
+        shoot("transactions/income")
+    }
+
+    @Test
     fun categories() {
         open()
         tap("Categories")
@@ -106,6 +117,8 @@ class DocsScreenshots : WholeAppTest() {
     private val jacket = shopping("240.00", 5, "ubrania", "Reserved", by = "Ben")
     private val dinner = shopping("55.00", 19, "restauracje", "Pizzeria", by = "Ben")
 
+    private val salary = income("3400.00", TODAY.withDayOfMonth(10), payer = "Pracodawca")
+
     private val decemberTransactions = arrayOf(
         shopping("1850.00", 1, "czynsz"),
         shopping("89.00", 3, "internet-i-telefon"),
@@ -130,8 +143,9 @@ class DocsScreenshots : WholeAppTest() {
         ),
     )
 
-    private val earlierTransactions = (1L..11).map {
-        expense("${1900 + it * 137 % 600}.00", TODAY.minusMonths(it), "czynsz")
+    private val earlierTransactions = (1L..11).flatMap {
+        val date = TODAY.minusMonths(it)
+        listOf(expense("${1900 + it * 137 % 600}.00", date, "czynsz"), income("3400.00", date))
     }.toTypedArray()
 
     private fun shopping(amount: String, day: Int, categoryId: String, merchant: String = "", by: String = "Anna"): Expense {

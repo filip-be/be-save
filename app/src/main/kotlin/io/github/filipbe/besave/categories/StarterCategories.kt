@@ -3,6 +3,8 @@ package io.github.filipbe.besave.categories
 import io.github.filipbe.besave.ledger.Ledger
 import java.time.Instant
 
+const val INCOME_GROUP_ID = "przychody"
+
 /**
  * What every new Ledger begins with. All phones create the same versions, so together they end up with one list,
  * and any later edit wins. Never change these, because Ledgers already contain them.
@@ -16,6 +18,7 @@ val starterLedger = Ledger(
         group("osobiste", "Osobiste"),
         group("rozrywka", "Rozrywka"),
         group("inne", "Inne"),
+        group(INCOME_GROUP_ID, "Przychody"),
     ),
     categoryVersions = setOf(
         category("dom", "czynsz", "Czynsz"),
@@ -37,6 +40,9 @@ val starterLedger = Ledger(
         category("rozrywka", "podroze", "Podróże"),
         category("rozrywka", "subskrypcje", "Subskrypcje"),
         category("inne", "inne", "Inne"),
+        category(INCOME_GROUP_ID, "wynagrodzenie", "Wynagrodzenie"),
+        category(INCOME_GROUP_ID, "odsetki", "Odsetki"),
+        category(INCOME_GROUP_ID, "inne-przychody", "Inne przychody"),
     ),
 )
 

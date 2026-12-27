@@ -237,7 +237,104 @@ class BeSaveAppTest : WholeAppTest() {
         assertEquals("300.00", expensesOnOtherPhone().single().amountPLN.toString())
     }
 
+    // ---- Income
+
+    // @id:transactions/income/adds-an-income
+    // @id:transactions/income/offers-only-matching-categories
+    @Test
+    fun `adds an Income with a Payer`() {
+        open()
+
+        tap("Add Expense")
+        tap("Category")
+        see("Paliwo")
+        screen.onNodeWithText("Wynagrodzenie").assertDoesNotExist()
+        tap("Paliwo")
+
+        tap("Income")
+        tap("Category")
+        screen.onNodeWithText("Paliwo").assertDoesNotExist()
+        tap("Wynagrodzenie")
+        fill("Amount in PLN", "5000")
+        fill("Payer (optional)", "Pracodawca")
+        tap("Save")
+
+        tap("Transactions")
+        see("${today.format()} · Pracodawca")
+        tap("+5,000.00 PLN")
+        see("Wynagrodzenie")
+        seePart("Anna added it on")
+        assertEquals("5000.00", incomesOnOtherPhone().single().amountPLN.toString())
+    }
+
+    // @id:transactions/income/edits-and-deletes
+    @Test
+    fun `corrects and deletes an Income another User added`() {
+        otherUserAdds(income("5000.00", today, by = "Ben"))
+        open()
+
+        tap("Transactions")
+        tap("+5,000.00 PLN")
+        tap("Edit")
+        fill("Amount in PLN", "5200")
+        tap("Save")
+        see("Amount: 5,000.00 PLN → 5,200.00 PLN")
+
+        tap("Delete")
+        see("Delete this Income?")
+        screen.onAllNodesWithText("Delete")[1].performClick()
+        see("No Transactions yet")
+        tap("Overview")
+        see("Nothing was recorded in this Period")
+        assertTrue(incomesOnOtherPhone().isEmpty())
+    }
+
+    // @id:transactions/income/refuses-wrong-input
+    @Test
+    fun `says what is wrong with an Income and saves nothing`() {
+        open()
+        tap("Add Expense")
+        tap("Income")
+        tap("Save")
+        see("Pick a Category")
+        pickCategory("Odsetki")
+
+        for ((amount, problem) in mapOf(
+            "0" to "The amount has to be above zero",
+            "1.234" to "The amount can have at most two decimals",
+        )) {
+            fill("Amount in PLN", amount)
+            tap("Save")
+            see(problem)
+        }
+
+        fill("Amount in PLN", "5")
+        pickDate(today, today.plusDays(1))
+        tap("Save")
+        see("The date cannot be in the future")
+
+        screen.onNodeWithContentDescription("Back").performClick()
+        tap("Transactions")
+        see("No Transactions yet")
+    }
+
     // ---- Categories
+
+    // @id:categories/managing-categories/income-stays-apart
+    @Test
+    fun `offers no move between Income and Expenses`() {
+        open()
+        tap("Categories")
+
+        tap("Paliwo")
+        screen.onAllNodesWithText("Dom").assertCountEquals(2) // The heading and the choice.
+        screen.onAllNodesWithText("Przychody").assertCountEquals(1) // Only the heading.
+        tap("Cancel")
+
+        tap("Wynagrodzenie")
+        screen.onAllNodesWithText("Przychody").assertCountEquals(2)
+        screen.onAllNodesWithText("Transport").assertCountEquals(1)
+    }
 
     // @id:categories/managing-categories/adds-a-category
     @Test
@@ -372,6 +469,23 @@ class BeSaveAppTest : WholeAppTest() {
         screen.onAllNodesWithText("-20.00 PLN").assertCountEquals(2)
     }
 
+    // @id:overview/period-overview/shows-income-and-what-is-left
+    @Test
+    fun `shows Income and what is left, down to the Transaction`() {
+        otherUserAdds(expense("460.00", today), income("1000.00", today, payer = "Pracodawca"))
+        open()
+
+        screen.onAllNodesWithText("460.00 PLN").assertCountEquals(2) // The total and the group.
+        see("Left after spending")
+        see("540.00 PLN")
+        see("1,000.00 PLN")
+
+        tap("Przychody")
+        tap("Wynagrodzenie")
+        tap("+1,000.00 PLN")
+        see("Pracodawca")
+    }
+
     // ---- Syncing
 
     // @id:ledger/syncing/offline-change-syncs-when-connection-returns
@@ -398,7 +512,7 @@ class BeSaveAppTest : WholeAppTest() {
     fun `asks for an update when another User has a newer app`() {
         open()
         runBlocking {
-            remote.write("transactions-2020-01.json", """{"formatVersion":2}""", replaces = null)
+            remote.write("transactions-2020-01.json", """{"formatVersion":99}""", replaces = null)
         }
 
         addExpense("42.50")

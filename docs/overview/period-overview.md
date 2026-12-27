@@ -12,7 +12,7 @@ When the Period touches more than one calendar month, bars show the total of eac
 
 A switch decides when Refunds count: with the purchase, which shows what things really cost, or when the money came back, which matches a bank account. The app starts with the first and remembers the choice on the phone.
 
-<img src="period-overview.png" width="260" alt="A month with its total, opened from a Category Group down to Transactions">
+<img src="period-overview.png" width="260" alt="A month with its total, its Income and what is left, opened from a Category Group down to Transactions">
 <img src="period-overview-year.png" width="260" alt="A year with a bar for each month">
 
 ## Rules

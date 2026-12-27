@@ -35,10 +35,14 @@
     <string name="refund">Zwrot</string>
     <string name="add_refund">Dodaj zwrot</string>
     <string name="edit_refund">Edytuj zwrot</string>
+    <string name="income">Przychód</string>
+    <string name="add_income">Dodaj przychód</string>
+    <string name="edit_income">Edytuj przychód</string>
     <string name="amount">Kwota w PLN</string>
     <string name="category">Kategoria</string>
     <string name="date">Data</string>
     <string name="merchant">Kontrahent (opcjonalnie)</string>
+    <string name="payer">Płatnik (opcjonalnie)</string>
     <string name="note">Notatka (opcjonalnie)</string>
     <string name="retired_category">%s (wycofana)</string>
     <string name="no_transactions">Brak transakcji</string>
@@ -53,6 +57,7 @@
     <string name="category_missing">Wybierz kategorię</string>
     <string name="delete_expense_title">Usunąć ten wydatek?</string>
     <string name="delete_refund_title">Usunąć ten zwrot?</string>
+    <string name="delete_income_title">Usunąć ten przychód?</string>
     <string name="delete_warning">Nie można tego cofnąć.</string>
     <string name="refunded_part">Wróciło %1$s z %2$s</string>
     <string name="refunded_all">Wróciła cała kwota</string>
@@ -67,6 +72,7 @@
     <string name="change_date">Data: %1$s → %2$s</string>
     <string name="change_category">Kategoria: %1$s → %2$s</string>
     <string name="change_merchant">Kontrahent: %1$s → %2$s</string>
+    <string name="change_payer">Płatnik: %1$s → %2$s</string>
     <string name="change_note">Notatka: %1$s → %2$s</string>
     <string name="add_group">Dodaj grupę kategorii</string>
     <string name="add_category">Dodaj kategorię</string>
@@ -88,6 +94,7 @@
     <string name="period_later">Później</string>
     <string name="period_range">%1$s – %2$s</string>
     <string name="total">Razem</string>
+    <string name="left">Zostało po wydatkach</string>
     <string name="nothing_recorded">W tym okresie niczego nie zapisano</string>
     <string name="refunds_count">Licz zwroty</string>
     <string name="refunds_with_purchase">Z zakupem</string>

@@ -14,7 +14,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Raise it when the files get details that earlier versions of the app would drop. */
-private const val FORMAT_VERSION = 1
+private const val FORMAT_VERSION = 2
 private const val CATEGORIES_FILE = "categories.json"
 private val LEDGER_FILE = Regex("""categories\.json|transactions-\d{4}-\d{2}\.json""")
 
@@ -23,15 +23,17 @@ class UpdateNeededException : IOException("The app has to be updated")
 
 fun isLedgerFile(name: String) = LEDGER_FILE.matches(name)
 
-/** The Ledger split into its files. Categories come first, because Expenses need them. */
+/** The Ledger split into its files. Categories come first, because Transactions need them. */
 fun Ledger.files(): Map<String, Ledger> {
     val expenses = expenseVersions.groupBy(::fileOf)
     val refunds = refundVersions.groupBy(::fileOf)
+    val incomes = incomeVersions.groupBy(::fileOf)
     return mapOf(CATEGORIES_FILE to Ledger(groupVersions, categoryVersions)) +
-        (expenses.keys + refunds.keys).associateWith { name ->
+        (expenses.keys + refunds.keys + incomes.keys).associateWith { name ->
             Ledger(
                 expenseVersions = expenses[name].orEmpty().toSet(),
                 refundVersions = refunds[name].orEmpty().toSet(),
+                incomeVersions = incomes[name].orEmpty().toSet(),
             )
         }
 }

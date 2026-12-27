@@ -4,7 +4,9 @@ import io.github.filipbe.besave.categories.starterLedger
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.transactions.Expense
+import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.Refund
+import io.github.filipbe.besave.transactions.Transaction
 import java.time.Instant
 import java.time.LocalDate
 
@@ -47,8 +49,34 @@ fun refund(amount: String, of: Expense, date: LocalDate = TODAY, savedAt: Instan
     deleted = false,
 )
 
-/** The starter Categories with these Expenses and Refunds. */
-fun ledgerOf(expenses: List<Expense>, refunds: List<Refund> = emptyList()) =
-    starterLedger + Ledger(expenseVersions = expenses.toSet(), refundVersions = refunds.toSet())
+fun income(
+    amount: String,
+    date: LocalDate = TODAY,
+    categoryId: String = "wynagrodzenie",
+    payer: String = "",
+    by: String = "Anna",
+    savedAt: Instant = YESTERDAY_NOON,
+) = Income(
+    id = newId(),
+    version = newId(),
+    replaces = null,
+    addedAt = savedAt,
+    amountPLN = amount.toBigDecimal(),
+    date = date,
+    categoryId = categoryId,
+    payer = payer,
+    note = "",
+    savedBy = by,
+    savedAt = savedAt,
+    deleted = false,
+)
 
-fun ledgerOf(vararg expenses: Expense) = ledgerOf(expenses.toList())
+/** Only these versions, without the starter Categories. */
+fun versionsOf(transactions: Iterable<Transaction>) = Ledger(
+    expenseVersions = transactions.filterIsInstance<Expense>().toSet(),
+    refundVersions = transactions.filterIsInstance<Refund>().toSet(),
+    incomeVersions = transactions.filterIsInstance<Income>().toSet(),
+)
+
+/** The starter Categories with these Transactions. */
+fun ledgerOf(vararg transactions: Transaction) = starterLedger + versionsOf(transactions.asList())

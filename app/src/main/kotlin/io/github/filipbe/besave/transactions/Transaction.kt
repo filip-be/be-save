@@ -2,6 +2,7 @@
 
 package io.github.filipbe.besave.transactions
 
+import io.github.filipbe.besave.categories.Category
 import io.github.filipbe.besave.ledger.AmountAsNumber
 import io.github.filipbe.besave.ledger.InstantAsText
 import io.github.filipbe.besave.ledger.Ledger
@@ -53,14 +54,42 @@ data class Refund(
     override val deleted: Boolean,
 ) : Transaction
 
-/** The Expense itself, or the one a Refund belongs to. */
-fun Ledger.expenseOf(transaction: Transaction): Expense = when (transaction) {
-    is Expense -> transaction
-    is Refund -> expenses.getValue(transaction.expenseId)
-}
+@Serializable
+data class Income(
+    override val id: String,
+    override val version: String,
+    override val replaces: String?,
+    override val addedAt: Instant,
+    override val amountPLN: BigDecimal,
+    override val date: LocalDate,
+    val categoryId: String,
+    val payer: String,
+    val note: String,
+    override val savedBy: String,
+    override val savedAt: Instant,
+    override val deleted: Boolean,
+) : Transaction
+
+/** All that Users can see and open, in no particular order. */
+val Ledger.transactions: List<Transaction> get() = expenses.values + refunds.values + incomes.values
+
+fun Ledger.expenseOf(refund: Refund): Expense = expenses.getValue(refund.expenseId)
 
 /** A Refund shares the Category of its Expense. */
-fun Ledger.categoryOf(transaction: Transaction) = categories.getValue(expenseOf(transaction).categoryId)
+fun Ledger.categoryOf(transaction: Transaction): Category = categories.getValue(
+    when (transaction) {
+        is Expense -> transaction.categoryId
+        is Refund -> expenseOf(transaction).categoryId
+        is Income -> transaction.categoryId
+    }
+)
+
+/** The Merchant or the Payer, or empty if the User left it out. */
+fun Ledger.otherSideOf(transaction: Transaction): String = when (transaction) {
+    is Expense -> transaction.merchant
+    is Refund -> expenseOf(transaction).merchant
+    is Income -> transaction.payer
+}
 
 fun Iterable<Transaction>.newestFirst() =
     sortedWith(compareByDescending<Transaction> { it.date }.thenByDescending { it.addedAt })
