@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
@@ -61,7 +62,7 @@ fun ReviewScreen(
     today: () -> LocalDate,
     onSwitch: (Decision) -> Unit,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
-    onSave: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
+    onSave: (id: String, change: Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onClose: () -> Unit,
 ) = Column {
     val bankTransaction = ledger.bankTransactions.getValue(before.id)
@@ -74,16 +75,21 @@ fun ReviewScreen(
     val name = if (before is Transaction && before !is Refund) ledger.otherSideOf(before) else bankTransaction.name
 
     fun save(isChanged: Boolean = true, decide: (user: String, now: Instant) -> Transaction) =
-        if (isChanged) onSave { user, now -> decide(before, decide(user, now), now) } else onClose()
+        if (isChanged) onSave(before.id) { user, now -> decide(before, decide(user, now), now) } else onClose()
 
     BankDetails(ledger, bankTransaction, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
-    if (before is BankTransaction) DismissButton { onSave { user, now -> dismiss(before, user, now) } }
+    if (before is BankTransaction) DismissButton { onSave(before.id) { user, now -> dismiss(before, user, now) } }
     if (before is Expense && ledger.refundsOf(before).isNotEmpty()) {
         Text(stringResource(R.string.stays_an_expense), Modifier.padding(horizontal = 16.dp))
     } else {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Choices(decisionsAbout(bankTransaction).map { it to labelOf(it) }, { it == decision }, onSwitch)
         }
+    }
+
+    val others = if (before is BankTransaction) ledger.alsoDecided(before, decision) else 0
+    if (others > 0) {
+        Text(pluralStringResource(R.plurals.also_decides, others, others, bankTransaction.name), Modifier.padding(horizontal = 16.dp))
     }
 
     when (decision) {

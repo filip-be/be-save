@@ -91,11 +91,15 @@ fun Ledger.decide(before: Dated, decision: Transaction, now: Instant): Ledger {
     )
 }
 
-/** The others that wait with the same name, unless that is a Payment Service. */
+/** How many others a Review of [bankTransaction] decides too. A Refund belongs to one Expense, so it decides only one. */
+fun Ledger.alsoDecided(bankTransaction: BankTransaction, decision: Decision) =
+    if (decision == Decision.Refund) 0 else waitingLike(bankTransaction).size
+
+/** The others with an amount in PLN that wait with the same name, unless that is a Payment Service. */
 private fun Ledger.waitingLike(reviewed: BankTransaction): List<BankTransaction> {
     if (isPaymentService(reviewed.name)) return emptyList()
     return toReview.values.filter {
-        it.id != reviewed.id && it.direction == reviewed.direction && isSameName(it.name, reviewed.name)
+        it.id != reviewed.id && it.direction == reviewed.direction && isSameName(it.name, reviewed.name) && it.amountPLN != null
     }
 }
 

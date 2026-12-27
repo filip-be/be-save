@@ -146,6 +146,14 @@
     <string name="application_id">Application id</string>
     <string name="to_review">To review (%d)</string>
     <string name="review">What is it?</string>
+    <plurals name="also_decides">
+        <item quantity="one">Also decides %1$d other from %2$s</item>
+        <item quantity="other">Also decides %1$d others from %2$s</item>
+    </plurals>
+    <string name="others_title">Change others too?</string>
+    <string name="others_question">Others from %1$s are in these Categories. Tick those that should move to “%2$s” as well.</string>
+    <string name="change_others">Change</string>
+    <string name="leave_others">Leave them</string>
     <string name="own_transfer">Own Transfer</string>
     <string name="other_side">Other side (optional)</string>
     <string name="no_name">No name</string>

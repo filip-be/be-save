@@ -609,6 +609,63 @@ class BanksAppTest : WholeAppTest() {
         screen.onAllNodesWithText("200.00 PLN").assertCountEquals(2) // The total and the group.
     }
 
+    // @id:banks/reviewing/decides-all-with-the-same-name
+    @Test
+    fun `says how many others a Review decides`() {
+        otherUserAdds(*Array(3) { bankTransaction("${it + 1}.00", "Kino Muza", day = yesterday) })
+        open()
+        tap("Transactions")
+        tap("Kino Muza")
+        see("Also decides 2 others from Kino Muza")
+        pickCategory("Wyjścia")
+        tap("Save")
+
+        screen.onAllNodesWithText("To review", substring = true).assertCountEquals(0)
+        assertEquals(3, expensesOnOtherPhone().size)
+    }
+
+    // @id:banks/reviewing/changes-others-if-asked
+    @Test
+    fun `asks during a Review whether to change others too`() {
+        otherUserAdds(*decathlon, bankTransaction("7.00", "DECATHLON", day = yesterday))
+        open()
+        tap("Transactions")
+        tap("7.00 PLN")
+        giveHobbyAndChangeOnlyUbrania()
+    }
+
+    // @id:banks/reviewing/changes-others-if-asked
+    @Test
+    fun `asks after an edit whether to change others too`() {
+        otherUserAdds(*decathlon, expense("7.00", yesterday, "wyjscia").copy(merchant = "Decathlon"))
+        open()
+        tap("Transactions")
+        tap("7.00 PLN")
+        tap("Edit")
+        giveHobbyAndChangeOnlyUbrania(before = "Category: Wyjścia")
+    }
+
+    // @id:banks/reviewing/leaves-others-alone
+    @Test
+    fun `leaves the others alone, and asks only about a new Category`() {
+        otherUserAdds(*decathlon)
+        open()
+        tap("Transactions")
+        tap("20.00 PLN")
+        tap("Edit")
+        fill("Amount in PLN", "21")
+        tap("Save")
+        screen.onNodeWithText("Change others too?").assertDoesNotExist()
+
+        tap("Edit")
+        tap("Category: Prezenty")
+        tap("Hobby")
+        tap("Save")
+        see("Change others too?")
+        tap("Leave them")
+        assertEquals(mapOf("10.00" to "ubrania", "21.00" to "hobby"), categoriesOnOtherPhone())
+    }
+
     // @id:banks/reviewing/dismisses-what-is-already-there
     @Test
     fun `dismisses a payment that was typed in earlier`() {
@@ -748,6 +805,32 @@ class BanksAppTest : WholeAppTest() {
 
     private val jacket = expense("200.00", today, "ubrania").copy(merchant = "Zalando")
     private val moneyFromZalando = bankTransaction("80.00", "Zalando", Direction.In, day = today)
+
+    /** An imported Expense and one typed in by hand. */
+    private val decathlon = bankTransaction("10.00", "Decathlon", day = yesterday).let {
+        arrayOf(
+            it,
+            expense("10.00", yesterday, "ubrania", id = it.id).copy(merchant = "Decathlon", replaces = it.version, savedAt = Instant.now().minusSeconds(60)),
+            expense("20.00", yesterday, "prezenty").copy(merchant = "Decathlon"),
+        )
+    }
+
+    private fun giveHobbyAndChangeOnlyUbrania(before: String = "Category") {
+        tap(before)
+        tap("Hobby")
+        tap("Save")
+        see("Prezenty (1)")
+        tap("Ubrania (1)")
+        tap("Change")
+
+        assertEquals(mapOf("7.00" to "hobby", "10.00" to "hobby", "20.00" to "prezenty"), categoriesOnOtherPhone())
+        openAgain()
+        tap("Transactions")
+        tap("10.00 PLN")
+        see("Category: Ubrania → Hobby")
+    }
+
+    private fun categoriesOnOtherPhone() = expensesOnOtherPhone().associate { it.amountPLN.toString() to it.categoryId }
 
     private fun reviewMoneyFromZalando() {
         tap("Transactions")

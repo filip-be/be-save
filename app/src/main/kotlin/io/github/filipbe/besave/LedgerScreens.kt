@@ -44,10 +44,14 @@ import io.github.filipbe.besave.banks.bankaccounts.PickBankScreen
 import io.github.filipbe.besave.banks.bankaccounts.RegistrationScreen
 import io.github.filipbe.besave.banks.bankaccounts.renameBankAccount
 import io.github.filipbe.besave.banks.reviewing.Decision
+import io.github.filipbe.besave.banks.reviewing.OthersDialog
 import io.github.filipbe.besave.banks.reviewing.ReviewScreen
+import io.github.filipbe.besave.banks.reviewing.changeOthersLike
 import io.github.filipbe.besave.banks.reviewing.decisionIn
 import io.github.filipbe.besave.banks.reviewing.decisionsAbout
 import io.github.filipbe.besave.banks.reviewing.deleteOwnTransfer
+import io.github.filipbe.besave.banks.reviewing.othersLike
+import io.github.filipbe.besave.banks.reviewing.withOwnCategory
 import io.github.filipbe.besave.categories.CategoriesScreen
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.syncing.SyncBanner
@@ -63,6 +67,7 @@ import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.TransactionList
 import io.github.filipbe.besave.transactions.TransactionScreen
+import io.github.filipbe.besave.transactions.categoryOf
 import io.github.filipbe.besave.transactions.income.IncomeForm
 import io.github.filipbe.besave.transactions.income.addIncome
 import io.github.filipbe.besave.transactions.income.deleteIncome
@@ -79,6 +84,7 @@ import io.github.filipbe.besave.transactions.refunds.deleteRefund
 import io.github.filipbe.besave.transactions.refunds.editRefund
 import io.github.filipbe.besave.transactions.refunds.toDraft
 import java.io.Serializable
+import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -148,6 +154,17 @@ fun LedgerScreens(
         if (screens.last() != form) return
         close()
         save()
+    }
+
+    /** What the User has just given another Category than others like it have. */
+    var unlikeOthers by rememberSaveable { mutableStateOf<String?>(null) }
+
+    /** Saves a Review or an edit of the Transaction [id], and asks about the others if it got another Category. */
+    fun saveDecision(id: String, change: Ledger.(user: String, now: Instant) -> Ledger) {
+        val before = model.ledger.withOwnCategory(id)?.let(model.ledger::categoryOf)
+        model.save(change)
+        val decided = model.ledger.withOwnCategory(id) ?: return
+        if (model.ledger.categoryOf(decided)?.id != before?.id && model.ledger.othersLike(decided).isNotEmpty()) unlikeOthers = id
     }
     BackHandler(enabled = screens.size > 1) { close() }
 
@@ -278,7 +295,7 @@ fun LedgerScreens(
                         today = today,
                         onSwitch = { switchTo(screen.copy(decision = it)) },
                         onSaveCategory = model::save,
-                        onSave = { change -> finish(screen) { model.save(change) } },
+                        onSave = { id, change -> finish(screen) { saveDecision(id, change) } },
                         onClose = { finish(screen) {} },
                     )
 
@@ -315,7 +332,7 @@ fun LedgerScreens(
                         val income = ledger.incomeVersions.first { it.version == screen.version }
                         IncomeForm(ledger, income, today, onSaveCategory = model::save) { draft ->
                             finish(screen) {
-                                if (draft != income.toDraft()) model.save { user, now -> editIncome(income, draft, user, now) }
+                                if (draft != income.toDraft()) saveDecision(income.id) { user, now -> editIncome(income, draft, user, now) }
                             }
                         }
                     }
@@ -324,7 +341,7 @@ fun LedgerScreens(
                         val expense = ledger.expenseVersions.first { it.version == screen.version }
                         ExpenseForm(ledger, expense, today, onSaveCategory = model::save) { draft ->
                             finish(screen) {
-                                if (draft != expense.toDraft()) model.save { user, now -> editExpense(expense, draft, user, now) }
+                                if (draft != expense.toDraft()) saveDecision(expense.id) { user, now -> editExpense(expense, draft, user, now) }
                             }
                         }
                     }
@@ -350,6 +367,20 @@ fun LedgerScreens(
                 }
             }
         }
+    }
+
+    unlikeOthers?.let(ledger::withOwnCategory)?.let { decided ->
+        OthersDialog(
+            ledger = ledger,
+            decided = decided,
+            onChange = { from ->
+                if (unlikeOthers != null) { // Not a second fast tap.
+                    unlikeOthers = null
+                    model.save { user, _ -> changeOthersLike(decided, from, user) }
+                }
+            },
+            onLeave = { unlikeOthers = null },
+        )
     }
 }
 

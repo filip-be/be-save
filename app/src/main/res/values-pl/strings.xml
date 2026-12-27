@@ -145,6 +145,16 @@
     <string name="application_id">Identyfikator aplikacji</string>
     <string name="to_review">Do sprawdzenia (%d)</string>
     <string name="review">Co to jest?</string>
+    <plurals name="also_decides">
+        <item quantity="one">Dotyczy też %1$d innej: %2$s</item>
+        <item quantity="few">Dotyczy też %1$d innych: %2$s</item>
+        <item quantity="many">Dotyczy też %1$d innych: %2$s</item>
+        <item quantity="other">Dotyczy też %1$d innych: %2$s</item>
+    </plurals>
+    <string name="others_title">Zmienić też inne?</string>
+    <string name="others_question">Inne transakcje (%1$s) są w tych kategoriach. Zaznacz te, które też mają przejść do „%2$s”.</string>
+    <string name="change_others">Zmień</string>
+    <string name="leave_others">Zostaw</string>
     <string name="own_transfer">Przelew własny</string>
     <string name="other_side">Druga strona (opcjonalnie)</string>
     <string name="no_name">Bez nazwy</string>
