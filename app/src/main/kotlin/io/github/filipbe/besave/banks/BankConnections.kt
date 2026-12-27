@@ -19,6 +19,9 @@ import kotlinx.serialization.json.Json
 private val IMPORT_EVERY = Duration.ofHours(6)
 private val RENEW_BEFORE = Duration.ofDays(7)
 
+/** Some banks show older payments, or tell more about them, only this soon after a login. */
+private val SOON_AFTER_LOGIN = Duration.ofHours(1)
+
 /** What this phone needs to reach its User's banks. */
 @Serializable
 data class BankAccess(
@@ -86,12 +89,14 @@ enum class NameRequests {
     /** The bank refused, and a new login may help. */
     NeedLogin,
 
-    /** The User has logged in since. The next refusal is final. */
+    /** The User has logged in since. A refusal soon after that is final. */
     LastTry,
     Refused,
 }
 
 val ConnectedAccount.isImported get() = chosen && !paused
+
+fun BankConnection.isSoonAfterLogin(now: Instant) = now <= loggedInAt + SOON_AFTER_LOGIN
 
 /** Whether the User has to log in again soon, so that imports go on. */
 fun BankConnection.needsRenewal(now: Instant) = endsAt < now + RENEW_BEFORE && accounts.any { it.isImported }

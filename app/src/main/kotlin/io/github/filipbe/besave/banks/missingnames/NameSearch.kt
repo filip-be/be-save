@@ -13,6 +13,7 @@ import io.github.filipbe.besave.banks.PublicAddress
 import io.github.filipbe.besave.banks.SessionEndedException
 import io.github.filipbe.besave.banks.UNKNOWN_TRANSACTION
 import io.github.filipbe.besave.banks.importing.recognise
+import io.github.filipbe.besave.banks.isSoonAfterLogin
 import io.github.filipbe.besave.banks.withAccount
 import io.github.filipbe.besave.banks.withEnded
 import io.github.filipbe.besave.ledger.PhoneLedger
@@ -38,9 +39,10 @@ class NameSearch(
     }
 
     private suspend fun ask(connection: BankConnection, month: YearMonth, now: Instant, userAddress: String?): BankProblem? {
+        val isSoonAfterLogin = connection.isSoonAfterLogin(now)
         for (account in connection.accounts.filter { it.canAskForNames }) {
             try {
-                ask(account, month, userAddress)
+                ask(account, month, userAddress, isSoonAfterLogin)
             } catch (_: SessionEndedException) {
                 connections.change { it.withEnded(connection.sessionId, now) }
                 return null // The User is asked to log in again instead.
@@ -49,7 +51,7 @@ class NameSearch(
                 if (!isRefusal) return BankProblem.NamesNotFound(connection.bank, e)
 
                 // Not from [account], because the bank may have told some names since.
-                val isFinal = connections.access.connections.flatMap { it.accounts }
+                val isFinal = isSoonAfterLogin && connections.access.connections.flatMap { it.accounts }
                     .any { it.id == account.id && it.nameRequests == NameRequests.LastTry }
                 change(account) { it.copy(nameRequests = if (isFinal) NameRequests.Refused else NameRequests.NeedLogin) }
                 return BankProblem.NamesRefused(connection.bank, isFinal)
@@ -58,9 +60,11 @@ class NameSearch(
         return null
     }
 
-    private suspend fun ask(account: ConnectedAccount, month: YearMonth, userAddress: String?) {
+    private suspend fun ask(account: ConnectedAccount, month: YearMonth, userAddress: String?, isSoonAfterLogin: Boolean) {
+        // The ids are new then too, so another login would not help with a payment that the bank cannot find.
+        val isLastTry = isSoonAfterLogin && account.nameRequests == NameRequests.LastTry
         for (bankTransaction in phone.ledger.namelessIn(month, account)) {
-            val name = nameOf(bankTransaction, account, userAddress)
+            val name = nameOf(bankTransaction, account, userAddress, isLastTry)
             if (name != null) {
                 val named = bankTransaction.named(name)
                 phone.add(ledgerWith(listOfNotNull(named, phone.ledger.recognise(named))))
@@ -76,11 +80,10 @@ class NameSearch(
     }
 
     /** Null if the bank does not know it either. */
-    private suspend fun nameOf(bankTransaction: BankTransaction, account: ConnectedAccount, userAddress: String?): String? = try {
+    private suspend fun nameOf(bankTransaction: BankTransaction, account: ConnectedAccount, userAddress: String?, isLastTry: Boolean): String? = try {
         bank.nameOf(account.detailsIds.getValue(bankTransaction.id), account.uid, bankTransaction.direction, userAddress)
     } catch (e: BankException) {
-        // After a new login BeSave asks with new ids, so another login would not help with this one.
-        if (e.error != UNKNOWN_TRANSACTION || account.nameRequests != NameRequests.LastTry) throw e
+        if (e.error != UNKNOWN_TRANSACTION || !isLastTry) throw e
         null
     }
 

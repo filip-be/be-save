@@ -8,6 +8,8 @@ Bank Transactions that wait for a Review are listed by month. If some of a month
 
 If the bank refuses, BeSave stops and offers a new login. After it, BeSave reads the list again, because the bank may call its payments something else by now, and goes on with that month. If the bank still refuses, BeSave says so and does not offer it again.
 
+Some banks, such as Alior, tell names of payments older than about 90 days only soon after a login. So only a refusal within an hour of the login is final. After a later one, BeSave offers a login again.
+
 <img src="missing-names.png" width="260" alt="Bank Transactions to review under the headings of two months, one of which has a button to get two missing names">
 
 ## Rules

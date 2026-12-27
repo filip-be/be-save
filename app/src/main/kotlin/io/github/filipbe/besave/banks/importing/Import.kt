@@ -9,6 +9,7 @@ import io.github.filipbe.besave.banks.PublicAddress
 import io.github.filipbe.besave.banks.SessionEndedException
 import io.github.filipbe.besave.banks.hasImports
 import io.github.filipbe.besave.banks.isImported
+import io.github.filipbe.besave.banks.isSoonAfterLogin
 import io.github.filipbe.besave.banks.missingnames.detailsIds
 import io.github.filipbe.besave.banks.withAccount
 import io.github.filipbe.besave.banks.withEnded
@@ -18,7 +19,6 @@ import io.github.filipbe.besave.transactions.PLN
 import java.io.IOException
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
@@ -30,9 +30,6 @@ private const val DAYS_MOVED = 14L
 
 /** Most banks open no more than this without another login. */
 private const val DAYS_ALWAYS_OPEN = 89L
-
-/** Some banks show older payments only this soon after a login, and then leave them out without an error. */
-private val SOON_AFTER_LOGIN = Duration.ofHours(1)
 
 /** What went wrong with one of the [bank]'s accounts. */
 data class ImportFailure(val bank: String, val reason: IOException)
@@ -61,7 +58,7 @@ class Import(
         var failure: ImportFailure? = null
         for (account in connection.accounts.filter { it.isImported }) {
             try {
-                importFrom(account, connection.loggedInAt, now, today, userAddress)
+                importFrom(account, connection.isSoonAfterLogin(now), now, today, userAddress)
             } catch (_: SessionEndedException) {
                 connections.change { it.withEnded(connection.sessionId, now) }
                 return null // The User is asked to log in again instead.
@@ -72,7 +69,7 @@ class Import(
         return failure
     }
 
-    private suspend fun importFrom(account: ConnectedAccount, loggedInAt: Instant, now: Instant, today: LocalDate, userAddress: String?) {
+    private suspend fun importFrom(account: ConnectedAccount, isSoonAfterLogin: Boolean, now: Instant, today: LocalDate, userAddress: String?) {
         val startsOn = phone.ledger.startingDate?.day ?: return
         val readsAll = account.readSince == null || startsOn < account.readSince
         // The phone's clock may have been ahead.
@@ -91,7 +88,8 @@ class Import(
         phone.add(ledgerWith(bankTransactions + bankTransactions.mapNotNull(phone.ledger::recognise)))
         // Without a new date of the last import, the next one looks at the same days again.
         if (report.hasUndated) throw UndatedException()
-        val isTooLate = since < today.minusDays(DAYS_ALWAYS_OPEN) && now > loggedInAt + SOON_AFTER_LOGIN
+        // Later, some banks leave them out without an error.
+        val isTooLate = since < today.minusDays(DAYS_ALWAYS_OPEN) && !isSoonAfterLogin
         val mayLackOlder = isTooLate || account.mayLackOlder && !readsAll
         connections.change { access ->
             access.withAccount(account.id) {

@@ -27,6 +27,13 @@ Feature: Missing names
     Then I am told that these names stay missing
     And BeSave does not offer to get them any more
 
+  @id:banks/missing-names/login-is-too-old
+  Scenario: The new login is some hours old already
+    Given the bank refused, and I logged in to it again
+    When I ask for the names of an old month hours later, and the bank refuses again
+    Then BeSave offers another login
+    And after it, BeSave gets the names of that month
+
   @id:banks/missing-names/bank-does-not-know
   Scenario: The bank does not know who was paid either
     Given I asked for the missing name of a payment, and the bank does not know it

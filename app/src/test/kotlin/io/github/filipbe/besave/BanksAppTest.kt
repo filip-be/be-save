@@ -506,11 +506,7 @@ class BanksAppTest : WholeAppTest() {
         everyday.payments += Payment("45.00", "Kino Muza", "1", bookedOn = longAgo)
         open()
         connect(everyday to "Codzienne")
-        BankConnections(phoneFolder).run {
-            open()
-            change { access -> access.copy(connections = access.connections.map { it.copy(loggedInAt = Instant.now() - Duration.ofHours(14)) }) }
-        }
-        openAgain()
+        openAgainHoursAfterTheLogin()
         banks.leaveOutOlder += "ING"
         model.startOn(longAgo.minusDays(10))
         seePart("ING may have left out payments older than 90 days")
@@ -648,6 +644,29 @@ class BanksAppTest : WholeAppTest() {
         tap("Transactions")
         see("45.00 PLN")
         screen.onAllNodesWithText("missing name", substring = true).assertCountEquals(1) // Only what the banner says.
+    }
+
+    // @id:banks/missing-names/login-is-too-old
+    @Test
+    fun `offers a login again if the last one was hours ago`() {
+        val (november) = twoMonths
+        everyday.payments += nameless("45.00", "Kino Muza", november)
+        openNameless()
+        banks.tellNoDetails += "ING"
+        tap("Get 1 missing name")
+        openBankAccounts()
+        tap("Log in again")
+        comeBackFromTheBank()
+
+        openAgainHoursAfterTheLogin()
+        tap("Transactions")
+        tap("Get 1 missing name")
+        see("ING refused to tell the missing names. A new login may help.")
+
+        banks.tellNoDetails.clear()
+        tap("Log in to ING to get 1 missing name")
+        comeBackFromTheBank()
+        assertEquals(mapOf("45.00" to "Kino Muza"), waitingOnOtherPhone())
     }
 
     // @id:banks/missing-names/bank-does-not-know
@@ -995,6 +1014,14 @@ class BanksAppTest : WholeAppTest() {
     }
 
     private fun categoriesOnOtherPhone() = expensesOnOtherPhone().associate { it.amountPLN.toString() to it.categoryId }
+
+    private fun openAgainHoursAfterTheLogin() {
+        BankConnections(phoneFolder).run {
+            open()
+            change { access -> access.copy(connections = access.connections.map { it.copy(loggedInAt = Instant.now() - Duration.ofHours(14)) }) }
+        }
+        openAgain()
+    }
 
     /** Two months in the past, whatever today is. */
     private val twoMonths = listOf(2L, 1L).map { today.minusMonths(it).withDayOfMonth(10) }
