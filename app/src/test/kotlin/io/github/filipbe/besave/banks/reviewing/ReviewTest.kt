@@ -5,6 +5,7 @@ import io.github.filipbe.besave.TODAY
 import io.github.filipbe.besave.bankTransaction
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.importing.recognise
+import io.github.filipbe.besave.editExpense
 import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.income
 import io.github.filipbe.besave.ledger.BESAVE
@@ -15,10 +16,9 @@ import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.syncing.sync
 import io.github.filipbe.besave.ledgerOf
+import io.github.filipbe.besave.toDraft
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
-import io.github.filipbe.besave.transactions.manualentry.editExpense
-import io.github.filipbe.besave.transactions.manualentry.toDraft
 import io.github.filipbe.besave.transactions.transactions
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

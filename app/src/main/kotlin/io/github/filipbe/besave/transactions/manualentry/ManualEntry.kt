@@ -3,6 +3,7 @@ package io.github.filipbe.besave.transactions.manualentry
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledger.nextSavedAt
+import io.github.filipbe.besave.merchants.merchantNameOf
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateProblem
@@ -28,9 +29,11 @@ data class ExpenseDraft(
     val note: String = "",
 ) : Serializable
 
-fun Expense.toDraft() = ExpenseDraft(amountPLN.toPlainString(), date, categoryId, merchant, note)
+/** With what its Merchant is called now. */
+fun Ledger.toDraft(expense: Expense) =
+    ExpenseDraft(expense.amountPLN.toPlainString(), expense.date, expense.categoryId, merchantNameOf(expense), expense.note)
 
-fun Ledger.suggestedMerchants(typed: String) = suggestedNames(expenses.values.map { it.merchant }, typed)
+fun Ledger.suggestedMerchants(typed: String) = suggestedNames(expenses.values.map(::merchantNameOf), typed)
 
 /** Everything that keeps a new Expense, or an edit of [edited], from being saved. */
 fun Ledger.problemsWith(draft: ExpenseDraft, edited: Expense?, today: LocalDate): List<Problem> = listOfNotNull(
@@ -79,33 +82,15 @@ fun newExpense(draft: ExpenseDraft, user: String, now: Instant): Expense {
     )
 }
 
-// Each function returns the new version, to be added to the Ledger. Drafts must have no problems.
-
-fun addExpense(draft: ExpenseDraft, user: String, now: Instant) = Ledger(expenseVersions = setOf(newExpense(draft, user, now)))
-
-fun Ledger.editExpense(expense: Expense, draft: ExpenseDraft, user: String, now: Instant) = saveExpense(
-    expense.copy(
-        amountPLN = parseAmount(draft.amount)!!.toLedgerAmount(),
-        date = draft.date,
-        categoryId = draft.categoryId!!,
-        merchant = draft.merchant.trim(),
-        note = draft.note.trim(),
-    ),
-    user,
-    now,
-)
-
-/** Leaves the Refunds alone, so that they return if another User's later edit brings the Expense back. */
-fun Ledger.deleteExpense(expense: Expense, user: String, now: Instant) =
-    saveExpense(expense.copy(deleted = true), user, now)
-
-private fun Ledger.saveExpense(edited: Expense, user: String, now: Instant) = Ledger(
+/** Returns the new version, to be added to the Ledger. Leaves the Refunds alone, so that they return if another User's later edit brings the Expense back. */
+fun Ledger.deleteExpense(expense: Expense, user: String, now: Instant) = Ledger(
     expenseVersions = setOf(
-        edited.copy(
+        expense.copy(
             version = newId(),
-            replaces = edited.version,
+            replaces = expense.version,
             savedBy = user,
-            savedAt = datedVersions.nextSavedAt(edited.id, now),
+            savedAt = datedVersions.nextSavedAt(expense.id, now),
+            deleted = true,
         )
     )
 )

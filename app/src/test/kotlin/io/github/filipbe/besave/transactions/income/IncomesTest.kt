@@ -2,6 +2,7 @@ package io.github.filipbe.besave.transactions.income
 
 import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.TODAY
+import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.income
 import io.github.filipbe.besave.ledgerOf
 import io.github.filipbe.besave.overview.Period
@@ -37,7 +38,7 @@ class IncomesTest {
         val income = income("5000.00", by = "Ben")
         val ledger = ledgerOf(income)
 
-        val edited = ledger + ledger.editIncome(income, income.toDraft().copy(amount = "5200"), "Anna", NOON)
+        val edited = ledger + ledger.decide(income, newIncome(income.toDraft().copy(amount = "5200"), "Anna", NOON), NOON)
         val corrected = edited.incomes.getValue(income.id)
         assertEquals(listOf("5000.00", "5200.00"), edited.historyOf(corrected).map { (it.saved as Income).amountPLN.toString() })
 

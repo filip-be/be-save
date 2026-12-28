@@ -1,11 +1,14 @@
 package io.github.filipbe.besave.banks.reviewing
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
@@ -14,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,8 +28,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.BankTransaction
+import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.merchants.isNewName
+import io.github.filipbe.besave.merchants.merchant
+import io.github.filipbe.besave.merchants.merchantNamed
+import io.github.filipbe.besave.merchants.similarMerchants
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
@@ -62,7 +71,8 @@ fun ReviewScreen(
     today: () -> LocalDate,
     onSwitch: (Decision) -> Unit,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
-    onSave: (id: String, change: Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
+    onDecide: (decide: (user: String, now: Instant) -> Transaction) -> Unit,
+    onDismiss: (BankTransaction) -> Unit,
     onClose: () -> Unit,
 ) = Column {
     val bankTransaction = ledger.bankTransactions.getValue(before.id)
@@ -71,14 +81,20 @@ fun ReviewScreen(
         else -> bankTransaction.amountPLN
     }?.toPlainString().orEmpty()
     val date = if (before is Transaction) before.date else bankTransaction.date
-    // A Refund has no name of its own, and its Expense may be gone by now.
-    val name = if (before is Transaction && before !is Refund) ledger.otherSideOf(before) else bankTransaction.name
+    // The longer name of a Payment Service says more than the service itself.
+    val merchant = ledger.merchantNamed(bankTransaction.name)?.takeUnless { it.savedBy == BESAVE }
+    val name = when {
+        // A Refund has no name of its own, and its Expense may be gone by now.
+        before is Transaction && before !is Refund -> ledger.otherSideOf(before)
+        decision == Decision.Expense && merchant != null -> merchant.name
+        else -> bankTransaction.name
+    }
 
     fun save(isChanged: Boolean = true, decide: (user: String, now: Instant) -> Transaction) =
-        if (isChanged) onSave(before.id) { user, now -> decide(before, decide(user, now), now) } else onClose()
+        if (isChanged) onDecide(decide) else onClose()
 
     BankDetails(ledger, bankTransaction, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
-    if (before is BankTransaction) DismissButton { onSave(before.id) { user, now -> dismiss(before, user, now) } }
+    if (before is BankTransaction) DismissButton { onDismiss(before) }
     if (before is Expense && ledger.refundsOf(before).isNotEmpty()) {
         Text(stringResource(R.string.stays_an_expense), Modifier.padding(horizontal = 16.dp))
     } else {
@@ -95,9 +111,18 @@ fun ReviewScreen(
     when (decision) {
         Decision.Expense -> {
             val edited = before as? Expense
-            val start = edited?.toDraft() ?: ExpenseDraft(amount, date, merchant = name)
-            ExpenseForm(ledger, edited, today, start, onSaveCategory) { draft ->
-                save(draft != edited?.toDraft()) { user, now -> newExpense(draft, user, now) }
+            // Null until the User answers, and empty if it is none of them.
+            var answer by rememberSaveable { mutableStateOf<String?>(null) }
+            val same = answer?.let(ledger::merchant)
+            if (before is BankTransaction && ledger.isNewName(before.name)) {
+                SimilarMerchants(ledger, before.name, answer) { answer = it }
+            }
+            key(same?.id) {
+                val start = edited?.let(ledger::toDraft)
+                    ?: ExpenseDraft(amount, date, same?.categoryId?.takeIf { ledger.categories[it]?.retired == false }, same?.name ?: name)
+                ExpenseForm(ledger, edited, today, start, onSaveCategory) { draft ->
+                    save(draft != start || edited == null) { user, now -> newExpense(draft, user, now).copy(merchantId = same?.id) }
+                }
             }
         }
 
@@ -141,6 +166,22 @@ private fun labelOf(decision: Decision) = stringResource(
         Decision.OwnTransfer -> R.string.own_transfer
     }
 )
+
+/** Asks whether the new [name] is another one of a Merchant that the Users know. The [answer] is the id of that one. */
+@Composable
+private fun SimilarMerchants(ledger: Ledger, name: String, answer: String?, onAnswer: (String) -> Unit) {
+    val similar = remember(ledger, name) { ledger.similarMerchants(name) }
+    if (similar.isEmpty()) return
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Text(stringResource(R.string.is_it_the_same, name))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (merchant in similar) {
+                FilterChip(answer == merchant.id, { onAnswer(merchant.id) }, label = { Text(merchant.name) })
+            }
+            FilterChip(answer == "", { onAnswer("") }, label = { Text(stringResource(R.string.someone_else)) })
+        }
+    }
+}
 
 /** The Expense that the money came back from. */
 @OptIn(ExperimentalMaterial3Api::class)

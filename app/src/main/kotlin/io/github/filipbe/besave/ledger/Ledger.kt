@@ -4,12 +4,18 @@ import io.github.filipbe.besave.banks.BankAccount
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.STARTING_DATE_ID
 import io.github.filipbe.besave.banks.StartingDate
+import io.github.filipbe.besave.banks.importing.findDecisionsToRepeat
 import io.github.filipbe.besave.categories.Category
 import io.github.filipbe.besave.categories.CategoryGroup
+import io.github.filipbe.besave.merchants.Merchant
+import io.github.filipbe.besave.merchants.MerchantName
+import io.github.filipbe.besave.merchants.joinsAmong
+import io.github.filipbe.besave.merchants.unsavedMerchants
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
 import io.github.filipbe.besave.transactions.Refund
+import io.github.filipbe.besave.transactions.Transaction
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -21,6 +27,8 @@ import kotlinx.serialization.Serializable
 data class Ledger(
     @SerialName("groups") val groupVersions: Set<CategoryGroup> = emptySet(),
     @SerialName("categories") val categoryVersions: Set<Category> = emptySet(),
+    @SerialName("merchants") val merchantVersions: Set<Merchant> = emptySet(),
+    @SerialName("merchantNames") val merchantNameVersions: Set<MerchantName> = emptySet(),
     @SerialName("expenses") val expenseVersions: Set<Expense> = emptySet(),
     @SerialName("refunds") val refundVersions: Set<Refund> = emptySet(),
     @SerialName("incomes") val incomeVersions: Set<Income> = emptySet(),
@@ -39,6 +47,16 @@ data class Ledger(
     val groups by lazy { groupVersions.latest() }
 
     val categories by lazy { categoryVersions.latest() }
+
+    private val unsaved by lazy { unsavedMerchants() }
+
+    /** Also those that nobody has saved yet, and those that were joined with another one. */
+    val merchants by lazy { (merchantVersions + unsaved.merchantVersions).latest() }
+
+    val merchantNames by lazy { (merchantNameVersions + unsaved.merchantNameVersions).latest() }
+
+    /** The id of the Merchant that each one was joined with. */
+    val joins by lazy { joinsAmong(merchants.values) }
 
     val bankAccounts by lazy { bankAccountVersions.latest() }
 
@@ -62,6 +80,9 @@ data class Ledger(
 
     val ownTransfers by lazy { counting.only<OwnTransfer>().filterValues { !it.deleted } }
 
+    /** What the Users decided and BeSave may do again. */
+    val decisionsToRepeat: List<Transaction> by lazy { findDecisionsToRepeat() }
+
     /** What the banks reported, whatever was decided about it later. */
     val bankTransactions by lazy { bankTransactionVersions.latest() }
 
@@ -69,11 +90,14 @@ data class Ledger(
     val toReview by lazy { counting.only<BankTransaction>().filterValues { !it.dismissed } }
 
     val size get() =
-        groupVersions.size + categoryVersions.size + bankAccountVersions.size + startingDateVersions.size + datedVersions.size
+        groupVersions.size + categoryVersions.size + merchantVersions.size + merchantNameVersions.size +
+            bankAccountVersions.size + startingDateVersions.size + datedVersions.size
 
     operator fun plus(other: Ledger) = Ledger(
         groupVersions + other.groupVersions,
         categoryVersions + other.categoryVersions,
+        merchantVersions + other.merchantVersions,
+        merchantNameVersions + other.merchantNameVersions,
         expenseVersions + other.expenseVersions,
         refundVersions + other.refundVersions,
         incomeVersions + other.incomeVersions,
@@ -86,6 +110,8 @@ data class Ledger(
     operator fun minus(other: Ledger) = Ledger(
         groupVersions - other.groupVersions,
         categoryVersions - other.categoryVersions,
+        merchantVersions - other.merchantVersions,
+        merchantNameVersions - other.merchantNameVersions,
         expenseVersions - other.expenseVersions,
         refundVersions - other.refundVersions,
         incomeVersions - other.incomeVersions,

@@ -1,19 +1,20 @@
 package io.github.filipbe.besave.banks.importing
 
 import io.github.filipbe.besave.banks.BankTransaction
-import io.github.filipbe.besave.banks.isPaymentService
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.idFrom
 import io.github.filipbe.besave.ledger.latestLast
+import io.github.filipbe.besave.merchants.alwaysAsks
+import io.github.filipbe.besave.merchants.merchantNamed
+import io.github.filipbe.besave.merchants.nameId
+import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
 import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
-import io.github.filipbe.besave.transactions.categoryOf
-import io.github.filipbe.besave.transactions.otherSideOf
 import io.github.filipbe.besave.transactions.transactions
 import java.time.Instant
 
@@ -24,72 +25,112 @@ fun Ledger.recognise(bankTransaction: BankTransaction): Transaction? {
         bankAccounts.values.any { it.number == bankTransaction.otherAccount }
     if (isBetweenBankAccounts) return bankTransaction.toOwnTransfer(BESAVE, savedAt)
 
-    if (isPaymentService(bankTransaction.name)) return null
-    return lastDecisionLike(bankTransaction)
-        ?.takeUnless { categoryOf(it)?.retired == true }
-        ?.let { bankTransaction.decidedLike(it, BESAVE, savedAt) }
+    if (alwaysAsks(bankTransaction.name)) return null
+    return when (val last = lastDecisionLike(bankTransaction)) {
+        is OwnTransfer -> bankTransaction.toOwnTransfer(BESAVE, savedAt)
+        is Income -> if (isActive(last.categoryId)) bankTransaction.decidedLike(last, BESAVE, savedAt) else null
+        is Refund -> null // It belongs to one Expense, which only a User can tell.
+        is Expense, null -> {
+            val merchant = merchantNamed(bankTransaction.name).takeIf { bankTransaction.direction == Direction.Out }
+            val categoryId = merchant?.categoryId?.takeIf(::isActive) ?: return null
+            // One that nobody has saved yet has no id that others could rely on.
+            bankTransaction.toExpense(categoryId, merchant.id.takeIf { merchant in merchantVersions }, merchant.name, BESAVE, savedAt)
+        }
+    }
 }
+
+private fun Ledger.isActive(categoryId: String) = categories[categoryId]?.retired == false
 
 /**
  * The Users' latest decision about the same name, or an Own Transfer about the same account number. Only those go by
  * the number, because a Payment Service uses one account for many Merchants, whose names it may give.
  */
 private fun Ledger.lastDecisionLike(new: BankTransaction): Transaction? {
-    val decisions = transactions.filter { it.savedBy != BESAVE && it.direction == new.direction }
-    val aboutName = decisions.filter { isSameName(nameAtTheBank(it), new.name) }
-    val aboutNumber = decisions.filter { new.otherAccount != null && bankTransactions[it.id]?.otherAccount == new.otherAccount }
+    val aboutNumber = decisionsToRepeat.filter {
+        new.otherAccount != null && it.direction == new.direction && bankTransactions[it.id]?.otherAccount == new.otherAccount && counts(it, new.name)
+    }
     return listOfNotNull(
-        aboutName.maxWithOrNull(latestLast),
+        lastDecisionAbout(new.name, new.direction),
         aboutNumber.maxWithOrNull(latestLast) as? OwnTransfer,
     ).maxWithOrNull(latestLast)
 }
 
-/** The User may have corrected the name, but the bank will send the same one again. */
-fun Ledger.nameAtTheBank(transaction: Transaction) =
-    bankTransactions[transaction.id]?.name ?: otherSideOf(transaction)
+/** The Users' latest decision about money to or from [name] that was not for only one. */
+fun Ledger.lastDecisionAbout(name: String, direction: Direction): Transaction? = decisionsToRepeat
+    .filter { it.direction == direction && isSameName(nameAtTheBank(it), name) && counts(it, name) }
+    .maxWithOrNull(latestLast)
+
+/** What was decided about payments to [name] before a User took it out of its Merchant is forgotten. */
+private fun Ledger.counts(decision: Transaction, name: String): Boolean {
+    if (decision.direction == Direction.In) return true
+    val takenOut = merchantNames[nameId(name)]?.takeIf { it.merchantId == null } ?: return true
+    return decision.savedAt > takenOut.savedAt
+}
+
+/**
+ * What the Users decided, unless it was replaced or deleted since. "Only this one" is not repeated, but it does not
+ * undo what was decided about the same Transaction before.
+ */
+fun Ledger.findDecisionsToRepeat(): List<Transaction> {
+    val current = transactions.associateBy { it.id }
+    return datedVersions.filterIsInstance<Transaction>().filter {
+        val now = current[it.id]
+        it.savedBy != BESAVE && !it.onlyThis && !it.deleted && now != null && (now.onlyThis || now.version == it.version)
+    }
+}
+
+/** The name that the bank sends, or what a User typed in. The User may have corrected it, but the bank will send the same one again. */
+fun Ledger.nameAtTheBank(transaction: Transaction): String = bankTransactions[transaction.id]?.name ?: when (transaction) {
+    is Expense -> transaction.merchant
+    is Refund -> expenses[transaction.expenseId]?.merchant.orEmpty()
+    is Income -> transaction.payer
+    is OwnTransfer -> transaction.otherSide
+}
 
 /**
  * The same decision about another Bank Transaction, or null if a User has to make it. Every phone that decides
  * the same saves the same version.
  */
-fun BankTransaction.decidedLike(earlier: Transaction, savedBy: String, savedAt: Instant): Transaction? {
-    val amountPLN = amountPLN ?: return null
-    return when (earlier) {
-        is Expense -> Expense(
-            id = id,
-            version = idFrom(version, "expense", earlier.categoryId, earlier.merchant, savedBy, savedAt),
-            replaces = version,
-            addedAt = addedAt,
-            amountPLN = amountPLN,
-            date = date,
-            categoryId = earlier.categoryId,
-            merchant = earlier.merchant,
-            note = "",
-            savedBy = savedBy,
-            savedAt = savedAt,
-            deleted = false,
-        )
+fun BankTransaction.decidedLike(earlier: Transaction, savedBy: String, savedAt: Instant): Transaction? = when (earlier) {
+    is Expense -> toExpense(earlier.categoryId, earlier.merchantId, earlier.merchant, savedBy, savedAt)
+    is Income -> toIncome(earlier.categoryId, earlier.payer, savedBy, savedAt)
+    is OwnTransfer -> toOwnTransfer(savedBy, savedAt)
+    is Refund -> null
+}
 
-        is Income -> Income(
-            id = id,
-            version = idFrom(version, "income", earlier.categoryId, earlier.payer, savedBy, savedAt),
-            replaces = version,
-            addedAt = addedAt,
-            amountPLN = amountPLN,
-            date = date,
-            categoryId = earlier.categoryId,
-            payer = earlier.payer,
-            note = "",
-            savedBy = savedBy,
-            savedAt = savedAt,
-            deleted = false,
-        )
+private fun BankTransaction.toExpense(categoryId: String, merchantId: String?, merchant: String, savedBy: String, savedAt: Instant): Expense? {
+    return Expense(
+        id = id,
+        version = idFrom(version, "expense", categoryId, merchantId, merchant, savedBy, savedAt),
+        replaces = version,
+        addedAt = addedAt,
+        amountPLN = amountPLN ?: return null,
+        date = date,
+        categoryId = categoryId,
+        merchant = merchant,
+        note = "",
+        savedBy = savedBy,
+        savedAt = savedAt,
+        deleted = false,
+        merchantId = merchantId,
+    )
+}
 
-        is OwnTransfer -> toOwnTransfer(savedBy, savedAt)
-
-        // It belongs to one Expense, which only a User can tell.
-        is Refund -> null
-    }
+private fun BankTransaction.toIncome(categoryId: String, payer: String, savedBy: String, savedAt: Instant): Income? {
+    return Income(
+        id = id,
+        version = idFrom(version, "income", categoryId, payer, savedBy, savedAt),
+        replaces = version,
+        addedAt = addedAt,
+        amountPLN = amountPLN ?: return null,
+        date = date,
+        categoryId = categoryId,
+        payer = payer,
+        note = "",
+        savedBy = savedBy,
+        savedAt = savedAt,
+        deleted = false,
+    )
 }
 
 private fun BankTransaction.toOwnTransfer(savedBy: String, savedAt: Instant): OwnTransfer? {

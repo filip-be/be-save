@@ -75,7 +75,7 @@ class BeSaveAppTest : WholeAppTest() {
     // @id:transactions/manual-entry/suggests-known-merchants
     @Test
     fun `picks a Merchant that is already in the Ledger`() {
-        otherUserAdds(expense("50.00", yesterday).copy(merchant = "Biedronka"))
+        otherUserAdds(expense("50.00", yesterday, "zakupy-spozywcze").copy(merchant = "Biedronka"))
         open()
 
         tap("Add Expense")

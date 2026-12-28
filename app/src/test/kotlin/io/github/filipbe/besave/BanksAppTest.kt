@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import io.github.filipbe.besave.banks.BANK_REDIRECT
 import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.BankRedirect
+import io.github.filipbe.besave.banks.importing.recognise
 import io.github.filipbe.besave.banks.startOn
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
@@ -855,23 +856,25 @@ class BanksAppTest : WholeAppTest() {
 
     // @id:banks/reviewing/leaves-others-alone
     @Test
-    fun `leaves the others alone, and asks only about a new Category`() {
-        otherUserAdds(*decathlon)
+    fun `leaves the others alone if only this one is different, and asks only about a new Category`() {
+        val (payment, imported, typedIn) = decathlon
+        otherUserAdds(payment, imported, (typedIn as Expense).copy(categoryId = "ubrania"))
         open()
         tap("Transactions")
         tap("20.00 PLN")
         tap("Edit")
         fill("Amount in PLN", "21")
         tap("Save")
-        screen.onNodeWithText("Change others too?").assertDoesNotExist()
+        screen.onNodeWithText("Only this one?").assertDoesNotExist()
 
         tap("Edit")
-        tap("Category: Prezenty")
+        tap("Category: Ubrania")
         tap("Hobby")
         tap("Save")
-        see("Change others too?")
-        tap("Leave them")
+        see("Only this one?")
+        tap("Only this one")
         assertEquals(mapOf("10.00" to "ubrania", "21.00" to "hobby"), categoriesOnOtherPhone())
+        assertEquals("ubrania", (ledgerOnOtherPhone().recognise(bankTransaction("5.00", "Decathlon")) as Expense).categoryId)
     }
 
     // @id:banks/reviewing/dismisses-what-is-already-there
@@ -910,6 +913,7 @@ class BanksAppTest : WholeAppTest() {
         tap("Edit")
         tap("Own Transfer")
         tap("Save")
+        tap("From now on")
 
         see("Kind: Expense → Own Transfer")
         goBack()
@@ -1029,7 +1033,7 @@ class BanksAppTest : WholeAppTest() {
         tap("Save")
         see("Prezenty (1)")
         tap("Ubrania (1)")
-        tap("Change")
+        tap("From now on")
 
         assertEquals(mapOf("7.00" to "hobby", "10.00" to "hobby", "20.00" to "prezenty"), categoriesOnOtherPhone())
         openAgain()

@@ -42,7 +42,7 @@ fun ExpenseForm(
     ledger: Ledger,
     edited: Expense?,
     today: () -> LocalDate,
-    start: ExpenseDraft = edited?.toDraft() ?: ExpenseDraft(date = today()),
+    start: ExpenseDraft = edited?.let(ledger::toDraft) ?: ExpenseDraft(date = today()),
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onSave: (ExpenseDraft) -> Unit,
 ) {

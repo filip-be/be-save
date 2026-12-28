@@ -55,32 +55,15 @@ fun newIncome(draft: IncomeDraft, user: String, now: Instant): Income {
     )
 }
 
-// Each function returns the new version, to be added to the Ledger. Drafts must have no problems.
-
-fun addIncome(draft: IncomeDraft, user: String, now: Instant) = Ledger(incomeVersions = setOf(newIncome(draft, user, now)))
-
-fun Ledger.editIncome(income: Income, draft: IncomeDraft, user: String, now: Instant) = saveIncome(
-    income.copy(
-        amountPLN = parseAmount(draft.amount)!!.toLedgerAmount(),
-        date = draft.date,
-        categoryId = draft.categoryId!!,
-        payer = draft.payer.trim(),
-        note = draft.note.trim(),
-    ),
-    user,
-    now,
-)
-
-fun Ledger.deleteIncome(income: Income, user: String, now: Instant) =
-    saveIncome(income.copy(deleted = true), user, now)
-
-private fun Ledger.saveIncome(edited: Income, user: String, now: Instant) = Ledger(
+/** Returns the new version, to be added to the Ledger. */
+fun Ledger.deleteIncome(income: Income, user: String, now: Instant) = Ledger(
     incomeVersions = setOf(
-        edited.copy(
+        income.copy(
             version = newId(),
-            replaces = edited.version,
+            replaces = income.version,
             savedBy = user,
-            savedAt = datedVersions.nextSavedAt(edited.id, now),
+            savedAt = datedVersions.nextSavedAt(income.id, now),
+            deleted = true,
         )
     )
 )

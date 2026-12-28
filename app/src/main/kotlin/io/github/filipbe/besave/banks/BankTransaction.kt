@@ -42,4 +42,4 @@ data class BankTransaction(
 ) : Dated
 
 /** Whether two names mean the same Merchant or Payer. No name is never the same as another. */
-fun isSameName(one: String, other: String) = one.isNotBlank() && one.trim().equals(other.trim(), ignoreCase = true)
+fun isSameName(one: String, other: String) = one.isNotBlank() && one.trim().lowercase() == other.trim().lowercase()

@@ -2,11 +2,11 @@ package io.github.filipbe.besave.transactions.history
 
 import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.YESTERDAY_NOON
+import io.github.filipbe.besave.editExpense
 import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.ledgerOf
+import io.github.filipbe.besave.toDraft
 import io.github.filipbe.besave.transactions.Expense
-import io.github.filipbe.besave.transactions.manualentry.editExpense
-import io.github.filipbe.besave.transactions.manualentry.toDraft
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

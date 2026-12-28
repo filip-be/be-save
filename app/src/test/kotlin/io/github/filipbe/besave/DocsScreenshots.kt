@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.filipbe.besave.banks.BankConnection
 import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.ConnectedAccount
+import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
 import io.github.filipbe.besave.transactions.Direction
@@ -151,6 +152,31 @@ class DocsScreenshots : WholeAppTest() {
 
         tap("510.00 PLN")
         shoot("banks/importing")
+    }
+
+    @Test
+    fun merchants() {
+        val names = listOf("BIEDRONKA 1234", "BIEDRONKA 77 WARSZAWA").map { bankTransaction("20.00", it, bankAccount = everyday) }
+        val shop = expense("20.00", names[0].date, "zakupy-spozywcze").copy(merchant = "Biedronka")
+        val reviewed = names.fold(ledgerOf(*decemberTransactions, *names.toTypedArray())) { ledger, payment ->
+            ledger + ledger.decide(payment, shop, NOON)
+        }
+        val similar = bankTransaction("24.90", "BIEDRONKA 5 POZNAŃ", day = TODAY.withDayOfMonth(23), bankAccount = everyday, description = "Płatność kartą 23.12.2026 Poznań PL")
+        otherUserAdds(Ledger(bankAccountVersions = setOf(everyday, savings)))
+        otherUserAdds(reviewed)
+        otherUserAdds(similar)
+        open()
+        tap("Merchants")
+        shoot("merchants/managing-merchants-list")
+
+        tap("Biedronka")
+        shoot("merchants/managing-merchants")
+        screen.onNodeWithContentDescription("Back").performClick()
+
+        tap("Transactions")
+        tap("BIEDRONKA 5 POZNAŃ")
+        tap("Biedronka")
+        shoot("merchants/managing-merchants-similar")
     }
 
     @Test
