@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Raise it when the files get details that earlier versions of the app would drop. */
-private const val FORMAT_VERSION = 4
+private const val FORMAT_VERSION = 5
 private const val CATEGORIES_FILE = "categories.json"
 private const val MERCHANTS_FILE = "merchants.json"
 private const val BANK_ACCOUNTS_FILE = "bank-accounts.json"

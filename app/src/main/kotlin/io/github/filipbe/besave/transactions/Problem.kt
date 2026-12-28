@@ -33,3 +33,16 @@ data object MerchantMissing : Problem
 data object PayerMissing : Problem
 
 data object CategoryMissing : Problem
+
+/** Something is wrong with one Part. */
+data class PartProblem(val partId: String, val problem: Problem) : Problem
+
+/** The Parts do not make up the Expense. */
+sealed interface PartsProblem : Problem {
+    data object OnlyOne : PartsProblem
+
+    /** Below zero if they are more than the Expense. */
+    data class NotAddingUp(val left: BigDecimal) : PartsProblem
+
+    data class RefundedOneRemoved(val amount: BigDecimal) : PartsProblem
+}

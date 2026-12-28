@@ -18,10 +18,15 @@ import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
+import io.github.filipbe.besave.transactions.Part
 import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.categoryOf
 import io.github.filipbe.besave.transactions.otherSideOf
+import io.github.filipbe.besave.transactions.splitting.isDivided
+import io.github.filipbe.besave.transactions.splitting.shareOf
+import io.github.filipbe.besave.transactions.splitting.shares
+import io.github.filipbe.besave.transactions.splitting.surprisedBy
 import io.github.filipbe.besave.transactions.transactions
 import java.time.Instant
 
@@ -35,7 +40,25 @@ data class Question(
     /** Where the money goes from now on, if that is another Merchant. */
     val merchant: String?,
     val others: Map<Category, List<Transaction>>,
+    /** The Part that it is about, or null if it is about a whole one. */
+    val partId: String? = null,
 )
+
+/**
+ * What to ask before [decision] about [before] is saved, one after the other. If the User opened it as [onlyThis] one,
+ * or divided it, only its Parts at a Merchant that BeSave knows can be a surprise.
+ */
+fun Ledger.questionsAbout(before: Dated?, decision: Transaction, now: Instant, onlyThis: Boolean = false): List<Question> = when {
+    decision is Expense && decision.isDivided -> decision.parts.mapNotNull { questionAbout(it, before, decision) }
+    onlyThis -> emptyList()
+    else -> listOfNotNull(questionAbout(before, decision, now))
+}
+
+private fun Ledger.questionAbout(part: Part, before: Dated?, decision: Expense): Question? {
+    val merchant = surprisedBy(before, decision, part) ?: return null
+    val share = decision.shareOf(part).copy(id = (before ?: decision).id, merchantId = merchant.id)
+    return Question(merchant.name, categoryOf(share), merchant = null, othersLike(share), part.id)
+}
 
 /** What to ask before [decision] about [before] is saved, or null if it is no surprise. */
 fun Ledger.questionAbout(before: Dated?, decision: Transaction, now: Instant): Question? {
@@ -85,12 +108,13 @@ fun Ledger.isUnusual(before: Dated?, decision: Transaction): Boolean {
     }
 }
 
-/** The Expenses at the same Merchant, or Incomes from the same Payer, that are in other Categories than [transaction]. */
+/** The other Expenses and Parts at the same Merchant, or Incomes from the same Payer, that are in other Categories than [transaction]. */
 fun Ledger.othersLike(transaction: Transaction): Map<Category, List<Transaction>> {
     val others = when (transaction) {
         is Expense -> {
             val merchant = merchantOf(transaction)?.takeUnless { it.alwaysAsk }
-            expenses.values.filter { merchant != null && merchantOf(it)?.id == merchant.id }
+            expenses.values.filter { it.id != transaction.id }.flatMap { it.shares }
+                .filter { merchant != null && merchantOf(it)?.id == merchant.id }
         }
         is Income -> {
             val name = nameAtTheBank(transaction)
@@ -109,11 +133,24 @@ fun Ledger.changeOthersLike(decided: Transaction, from: Set<String>, user: Strin
     if (from.isEmpty()) return Ledger()
     val category = categoryOf(decided)!!
     val others = othersLike(decided).filterKeys { it.id in from }.values.flatten()
-    return ledgerWith(others.map { it.movedTo(category, user, datedVersions.nextSavedAt(it.id, decided.savedAt.minusMillis(1))) })
+    return ledgerWith(
+        others.groupBy { it.id }.map { (id, shares) ->
+            val whole = expenses[id] ?: incomes.getValue(id)
+            whole.movedTo(category, shares, user, datedVersions.nextSavedAt(id, decided.savedAt.minusMillis(1)))
+        }
+    )
 }
 
-private fun Transaction.movedTo(category: Category, user: String, savedAt: Instant): Transaction = when (this) {
-    is Expense -> copy(version = newId(), replaces = version, categoryId = category.id, savedBy = user, savedAt = savedAt)
+/** If it is divided, only the Parts among these [shares] move. */
+private fun Transaction.movedTo(category: Category, shares: List<Transaction>, user: String, savedAt: Instant): Transaction = when (this) {
+    is Expense -> copy(
+        version = newId(),
+        replaces = version,
+        categoryId = category.id.takeUnless { isDivided },
+        parts = parts.map { if (shareOf(it) in shares) it.copy(categoryId = category.id) else it },
+        savedBy = user,
+        savedAt = savedAt,
+    )
     is Income -> copy(version = newId(), replaces = version, categoryId = category.id, savedBy = user, savedAt = savedAt)
     is Refund, is OwnTransfer -> error("It has no Category of its own")
 }

@@ -131,8 +131,8 @@ fun ReviewScreen(
             ExpenseField(ledger, expense, name, date) { expenseId = it.id }
             if (expense != null) {
                 val edited = (before as? Refund)?.takeIf { it.expenseId == expense.id }
-                RefundForm(ledger, expense, edited, today, edited?.toDraft() ?: RefundDraft(amount, date)) { draft ->
-                    save(draft != edited?.toDraft()) { user, now -> newRefund(draft, expense, user, now) }
+                RefundForm(ledger, expense, edited, today, edited?.let(ledger::toDraft) ?: RefundDraft(amount, date)) { draft ->
+                    save(draft != edited?.let(ledger::toDraft)) { user, now -> newRefund(draft, expense, user, now) }
                 }
             }
         }

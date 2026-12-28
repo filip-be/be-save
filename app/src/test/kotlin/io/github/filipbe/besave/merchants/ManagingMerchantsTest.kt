@@ -627,7 +627,7 @@ class ManagingMerchantsTest {
     private fun Ledger.recognised(name: String, direction: Direction = Direction.Out) = recognise(bankTransaction("7.00", name, direction))
         ?.also { assertEquals(BESAVE, it.savedBy) }
 
-    private fun Ledger.next(name: String): Pair<String, String>? = (recognised(name) as Expense?)
+    private fun Ledger.next(name: String): Pair<String, String?>? = (recognised(name) as Expense?)
         ?.let { (this + ledgerWith(listOf(it))).at(it.id) }
 
     private fun Ledger.at(id: String) = expenses.getValue(id).let { otherSideOf(it) to it.categoryId }

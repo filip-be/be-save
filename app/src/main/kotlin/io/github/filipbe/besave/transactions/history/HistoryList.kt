@@ -12,13 +12,16 @@ import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.ledger.latestLast
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
+import io.github.filipbe.besave.transactions.Part
 import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.format
 import io.github.filipbe.besave.transactions.formatPLN
+import io.github.filipbe.besave.transactions.splitting.describe
 
 @Composable
 fun HistoryList(ledger: Ledger, transaction: Transaction) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -77,6 +80,7 @@ private fun Changes(ledger: Ledger, saved: Dated, before: Dated) {
     // A Refund has no name of its own.
     if (saved !is Refund && before !is Refund) Change(name, nameIn(before), nameIn(saved))
     Change(R.string.change_note, noteIn(before), noteIn(saved))
+    Change(R.string.change_parts, ledger.partsIn(before), ledger.partsIn(saved))
 }
 
 @Composable
@@ -125,6 +129,17 @@ private fun Ledger.categoryIn(version: Dated): String {
     }
     return categories[id]?.name.orEmpty()
 }
+
+/** The Parts of an Expense, or the one that a Refund belonged to. */
+private fun Ledger.partsIn(version: Dated): String = when (version) {
+    is Expense -> version.parts
+    is Refund -> {
+        // A later version of the Expense may no longer have it.
+        val expense = expenseVersions.filter { it.id == version.expenseId }.sortedWith(latestLast).findLast { version.partId in it.parts.map(Part::id) }
+        listOfNotNull(expense?.parts?.find { it.id == version.partId })
+    }
+    else -> emptyList()
+}.joinToString { describe(it, it.merchant) }
 
 @Composable
 private fun Change(label: Int, before: String, after: String) {

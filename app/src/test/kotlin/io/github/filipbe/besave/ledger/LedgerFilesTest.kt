@@ -31,7 +31,7 @@ class LedgerFilesTest {
         val json = Ledger(expenseVersions = setOf(expense)).toJson()
 
         assertEquals(
-            """{"formatVersion":4,"expenses":[{"id":"e1","version":"v1","replaces":null,""" +
+            """{"formatVersion":5,"expenses":[{"id":"e1","version":"v1","replaces":null,""" +
                 """"addedAt":"2026-12-24T12:00:00Z","amountPLN":42.50,"date":"2026-11-30","categoryId":"ubrania",""" +
                 """"merchant":"","note":"","savedBy":"Anna","savedAt":"2026-12-24T12:00:00Z","deleted":false}]}""",
             json,
@@ -51,8 +51,8 @@ class LedgerFilesTest {
     fun `reads files from earlier versions of the app`() {
         val json = Ledger(expenseVersions = setOf(expense)).toJson()
 
-        for (version in 1..3) {
-            val earlier = json.replace("\"formatVersion\":4", "\"formatVersion\":$version")
+        for (version in 1..4) {
+            val earlier = json.replace("\"formatVersion\":5", "\"formatVersion\":$version")
             assertEquals(Ledger(expenseVersions = setOf(expense)), ledgerFrom(earlier))
         }
     }

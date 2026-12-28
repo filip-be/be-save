@@ -15,6 +15,10 @@ import io.github.filipbe.besave.transactions.Problem
 import io.github.filipbe.besave.transactions.amountProblem
 import io.github.filipbe.besave.transactions.parseAmount
 import io.github.filipbe.besave.transactions.refunds.refundsOf
+import io.github.filipbe.besave.transactions.splitting.PartDraft
+import io.github.filipbe.besave.transactions.splitting.partDraftsOf
+import io.github.filipbe.besave.transactions.splitting.partsProblems
+import io.github.filipbe.besave.transactions.splitting.toPart
 import io.github.filipbe.besave.transactions.toLedgerAmount
 import io.github.filipbe.besave.transactions.total
 import java.io.Serializable
@@ -32,11 +36,20 @@ data class ExpenseDraft(
     val note: String = "",
     /** Null if [merchant] is a new one. */
     val merchantId: String? = null,
+    /** Empty unless the User divides it. Then its own Category does not count. */
+    val parts: List<PartDraft> = emptyList(),
 ) : Serializable
 
 /** With what its Merchant is called now. */
-fun Ledger.toDraft(expense: Expense) =
-    ExpenseDraft(expense.amountPLN.toPlainString(), expense.date, expense.categoryId, merchantNameOf(expense), expense.note, merchantOf(expense)?.id)
+fun Ledger.toDraft(expense: Expense) = ExpenseDraft(
+    amount = expense.amountPLN.toPlainString(),
+    date = expense.date,
+    categoryId = expense.categoryId,
+    merchant = merchantNameOf(expense),
+    note = expense.note,
+    merchantId = merchantOf(expense)?.id,
+    parts = partDraftsOf(expense),
+)
 
 /** As long as the User has picked no Category, it is the one of the Merchant. */
 fun Ledger.withUsualCategory(draft: ExpenseDraft) = draft.copy(categoryId = draft.categoryId ?: usualCategoryId(draft.merchantId))
@@ -46,8 +59,8 @@ fun Ledger.problemsWith(draft: ExpenseDraft, edited: Expense?, today: LocalDate)
     amountProblem(draft, edited),
     dateProblem(draft, edited, today),
     MerchantMissing.takeIf { draft.merchant.isBlank() },
-    CategoryMissing.takeIf { draft.categoryId == null },
-)
+    CategoryMissing.takeIf { draft.categoryId == null && draft.parts.isEmpty() },
+) + partsProblems(draft, edited)
 
 /**
  * Users who are offline can together refund more than the Expense, and then only lowering its amount further is refused.
@@ -80,13 +93,14 @@ fun newExpense(draft: ExpenseDraft, user: String, now: Instant): Expense {
         addedAt = addedAt,
         amountPLN = parseAmount(draft.amount)!!.toLedgerAmount(),
         date = draft.date,
-        categoryId = draft.categoryId!!,
+        categoryId = if (draft.parts.isEmpty()) draft.categoryId!! else null,
         merchant = draft.merchant.trim(),
         note = draft.note.trim(),
         savedBy = user,
         savedAt = addedAt,
         deleted = false,
         merchantId = draft.merchantId,
+        parts = draft.parts.map { it.toPart(draft.merchant) },
     )
 }
 
