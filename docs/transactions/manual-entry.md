@@ -4,7 +4,7 @@ Users record an Expense right after paying, often in a hurry, so an amount and a
 
 ## How it works
 
-An Expense has an amount, a Merchant, a Category, a date, and optionally a note. Its date starts as today. The app records who added it.
+An Expense has an amount, a Merchant, a Category, a date, and optionally a note. Instead of one Category, it can be [divided](splitting.md) into Parts. Its date starts as today. The app records who added it.
 
 The form shows only the picked Merchant and the picked Category. Tapping one opens the full list.
 
