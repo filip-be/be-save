@@ -138,19 +138,22 @@ class DocsScreenshots : WholeAppTest() {
         )
         val decision = expense("510.00", hotel.date, "podroze", id = hotel.id)
             .copy(addedAt = hotel.addedAt, replaces = hotel.version, merchant = "Hotel Berlin", savedAt = NOON)
-        val cinema = bankTransaction(
-            "45.00", "KINO MUZA", day = TODAY.withDayOfMonth(23), bankAccount = everyday, description = "Płatność kartą 23.12.2026 Poznań PL",
-        )
-        val moneyBack = bankTransaction("80.00", "ZALANDO SE", Direction.In, day = TODAY.withDayOfMonth(22), bankAccount = everyday)
+        val waiting = listOf("45.00" to 23, "18.50" to 16, "45.00" to 9).map { (amount, day) -> waiting(amount, "KINO MUZA", day) } +
+            waiting("26.00", "KINO MUZA BAR", 16) + listOf(22, 15).map { waiting("12.40", "PIEKARNIA U ANI", it) }
+        val moneyBack = bankTransaction("80.00", "RESERVED", Direction.In, day = TODAY.withDayOfMonth(22), bankAccount = everyday)
         otherUserAdds(Ledger(bankAccountVersions = setOf(everyday, savings)))
-        otherUserAdds(*decemberTransactions, hotel, decision, cinema, moneyBack)
+        otherUserAdds(*decemberTransactions, hotel, decision, moneyBack, *waiting.toTypedArray())
         open()
         tap("Transactions")
         shoot("banks/reviewing-list")
 
         tap("KINO MUZA")
+        tap("KINO MUZA BAR (1)")
         pickCategory("Wyjścia")
         shoot("banks/reviewing")
+        tap("18.50 PLN")
+        shoot("banks/reviewing-separately")
+        screen.onNodeWithContentDescription("Back").performClick()
         screen.onNodeWithContentDescription("Back").performClick()
 
         tap("510.00 PLN")
@@ -247,6 +250,10 @@ class DocsScreenshots : WholeAppTest() {
         open()
         shoot("access/app-lock")
     }
+
+    private fun waiting(amount: String, name: String, day: Int) = bankTransaction(
+        amount, name, day = TODAY.withDayOfMonth(day), bankAccount = everyday, description = "Płatność kartą $day.12.2026 Poznań PL",
+    )
 
     private val everyday = bankAccount("Codzienne", "10000000000000000000000123")
     private val savings = bankAccount("Oszczędności", "10000000000000000000000456")

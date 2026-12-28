@@ -14,7 +14,7 @@ When a User later picks another Category for a payment to a Merchant, also for o
 
 A list of all Merchants shows their Categories. There, Users rename a Merchant, change its Category, join it with another one, or take a name out of it again.
 
-Some names do not say what was bought, such as Allegro or PayU. Their Merchants have "Always ask me" switched on. The Users can switch it on or off for every Merchant.
+Some names do not say what was bought, such as Allegro or PayU. Their Merchants have "Always ask me" switched on. The Users can switch it on or off for every Merchant, already in its first Review.
 
 <img src="managing-merchants-list.png" width="260" alt="All Merchants with their Categories, and Allegro, which always asks">
 <img src="managing-merchants.png" width="260" alt="A Merchant with its Category and its names at the bank">

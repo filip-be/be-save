@@ -85,7 +85,7 @@ class Import(
         val rates = ratesFor(new, now)
         val bankTransactions = toBankTransactions(new, account.id, stored.map { it.id }.toSet()) { it.amountInPLN(rates) }
 
-        phone.add(ledgerWith(bankTransactions + bankTransactions.mapNotNull(phone.ledger::recognise)))
+        phone.add(ledgerWith(bankTransactions))
         // Without a new date of the last import, the next one looks at the same days again.
         if (report.hasUndated) throw UndatedException()
         // Later, some banks leave them out without an error.

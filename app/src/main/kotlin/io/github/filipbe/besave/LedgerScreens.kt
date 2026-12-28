@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.filipbe.besave.access.signin.SignOutDialog
 import io.github.filipbe.besave.banks.BankConnection
+import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.bankaccounts.BankAccountsScreen
 import io.github.filipbe.besave.banks.bankaccounts.BankBanner
 import io.github.filipbe.besave.banks.bankaccounts.ChooseAccountsScreen
@@ -45,6 +46,7 @@ import io.github.filipbe.besave.banks.bankaccounts.RegistrationScreen
 import io.github.filipbe.besave.banks.bankaccounts.renameBankAccount
 import io.github.filipbe.besave.banks.missingnames.MonthToReview
 import io.github.filipbe.besave.banks.reviewing.Decision
+import io.github.filipbe.besave.banks.reviewing.JointReviewScreen
 import io.github.filipbe.besave.banks.reviewing.Question
 import io.github.filipbe.besave.banks.reviewing.QuestionDialog
 import io.github.filipbe.besave.banks.reviewing.ReviewScreen
@@ -53,7 +55,9 @@ import io.github.filipbe.besave.banks.reviewing.decisionIn
 import io.github.filipbe.besave.banks.reviewing.decisionsAbout
 import io.github.filipbe.besave.banks.reviewing.deleteOwnTransfer
 import io.github.filipbe.besave.banks.reviewing.dismiss
+import io.github.filipbe.besave.banks.reviewing.findReviews
 import io.github.filipbe.besave.banks.reviewing.questionAbout
+import io.github.filipbe.besave.banks.reviewing.similarTo
 import io.github.filipbe.besave.categories.CategoriesScreen
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
@@ -62,6 +66,7 @@ import io.github.filipbe.besave.ledger.syncing.SyncState
 import io.github.filipbe.besave.ledger.syncing.connections
 import io.github.filipbe.besave.merchants.MerchantScreen
 import io.github.filipbe.besave.merchants.MerchantsScreen
+import io.github.filipbe.besave.merchants.askAbout
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.overview.OverviewScreen
 import io.github.filipbe.besave.overview.RefundsCountSetting
@@ -108,8 +113,10 @@ private sealed interface Screen : Serializable {
     data object AddIncome : Screen
     data class EditIncome(val version: String) : Screen
 
-    /** The version is a waiting Bank Transaction or an earlier decision about one. */
-    data class Review(val version: String, val decision: Decision) : Screen
+    data class ReviewTogether(val id: String) : Screen
+
+    /** The version is a waiting Bank Transaction, maybe from a [ReviewTogether], or an earlier decision about one. */
+    data class Review(val version: String, val decision: Decision, val separately: Boolean = false) : Screen
     data object BankAccounts : Screen
     data object Registration : Screen
     /** For a new Bank Connection, or to go on with the session that it [renews]. */
@@ -118,8 +125,8 @@ private sealed interface Screen : Serializable {
     data object Settings : Screen
 }
 
-/** A decision that waits for the answer to a [question]. */
-private data class Asked(val form: Screen, val before: Dated?, val decision: Transaction, val question: Question)
+/** A decision, also about those [alike], that waits for the answer to a [question]. */
+private data class Asked(val form: Screen, val before: Dated?, val decision: Transaction, val alike: List<BankTransaction>, val question: Question)
 
 /** Lets the end of a list scroll out from under the Add Expense button. */
 val ADD_BUTTON_SPACE = 88.dp
@@ -168,19 +175,23 @@ fun LedgerScreens(
     var asked by remember { mutableStateOf<Asked?>(null) }
 
     /**
-     * Saves what a User filled in on a [form], in place of [before] if there was something. If BeSave would have
-     * decided otherwise, it asks first, and the form stays open until there is an answer.
+     * Saves what a User filled in on a [form], in place of [before] if there was something, and the same for those
+     * [alike]. If BeSave would have decided otherwise, it asks first, and the form stays open until there is an answer.
      */
-    fun saveForm(form: Screen, before: Dated?, decision: (user: String, now: Instant) -> Transaction) {
+    fun saveForm(form: Screen, before: Dated?, alike: List<BankTransaction> = emptyList(), decision: (user: String, now: Instant) -> Transaction) {
         if (screens.last() != form || asked != null) return
         val decided = decision(user, Instant.now())
         val question = model.ledger.questionAbout(before, decided, Instant.now())
         if (question == null) {
-            finish(form) { model.save { _, now -> decide(before, decided, now) } }
+            finish(form) { model.save { _, now -> decide(before, decided, now, alike = alike) } }
         } else {
-            asked = Asked(form, before, decided, question)
+            asked = Asked(form, before, decided, alike, question)
         }
     }
+
+    /** Saves what a User said about only one of those that wait together. */
+    fun saveSeparately(form: Screen, before: Dated, decision: (user: String, now: Instant) -> Transaction) =
+        finish(form) { model.save { user, now -> decide(before, decision(user, now), now, onlyThis = true) } }
     BackHandler(enabled = screens.size > 1) { close() }
 
     val browser = LocalUriHandler.current
@@ -252,7 +263,8 @@ fun LedgerScreens(
                     Screen.Transactions -> Refreshable(model) {
                         TransactionList(
                             ledger = ledger,
-                            onReview = { open(Screen.Review(it.version, decisionsAbout(it).first())) },
+                            onReview = { open(Screen.ReviewTogether(it.id)) },
+                            onReviewOne = { open(Screen.Review(it.version, decisionsAbout(it).first())) },
                             onOpen = { open(Screen.OneTransaction(it.id)) },
                         ) { month ->
                             MonthToReview(ledger, access, month, model.reachingBanks, model::getNames) { connection, wanted ->
@@ -313,16 +325,37 @@ fun LedgerScreens(
                         }
                     }
 
+                    is Screen.ReviewTogether -> {
+                        val reviews = remember(ledger) { ledger.findReviews() }
+                        // Another User can decide it while this one still answers a question about it.
+                        val onGone = {
+                            asked = null
+                            close()
+                        }
+                        IfPresent(reviews.joint.find { it.id == screen.id }, onGone) { review ->
+                            JointReviewScreen(
+                                ledger = ledger,
+                                review = review,
+                                similar = remember(reviews, review) { reviews.similarTo(review) },
+                                onSaveCategory = model::save,
+                                onOpen = { open(Screen.Review(it.version, decisionsAbout(it).first(), separately = true)) },
+                                onAskAlways = { names, known -> finish(screen) { model.save { user, now -> askAbout(names, known, user, now) } } },
+                                onDecide = { bankTransactions, decide -> saveForm(screen, bankTransactions.first(), bankTransactions.drop(1), decide) },
+                            )
+                        }
+                    }
+
                     is Screen.Review -> {
                         val before = ledger.datedVersions.first { it.version == screen.version }
                         ReviewScreen(
                             ledger = ledger,
                             before = before,
                             decision = screen.decision,
+                            separately = screen.separately,
                             today = today,
                             onSwitch = { switchTo(screen.copy(decision = it)) },
                             onSaveCategory = model::save,
-                            onDecide = { saveForm(screen, before, it) },
+                            onDecide = { if (screen.separately) saveSeparately(screen, before, it) else saveForm(screen, before, decision = it) },
                             onDismiss = { finish(screen) { model.save { user, now -> dismiss(it, user, now) } } },
                             onClose = { finish(screen) {} },
                         )
@@ -398,12 +431,18 @@ fun LedgerScreens(
         }
     }
 
-    asked?.let { (form, before, decision, question) ->
+    asked?.let { (form, before, decision, alike, question) ->
         fun answer(onlyThis: Boolean, othersFrom: Set<String> = emptySet()) {
             asked = null
-            finish(form) { model.save { _, now -> decide(before, decision, now, onlyThis, othersFrom) } }
+            finish(form) { model.save { _, now -> decide(before, decision, now, onlyThis, othersFrom, alike) } }
         }
-        QuestionDialog(question, onOnlyThis = { answer(onlyThis = true) }, onFromNowOn = { answer(onlyThis = false, it) }, onCancel = { asked = null })
+        QuestionDialog(
+            question = question,
+            count = alike.size + 1,
+            onOnlyThis = { answer(onlyThis = true) },
+            onFromNowOn = { answer(onlyThis = false, it) },
+            onCancel = { asked = null },
+        )
     }
 }
 
@@ -427,7 +466,7 @@ private fun titleOf(screen: Screen, ledger: Ledger) = stringResource(
         is Screen.EditRefund -> R.string.edit_refund
         Screen.AddIncome -> R.string.add_income
         is Screen.EditIncome -> R.string.edit_income
-        is Screen.Review -> R.string.review
+        is Screen.ReviewTogether, is Screen.Review -> R.string.review
         Screen.BankAccounts -> R.string.bank_accounts
         Screen.Registration -> R.string.registration
         is Screen.PickBank -> R.string.connect_bank

@@ -105,17 +105,7 @@ fun MerchantScreen(
             supportingText = problem?.let { { Text(describe(it)) } },
             singleLine = true,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().toggleable(alwaysAsk, role = Role.Switch) { alwaysAsk = it },
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.always_ask))
-                Text(stringResource(R.string.always_ask_why), style = MaterialTheme.typography.bodySmall)
-            }
-            Switch(alwaysAsk, onCheckedChange = null)
-        }
+        AlwaysAskSwitch(alwaysAsk) { alwaysAsk = it }
         if (!alwaysAsk) {
             CategoryField(ledger, forIncome = false, merchant.categoryId, categoryId, problem = null, onSaveCategory) { categoryId = it }
         }
@@ -166,6 +156,19 @@ fun MerchantScreen(
             onCancel = { confirming = null },
         )
     }
+}
+
+@Composable
+fun AlwaysAskSwitch(alwaysAsk: Boolean, onChange: (Boolean) -> Unit) = Row(
+    modifier = Modifier.fillMaxWidth().toggleable(alwaysAsk, role = Role.Switch, onValueChange = onChange),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f)) {
+        Text(stringResource(R.string.always_ask))
+        Text(stringResource(R.string.always_ask_why), style = MaterialTheme.typography.bodySmall)
+    }
+    Switch(alwaysAsk, onCheckedChange = null)
 }
 
 /** All others, those with a similar name first. */

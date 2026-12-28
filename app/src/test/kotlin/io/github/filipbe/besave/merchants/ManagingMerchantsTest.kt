@@ -5,8 +5,10 @@ import io.github.filipbe.besave.TODAY
 import io.github.filipbe.besave.bankTransaction
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.importing.recognise
+import io.github.filipbe.besave.banks.importing.recogniseWaiting
 import io.github.filipbe.besave.banks.reviewing.OwnTransferDraft
 import io.github.filipbe.besave.banks.reviewing.decide
+import io.github.filipbe.besave.banks.reviewing.findReviews
 import io.github.filipbe.besave.banks.reviewing.newOwnTransfer
 import io.github.filipbe.besave.banks.reviewing.questionAbout
 import io.github.filipbe.besave.banks.isSameName
@@ -55,7 +57,8 @@ class ManagingMerchantsTest {
         val merchant = before.similarMerchants("ZABKA POLSKA").single()
         assertEquals("Żabka", merchant.name)
 
-        val joined = before.decided(payments[0], paid("Żabka", "zakupy-spozywcze").copy(merchantId = merchant.id))
+        val review = before.findReviews().joint.single()
+        val joined = before.decided(review.bankTransactions[0], paid("Żabka", "zakupy-spozywcze").copy(merchantId = merchant.id), alike = review.bankTransactions)
 
         assertTrue(joined.toReview.isEmpty())
         for (payment in payments) assertEquals("Żabka" to "zakupy-spozywcze", joined.at(payment.id))
@@ -73,7 +76,7 @@ class ManagingMerchantsTest {
         val agreed = paid("Zabka", "prezenty").copy(merchantId = merchant.id)
         val question = before.questionAbout(payments[0], agreed, NOON)!!
         assertEquals(listOf("Zabka", "Prezenty", null), listOf(question.name, question.category?.name, question.merchant))
-        val joined = before.decided(payments[0], agreed, onlyThis = true)
+        val joined = before.decided(payments[0], agreed, onlyThis = true).let { it + ledgerWith(it.recogniseWaiting()) }
         assertEquals("Zabka" to "prezenty", joined.at(payments[0].id))
         assertEquals("Zabka" to "zakupy-spozywcze", joined.at(payments[1].id))
         assertEquals("Zabka" to "zakupy-spozywcze", joined.next("ZABKA POLSKA"))
@@ -611,8 +614,8 @@ class ManagingMerchantsTest {
 
     private fun ownTransfer() = newOwnTransfer(OwnTransferDraft("10", TODAY, "Kantor"), Direction.Out, "Anna", NOON)
 
-    private fun Ledger.decided(before: Dated?, decision: Transaction, now: Instant = NOON, onlyThis: Boolean = false) =
-        this + decide(before, decision, now, onlyThis)
+    private fun Ledger.decided(before: Dated?, decision: Transaction, now: Instant = NOON, onlyThis: Boolean = false, alike: List<BankTransaction> = emptyList()) =
+        this + decide(before, decision, now, onlyThis, alike = alike)
 
     /** The Review of a payment to someone new. */
     private fun Ledger.paidTo(name: String, categoryId: String, now: Instant = NOON.minusSeconds(60)): Ledger {

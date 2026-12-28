@@ -39,6 +39,9 @@ data class Category(
 /** The names are shared by all Users and are mostly Polish, whatever the phone's language. */
 val byName: Comparator<Any> = Collator.getInstance(Locale.forLanguageTag("pl"))
 
+/** Whether new Expenses or Incomes can use it. */
+fun Ledger.isActive(categoryId: String) = categories[categoryId]?.retired == false
+
 fun Ledger.sortedGroups() = groups.values.sortedWith(compareBy(byName) { it.name })
 
 fun Ledger.categoriesIn(group: CategoryGroup) =

@@ -83,6 +83,12 @@ Feature: Reviewing
       | a Refund of an Expense  | the other two still wait for a Review               |
       | an Income in "Odsetki"  | the other two are Incomes in "Odsetki" as well      |
 
+  @id:banks/reviewing/settles-what-still-waits
+  Scenario: Another User has decided about a Merchant that waits on my phone
+    Given a payment to the new Merchant "Kino Muza" waits for a Review on my phone, which is offline
+    When another User reviews "Kino Muza" for their own payments with the Category "Wyjścia" and our phones sync
+    Then my payment is an Expense in "Wyjścia" without a Review
+
   @id:banks/reviewing/changes-others-if-asked
   Scenario Outline: A Merchant that belongs to another Category after all
     Given an imported Expense at "Decathlon" in "Ubrania", and one in "Prezenty" that I typed in

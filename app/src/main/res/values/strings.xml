@@ -166,10 +166,26 @@
         <item quantity="one">Also decides %1$d other from %2$s</item>
         <item quantity="other">Also decides %1$d others from %2$s</item>
     </plurals>
-    <string name="only_this_title">Only this one?</string>
-    <string name="only_this_question">Does “%2$s” go for the next ones with “%1$s” too, or only for this one?</string>
+    <plurals name="waiting_together">
+        <item quantity="one">%1$d Bank Transaction · %2$s</item>
+        <item quantity="other">%1$d Bank Transactions · %2$s</item>
+    </plurals>
+    <string name="similar_names">Tick other new names that are the same Merchant.</string>
+    <string name="open_if_different">Is one of them different? Open it to decide it separately.</string>
+    <string name="decides_only_this">Decides only this one.</string>
+    <plurals name="only_this_title">
+        <item quantity="one">Only this one?</item>
+        <item quantity="other">Only these?</item>
+    </plurals>
+    <plurals name="only_this_question">
+        <item quantity="one">Does “%2$s” go for the next ones with “%1$s” too, or only for this one?</item>
+        <item quantity="other">Does “%2$s” go for the next ones with “%1$s” too, or only for these?</item>
+    </plurals>
     <string name="others_question">Earlier ones are in other Categories. Tick those that change too, if it goes from now on.</string>
-    <string name="only_this">Only this one</string>
+    <plurals name="only_this">
+        <item quantity="one">Only this one</item>
+        <item quantity="other">Only these</item>
+    </plurals>
     <string name="from_now_on">From now on</string>
     <string name="is_it_the_same">Is “%s” one of these Merchants?</string>
     <string name="someone_else">Someone else</string>
