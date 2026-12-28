@@ -18,6 +18,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -77,10 +78,10 @@ class Gmail(
         state = GmailState.Connected
     }
 
-    /** Finds out whether the permission has ended. */
+    /** Finds out whether Gmail really answers, or whether the permission has ended. */
     suspend fun check() {
         try {
-            findToken()
+            get<JsonObject>("profile", "fields" to "historyId") // Says nothing about the User or their emails.
         } catch (_: GmailNotAllowedException) {
             // The state says so now.
         }

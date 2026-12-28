@@ -9,6 +9,7 @@ import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -26,6 +27,9 @@ class FakeGmail : GmailAccess, AutoCloseable {
 
     /** What Google does when asked for a token or a page, instead of answering. */
     var failure: IOException? = null
+
+    /** What Google waits for before it gives a token. */
+    var delay: CompletableDeferred<Unit>? = null
 
     /** Whether the User has given the permission, and Google has not ended it. */
     var allowed = false
@@ -52,6 +56,7 @@ class FakeGmail : GmailAccess, AutoCloseable {
     fun on(phoneFolder: File) = Gmail(phoneFolder, this, server.url("/"), Dispatchers.Unconfined)
 
     override suspend fun token(): String? {
+        delay?.await()
         failure?.let { throw it }
         return "token".takeIf { allowed }
     }

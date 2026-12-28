@@ -32,6 +32,7 @@ import io.github.filipbe.besave.ledger.syncing.SyncState
 import io.github.filipbe.besave.ledger.syncing.sync
 import io.github.filipbe.besave.orders.Gmail
 import io.github.filipbe.besave.orders.GmailProblem
+import io.github.filipbe.besave.orders.GmailState
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -93,7 +94,7 @@ class BeSaveViewModel(
     var askingGoogle by mutableStateOf(false)
         private set
 
-    /** Why connecting or disconnecting Gmail did not work, or null if it did. */
+    /** Why connecting, checking or disconnecting Gmail did not work, or null if it did. */
     var gmailProblem by mutableStateOf<GmailProblem?>(null)
         private set
 
@@ -289,14 +290,9 @@ class BeSaveViewModel(
 
     fun disconnectGmail() = askGoogle(GmailProblem::NotEndedAtGoogle) { gmail.disconnect() }
 
-    /** Finds out whether Google has ended the permission. Without a connection to the internet, nobody can tell. */
+    /** Finds out whether a connected Gmail still answers. */
     fun checkGmail() {
-        viewModelScope.launch {
-            try {
-                gmail.check()
-            } catch (_: IOException) {
-            }
-        }
+        if (gmail.state != GmailState.NotConnected) askGoogle(GmailProblem::NotChecked) { gmail.check() }
     }
 
     private fun askGoogle(problem: (IOException) -> GmailProblem, work: suspend () -> Unit) {

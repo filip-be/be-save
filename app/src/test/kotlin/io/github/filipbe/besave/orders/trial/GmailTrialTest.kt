@@ -31,7 +31,8 @@ class GmailTrialTest {
             Email("powiadomienia@allegro.pl", "Wysłano 1234.56 zł", TODAY.plusDays(1)),
             Email("powiadomienia@allegro.pl", "Zapłacono 20,00 zł", TODAY.plusDays(2)),
             Email("sklep@buty.example", "Do zapłaty 129,00", TODAY.plusDays(14)),
-            Email("info@payu.example", "Zwrot 80,00 PLN", TODAY.minusDays(14)),
+            Email("info@payu.com", "Zwrot 80,00 PLN", TODAY.minusDays(14)),
+            Email("info@payu.example", "Płatność 45,00 PLN", TODAY),
             Email("reklama@example.com", "Tylko 45,00", TODAY),
         )
         val waiting = listOf(
@@ -47,14 +48,13 @@ class GmailTrialTest {
 
         assertEquals(
             listOf(
-                EmailCount(Kind("Allegro", Direction.Out), none = 1, one = 1, several = 1, mapOf(-3 to 1, 0 to 1, 1 to 1, 2 to 1)),
-                EmailCount(Kind("PayU", Direction.Out), none = 1, one = 0, several = 0, emptyMap()),
-                EmailCount(Kind("PayU", Direction.In), none = 0, one = 1, several = 0, mapOf(-14 to 1)),
-                EmailCount(Kind(null, Direction.Out), none = 0, one = 1, several = 0, mapOf(14 to 1)),
+                EmailCount(Kind("Allegro", Direction.Out), none = 1, one = 1, several = 1, mapOf(-3 to 1, 0 to 1, 1 to 1, 2 to 1), fromOthers = 0),
+                EmailCount(Kind("PayU", Direction.Out), none = 1, one = 0, several = 0, emptyMap(), fromOthers = 1),
+                EmailCount(Kind("PayU", Direction.In), none = 0, one = 1, several = 0, mapOf(-14 to 1), fromOthers = 0),
+                EmailCount(Kind(null, Direction.Out), none = 0, one = 1, several = 0, mapOf(14 to 1), fromOthers = 0),
             ),
             count(found),
         )
-        assertTrue(mailbox.searches.filter { "20,00" in it }.all { "from:allegro.pl" in it })
         assertTrue(mailbox.searches.filter { "129,00" in it }.none { "from:" in it })
     }
 }

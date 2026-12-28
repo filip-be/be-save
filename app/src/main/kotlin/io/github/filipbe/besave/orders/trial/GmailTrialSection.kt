@@ -53,6 +53,7 @@ private fun CountRow(count: EmailCount) {
         val searched = count.kind.searched
         Text(stringResource(R.string.gmail_trial_by_day, signed(searched.first), signed(searched.last), byDay))
     }
+    if (count.fromOthers > 0) Text(stringResource(R.string.gmail_trial_from_others, count.kind.service.orEmpty(), count.fromOthers))
 }
 
 /** −3, 0 or +14. */
