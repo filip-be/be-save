@@ -10,7 +10,7 @@ The Review of a Merchant shows all its payments that wait. The User picks a Cate
 
 Each payment in the list can be opened, to see what the bank wrote and [what was bought](../orders/finding-orders.md) if BeSave knows it. If that one is different, such as a present, the User decides it separately: it gets another Category, is [divided](../transactions/splitting.md), or is dismissed. It is saved at once, and the others still wait for the Merchant's Category.
 
-A shop often has several names at the bank. If BeSave knows a Merchant with a similar name, the Review asks whether it is the same one. It also shows other new names that look similar, and the User ticks those that belong to this Merchant. See [Managing merchants](../merchants/managing-merchants.md).
+A shop often has several names at the bank. If BeSave knows a Merchant with a similar name, the Review asks whether it is the same one. It also shows other new names that look similar, and the User ticks those that belong to this Merchant. See [Managing merchants](../merchants/managing-merchants.md). If the name does not say what was bought, the User switches on "Always ask me" there, and its payments are decided one by one.
 
 These are decided one by one:
 
@@ -22,14 +22,17 @@ In such a Review, money that went out is an Expense or an Own Transfer. Money th
 
 A decision can be changed later by editing the Transaction. BeSave then asks whether only this one is different or the next ones are too. In the second case, others of the same Merchant or Payer, also Parts, may have another Category. BeSave lists their Categories, with how many there are in each, and the User ticks the ones to change.
 
-<img src="reviewing-list.png" width="260" alt="Two Bank Transactions to review above the Transactions">
-<img src="reviewing.png" width="260" alt="A Review of a card payment that becomes an Expense, with its Category picked">
+<img src="reviewing-list.png" width="260" alt="Three new Merchants and money back from Reserved to review, above the Transactions">
+<img src="reviewing.png" width="260" alt="A Review of three payments to a new Merchant with their Category picked, and another new name that looks similar">
+<img src="reviewing-separately.png" width="260" alt="One of those payments, opened to decide it separately">
 
 ## Rules
 
 - Nothing counts in an Overview before its Review.
 - Merchants and Payers with equally many Bank Transactions are listed by the newest one.
 - A decision about a Merchant or Payer applies to its next ones, see [Importing](importing.md). What was decided separately, "only this one", dismissing and Refunds do not.
+- What still waits is settled by a decision too, whichever phone it waits on and whichever way the decision came, such as a new Category in the list of Merchants. A User's own decision about a Bank Transaction always counts more than that.
+- A Merchant that BeSave knows is reviewed like a new one if it has no Category to give, such as a retired one.
 - A payment to several sellers is listed with each of them that is new. It becomes one Expense once all of them have a Category. Deciding it separately decides all of it.
 - A dismissed Bank Transaction does not come back. The app says so before the User confirms.
 - Other Expenses or Incomes that were already decided change only if the User agrees. Each change is a new version, so it is in the History. Those typed in by hand count too. Nothing is offered without a name or for a Merchant that always asks.

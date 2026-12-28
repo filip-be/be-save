@@ -10,7 +10,7 @@ If the bank refuses, BeSave stops and offers a new login. After it, BeSave reads
 
 Some banks, such as Alior, tell names of payments older than about 90 days only soon after a login. So only a refusal within an hour of the login is final. After a later one, BeSave offers a login again.
 
-<img src="missing-names.png" width="260" alt="Bank Transactions to review under the headings of two months, one of which has a button to get two missing names">
+<img src="missing-names.png" width="260" alt="Two new Merchants to review, and below them a month with a button to get two missing names">
 
 ## Rules
 
