@@ -24,6 +24,7 @@ CI builds the debug app for every pull request. Sign in to GitHub on the phone, 
 
 - It is called "BeSave debug", installs next to the real app and keeps a Ledger of its own on the phone. Use it to try the screens, not for real data.
 - Each CI run signs with a new key, so uninstall the previous debug app first. That deletes its Ledger.
+- It cannot be connected to Gmail, because Google knows only the released app.
 - If Android asks which app opens after a bank's login, choose the one where you started.
 
 ## Screenshots in the docs

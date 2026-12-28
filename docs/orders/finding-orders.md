@@ -49,3 +49,6 @@ If Google ends the permission, BeSave asks for it again with one tap, and catche
 ## References
 
 - [Scenarios](finding-orders.feature)
+- Code: [orders](../../app/src/main/kotlin/io/github/filipbe/besave/orders)
+- [How to set it up](../infra/onboarding.md#12-let-besave-read-gmail)
+- [ADR 0009: Read Orders from Gmail, on the phone](../adr/0009-read-orders-from-gmail-on-the-phone.md)

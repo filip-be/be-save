@@ -189,6 +189,57 @@ After a bank's login, the browser goes to [a page](../banks/login.html) that ope
 1. In the repository's Settings > Pages, choose the source "Deploy from a branch", then `main` and `/docs`.
 2. After a few minutes, `https://filip-be.github.io/be-save/banks/login.html` shows a button to BeSave.
 
+### Reading emails
+
+#### 12. Let BeSave read Gmail
+
+Users can connect their own Gmail, so that BeSave [finds out](../orders/finding-orders.md) what they paid for online. Google calls reading mail a restricted permission. Its verification is meant for public apps, and [Google exempts](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification) apps for a few people who know each other. They see a warning instead.
+
+This takes a second Google project. The one from step 4 has to stay in testing, and this one should not.
+
+1. In the [Google Cloud console](https://console.cloud.google.com), open the project menu at the top and create a new project, such as "BeSave Gmail". Make sure that it is selected in all the next steps. It needs no billing account.
+2. Under APIs & Services > Library, find "Gmail API" and choose Enable.
+3. Open Google Auth Platform and choose Get started. Enter the app name "BeSave" and your email address, and pick the audience **External**. Never pick Personal: then only your own account could connect, and it cannot be changed later.
+4. Under Branding, enter the following and save. Leave the logo empty, and don't start the verification of the branding.
+   - Home page: `https://filip-be.github.io/be-save/`
+   - Privacy policy: `https://filip-be.github.io/be-save/privacy.html`
+   - Terms of service: `https://filip-be.github.io/be-save/terms.html`
+   - Authorized domain: `filip-be.github.io`
+5. Under Data Access, choose Add or remove scopes, enter `https://www.googleapis.com/auth/gmail.readonly` as a scope added by hand, choose Update, and save.
+6. Print the SHA-1 fingerprint of the certificate that signs the releases:
+
+   ```sh
+   gh variable get SIGNATURE_HASH --repo filip-be/be-save | openssl base64 -d |
+     od -An -tx1 | tr -s ' \n' ':' | tr a-f A-F | sed 's/^://; s/:$//'
+   ```
+
+   It has 20 pairs of characters, such as `DA:39:A3:…`. `keytool -list -v -keystore besave.jks -alias besave` shows the same one after "SHA1:".
+7. Under Clients, choose Create client and the type Android. Enter any name, the package name `io.github.filipbe.besave` and the fingerprint. Leave the option for AI agents off. BeSave needs nothing from the new client, because Google recognises the app by these two.
+8. Under Audience, choose Publish app and confirm. The status is now "In production". Google may say that the app needs verification. Don't submit it. Up to 100 people can use it without.
+
+New settings can take from a few minutes to some hours to work.
+
+#### 13. Try access to Gmail
+
+Nobody knows yet whether Google allows this on Android, and for how long. So before BeSave finds Orders, each User tries it on their own phone, with a [release](#10-release). The app from a pull request cannot do it.
+
+1. Import from your banks first, because BeSave only looks for what still waits for a Review. The more waits, the more the trial says.
+2. In BeSave, open Settings and tap Connect Gmail. Pick the account that gets the emails about your payments. Google warns that it has not verified the app, and may not show its name. Tap Advanced, then the link that goes on to the app, and allow it to view your emails. If there is a box to tick for that, tick it.
+3. Tap "Count the emails" and keep BeSave open until it has searched for everything. If it stops, "Go on" continues where it was.
+4. Send the developer screenshots of the counts. They hold no names, amounts or texts.
+5. Open the settings again after eight days. They should still say that Gmail is connected. If they say that Google has ended the permission, tap "Allow again", and tell the developer.
+
+If it does not work:
+
+| What you see | What to do |
+| --- | --- |
+| Google says that the app or the access is blocked | In step 12, under Audience, choose Back to testing and add the Gmail address of each User as a test user. Then try again. Google will end the permission every seven days, and each User allows it again. That would be acceptable. |
+| "Gmail was not connected", with a number or "Developer console" | Compare the package name and the fingerprint of the Android client. Wait an hour after a change. |
+| "Gmail answered 403 accessNotConfigured" | Turn on the Gmail API in the same project as the Android client, and wait a few minutes. |
+| "Gmail was not connected." and nothing else | The User went back, or did not tick the permission. Try again. |
+
+If neither way works, stop and decide what to do next, as [ADR 0009](../adr/0009-read-orders-from-gmail-on-the-phone.md) describes.
+
 ### If a User gets a code by email instead of Google
 
 Entra sometimes offers an invited Gmail user a code, [also in other directories](https://learn.microsoft.com/en-us/answers/questions/6100044/entra-b2b-workforce-tenant-google-federation-is-co). We don't know why. A sign-up flow fixed it, and Google kept working after the flow was gone:
@@ -220,3 +271,4 @@ Entra sometimes offers an invited Gmail user a code, [also in other directories]
 - Code: [infra/azure](../../infra/azure) and [the workflows](../../.github/workflows)
 - [ADR 0005: Phones sync files in Azure Storage](../adr/0005-phones-sync-files-in-azure-storage.md)
 - [ADR 0006: Users sign in as Entra guests](../adr/0006-users-sign-in-as-entra-guests.md)
+- [ADR 0009: Read Orders from Gmail, on the phone](../adr/0009-read-orders-from-gmail-on-the-phone.md)
