@@ -39,6 +39,12 @@ android {
         manifestPlaceholders["signatureHash"] = setting("SIGNATURE_HASH")
     }
 
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug" // Installs next to the real app, which has another signature.
+        }
+    }
+
     buildFeatures {
         buildConfig = true
         compose = true

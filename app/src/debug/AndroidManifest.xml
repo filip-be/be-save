@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Tells it apart from the real app next to it. -->
+    <application
+        android:label="BeSave debug"
+        tools:replace="android:label" />
+</manifest>
