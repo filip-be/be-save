@@ -68,6 +68,8 @@ import io.github.filipbe.besave.ledger.syncing.connections
 import io.github.filipbe.besave.merchants.MerchantScreen
 import io.github.filipbe.besave.merchants.MerchantsScreen
 import io.github.filipbe.besave.merchants.askAbout
+import io.github.filipbe.besave.orders.GmailSettings
+import io.github.filipbe.besave.orders.trial.GmailTrialSection
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.overview.OverviewScreen
 import io.github.filipbe.besave.overview.RefundsCountSetting
@@ -405,7 +407,18 @@ fun LedgerScreens(
                         }
                     }
 
-                    Screen.Settings -> SettingsScreen()
+                    Screen.Settings -> SettingsScreen {
+                        GmailSettings(
+                            state = model.gmail.state,
+                            problem = model.gmailProblem,
+                            busy = model.askingGoogle,
+                            onOpen = model::checkGmail,
+                            onConnect = model::connectGmail,
+                            onBack = model::finishConnectingGmail,
+                            onDisconnect = model::disconnectGmail,
+                        )
+                        GmailTrialSection(model.gmail, ledger.toReview.values)
+                    }
 
                     is Screen.EditIncome -> {
                         val income = ledger.incomeVersions.first { it.version == screen.version }

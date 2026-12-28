@@ -266,4 +266,15 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="same_as_phone">System</string>
+    <string name="gmail">Gmail</string>
+    <string name="gmail_why">Emails often say who got an online payment and what it was for. Google asks you to let BeSave read all your mail, but BeSave searches it only for the amounts of what waits for a Review.</string>
+    <string name="connect_gmail">Connect Gmail</string>
+    <string name="gmail_connected">Your Gmail is connected.</string>
+    <string name="gmail_ended">Google has ended the permission to read your Gmail.</string>
+    <string name="allow_again">Allow again</string>
+    <string name="disconnect_gmail">Disconnect Gmail</string>
+    <string name="gmail_not_connected">Gmail was not connected.</string>
+    <string name="gmail_not_connected_because">Gmail was not connected: %s</string>
+    <string name="gmail_debug_app">This is the debug app, and Google knows only the released BeSave. Connect Gmail there.</string>
+    <string name="gmail_not_ended_at_google">BeSave no longer reads your Gmail, but the permission at Google remains (%s). You can remove it in your Google Account, under the connections to other apps.</string>
 </resources>

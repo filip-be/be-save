@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only for the trial of Gmail, which goes away once BeSave finds Orders. -->
+<resources>
+    <string name="gmail_trial">Próba</string>
+    <string name="gmail_trial_why">BeSave szuka e-maili o wszystkim, co czeka na sprawdzenie, ale na razie tylko je liczy i niczego nie zapisuje. Przy wielu płatnościach może to potrwać ponad dziesięć minut. Nie zamykaj BeSave.</string>
+    <string name="gmail_trial_search">Policz e-maile</string>
+    <string name="gmail_trial_go_on">Kontynuuj</string>
+    <string name="gmail_trial_stopped">Szukanie zostało przerwane: %s</string>
+    <plurals name="gmail_trial_searched">
+        <item quantity="one">Sprawdzono %1$d z %2$d płatności. Dzień 0 to dzień płatności.</item>
+        <item quantity="few">Sprawdzono %1$d z %2$d płatności. Dzień 0 to dzień płatności.</item>
+        <item quantity="many">Sprawdzono %1$d z %2$d płatności. Dzień 0 to dzień płatności.</item>
+        <item quantity="other">Sprawdzono %1$d z %2$d płatności. Dzień 0 to dzień płatności.</item>
+    </plurals>
+    <string name="gmail_trial_others">Wszystkie inne</string>
+    <string name="gmail_trial_out">wydane</string>
+    <string name="gmail_trial_in">otrzymane</string>
+    <string name="gmail_trial_counts">Płatności według liczby e-maili od dnia %1$s do %2$s\nBez e-maila: %3$d · Jeden: %4$d · Kilka: %5$d</string>
+    <string name="gmail_trial_by_day">Wszystkie e-maile od dnia %1$s do %2$s, w postaci dzień: e-maile\n%3$s</string>
+</resources>

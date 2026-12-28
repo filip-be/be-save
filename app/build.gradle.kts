@@ -61,12 +61,14 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.coroutines.android)
+    implementation(libs.coroutines.play.services)
     implementation(libs.serialization.json)
     implementation(libs.msal) {
         // Only for the dual-screen Surface Duo, and hosted outside Google's and Maven's repositories.
         exclude(group = "com.microsoft.device.display")
     }
     implementation(libs.okhttp)
+    implementation(libs.play.services.auth)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
