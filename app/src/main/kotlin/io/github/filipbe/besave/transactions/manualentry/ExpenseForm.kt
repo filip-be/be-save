@@ -44,7 +44,8 @@ import java.time.LocalDate
 
 /**
  * Adds an Expense, or edits the [edited] one, beginning with [start]. Problems show up after the first try to save.
- * [newName] is who got the money, if the bank gives a name that BeSave does not know.
+ * [newName] is who got the money, if the bank gives a name that BeSave does not know. [alsoDecides] says what else it
+ * decides, unless the User divides it.
  */
 @Composable
 fun ExpenseForm(
@@ -53,6 +54,7 @@ fun ExpenseForm(
     today: () -> LocalDate,
     start: ExpenseDraft = edited?.let(ledger::toDraft) ?: ExpenseDraft(date = today()),
     newName: String = "",
+    alsoDecides: String? = null,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onSave: (ExpenseDraft) -> Unit,
 ) {
@@ -66,6 +68,7 @@ fun ExpenseForm(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (alsoDecides != null && draft.parts.isEmpty()) Text(alsoDecides)
             val amountFocus = remember { FocusRequester() }
             if (start.amount.isEmpty()) LaunchedEffect(Unit) { amountFocus.requestFocus() }
             AmountField(

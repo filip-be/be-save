@@ -99,9 +99,9 @@ fun ReviewScreen(
 
     val others = if (before is BankTransaction && !separately) ledger.waitingLike(before, decision).size else 0
     if (separately) Text(stringResource(R.string.decides_only_this), Modifier.padding(horizontal = 16.dp))
-    if (others > 0) {
-        Text(pluralStringResource(R.plurals.also_decides, others, others, bankTransaction.name), Modifier.padding(horizontal = 16.dp))
-    }
+    val alsoDecides = if (others > 0) pluralStringResource(R.plurals.also_decides, others, others, bankTransaction.name) else null
+    // An Expense decides only itself once it is divided, which its form knows.
+    if (alsoDecides != null && decision != Decision.Expense) Text(alsoDecides, Modifier.padding(horizontal = 16.dp))
 
     when (decision) {
         Decision.Expense -> {
@@ -112,7 +112,7 @@ fun ReviewScreen(
             val known = ledger.merchantNamed(bankTransaction.name)
             val merchant = known?.nameFor(bankTransaction.name) ?: if (isAsked) "" else name
             val start = edited?.let(ledger::toDraft) ?: ExpenseDraft(amount, date, merchant = merchant, merchantId = known?.id)
-            ExpenseForm(ledger, edited, today, start, newName, onSaveCategory) { draft ->
+            ExpenseForm(ledger, edited, today, start, newName, alsoDecides, onSaveCategory) { draft ->
                 save(draft != start || edited == null) { user, now -> newExpense(draft, user, now).copy(onlyThis = separately) }
             }
         }

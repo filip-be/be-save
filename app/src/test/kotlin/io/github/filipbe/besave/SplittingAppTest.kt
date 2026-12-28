@@ -121,6 +121,25 @@ class SplittingAppTest : WholeAppTest() {
         see("Lidl")
     }
 
+    @Test
+    fun `says that a payment without an amount in PLN decides others too, unless it is divided`() {
+        val payment = bankTransaction("25.00", "Lidl", day = yesterday, currency = "EUR", amountPLN = null)
+        otherUserAdds(payment, bankTransaction("20.00", "Lidl", day = yesterday))
+        open()
+        tap("Transactions")
+        tap("25.00 EUR")
+        see("Also decides 1 other from Lidl")
+        fill("Amount in PLN", "100")
+        tap("Divide into Parts")
+        screen.onNodeWithText("Also decides", substring = true).assertDoesNotExist()
+        tap("Join the Parts")
+        see("Also decides 1 other from Lidl")
+
+        divide("Zakupy spożywcze", "Ubrania")
+        assertEquals(listOf("20.00"), ledgerOnOtherPhone().toReview.values.map { it.amount.toString() })
+        assertEquals(payment.id, expensesOnOtherPhone().single().id)
+    }
+
     // @id:transactions/splitting/corrects-a-part
     @Test
     fun `asks about each Part of a known Merchant that gets another Category`() {
