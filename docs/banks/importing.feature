@@ -24,7 +24,7 @@ Feature: Importing
   @id:banks/importing/latest-decision-counts
   Scenario: Correcting an imported Expense changes the next one
     Given an imported Expense at "Decathlon" in "Ubrania"
-    When I move it to "Hobby"
+    When I move it to "Hobby" and say that the next ones belong there too
     And BeSave imports another payment to "Decathlon"
     Then the new Expense is in "Hobby"
 

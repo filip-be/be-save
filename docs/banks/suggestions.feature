@@ -2,24 +2,24 @@ Feature: Suggestions
 
   @id:banks/suggestions/accepts-with-one-tap
   Scenario: Agreeing with a Suggestion
-    Given a payment to the new Merchant "Pizzeria Da Grasso" waits for a Review
+    Given two payments to the new Merchant "Pizzeria Da Grasso" wait for a Review
     And BeSave is sure that it belongs to "Restauracje"
     When I accept the Suggestion in the list
-    Then it is an Expense in "Restauracje", decided by me
+    Then both are Expenses in "Restauracje", decided by me
     And the next payment to "Pizzeria Da Grasso" becomes one without a Review
 
   @id:banks/suggestions/offers-the-likely-ones
   Scenario: BeSave is not sure
-    Given a payment waits for a Review and BeSave is not sure about its Category
+    Given a new Merchant waits for a Review and BeSave is not sure about its Category
     When I open it
     Then the three most likely Categories are offered first
     And none of them is picked yet
 
-  @id:banks/suggestions/accepts-a-month
-  Scenario: Accepting all sure Suggestions of a month
-    Given in March, 12 payments have a sure Suggestion and 3 do not
-    When I choose to accept the Suggestions of March
-    Then I see the 12 with their Categories before I confirm
+  @id:banks/suggestions/accepts-all-sure-ones
+  Scenario: Accepting all sure Suggestions
+    Given 12 new Merchants have a sure Suggestion and 3 do not
+    When I choose to accept the Suggestions
+    Then I see the 12 with their Categories and numbers of payments before I confirm
     And after that only the 3 wait for a Review
 
   @id:banks/suggestions/open-question
@@ -27,7 +27,7 @@ Feature: Suggestions
     Given a payment to <name> waits for a Review, and BeSave would ask <question>
     When I look at the list
     Then it has no Suggestion to accept with one tap
-    And accepting the Suggestions of its month leaves it out
+    And accepting all sure Suggestions leaves it out
 
     Examples:
       | name           | question                        |
@@ -62,6 +62,25 @@ Feature: Suggestions
     Given the bank reports a card payment to "JAN KOWALSKI 0231" at a pharmacy
     When it is imported
     Then BeSave suggests "Leki"
+
+  @id:banks/suggestions/uses-what-was-bought
+  Scenario: The name of a seller misleads
+    Given a payment to "Allegro" whose Order has toilet paper from the new seller "Telefony Nowak"
+    When I look at the Suggestion for "Telefony Nowak"
+    Then it is "Zakupy spożywcze", where I said that toilet paper belongs
+
+  @id:banks/suggestions/known-merchant-keeps-its-category
+  Scenario: A known seller sells something else this time
+    Given the Merchant "Telefony Nowak" with the Category "Zakupy spożywcze"
+    When a payment to "Allegro" is imported, whose Order has a phone case from "Telefony Nowak"
+    Then it is an Expense at "Telefony Nowak" in "Zakupy spożywcze"
+
+  @id:banks/suggestions/shop-email
+  Scenario: What a new shop sells
+    Given a payment of 129.00 PLN to the new Merchant "ABC SP. Z O.O." and an email about boots for 129.00 PLN in my Gmail
+    When I review "ABC SP. Z O.O."
+    Then I see the boots, and BeSave suggests "Ubrania"
+    And another User sees the boots only after I kept them in the Order of the payment
 
   @id:banks/suggestions/own-categories
   Scenario: A Category that I added

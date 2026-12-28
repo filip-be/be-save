@@ -1,5 +1,5 @@
 # Orders
 
-Finds out what was bought when a payment itself does not say.
+Finds out who was paid and what was bought when a payment itself does not say.
 
-- [Allegro](allegro.md): read Orders from the confirmation emails in Gmail
+- [Finding Orders](finding-orders.md): read them from the emails that online payments leave in Gmail

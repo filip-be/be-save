@@ -19,6 +19,23 @@ Feature: Splitting
     When I divide it into two Parts and save
     Then it is one divided Expense, marked with its Bank Account
 
+  @id:transactions/splitting/only-this-payment
+  Scenario: Dividing one of several payments to a new Merchant
+    Given three payments to the new Merchant "Lidl" wait for a Review
+    When I open one of them and divide it into "Zakupy spożywcze" and "Ubrania"
+    Then the other two still wait for the Review of "Lidl"
+
+  @id:transactions/splitting/corrects-a-part
+  Scenario Outline: A Part of a known Merchant gets another Category
+    Given the Merchant "Mydlarnia" with the Category "Kosmetyki", and an Expense with a Part at "Mydlarnia"
+    When I give that Part the Category "Prezenty" and say <answer>
+    Then the next payment to "Mydlarnia" becomes an Expense in <category>
+
+    Examples:
+      | answer        | category    |
+      | only this one | "Kosmetyki" |
+      | from now on   | "Prezenty"  |
+
   @id:transactions/splitting/refund-of-a-part
   Scenario: Money back for one Part
     Given an Expense divided into 60.00 PLN in "Kosmetyki" and 40.00 PLN in "Zakupy spożywcze"

@@ -3,10 +3,10 @@ Feature: Managing merchants
   @id:merchants/managing-merchants/joins-a-similar-name
   Scenario: A new spelling of a known Merchant
     Given the Merchant "Żabka" with the Category "Zakupy spożywcze"
-    And a payment to "ZABKA POLSKA" waits for a Review
-    When I open it
+    And two payments to "ZABKA POLSKA" wait for a Review
+    When I review "ZABKA POLSKA"
     Then I am asked whether it is "Żabka"
-    And if I agree, it is an Expense at "Żabka" in "Zakupy spożywcze"
+    And if I agree, both are Expenses at "Żabka" in "Zakupy spożywcze"
     And the next payment to "ZABKA POLSKA" becomes one without a Review
 
   @id:merchants/managing-merchants/keeps-a-similar-name-apart
@@ -43,6 +43,7 @@ Feature: Managing merchants
     Given another User and I are offline, and a payment to "Kino Muza" waits for a Review on both phones
     When each of us decides about it and our phones sync
     Then there is one Merchant "Kino Muza", with the Category of the later decision
+    And the payment is an Expense in that Category
 
   @id:merchants/managing-merchants/renames
   Scenario: Renaming a Merchant

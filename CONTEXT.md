@@ -53,7 +53,7 @@ Who an Income came from, such as an employer. In Polish "płatnik".
 _Avoid_: Sender, source, employer
 
 **Payment Service**:
-A company that a payment goes through on its way to a Merchant, or a marketplace with many of them, such as PayU or Allegro. Its name does not say what the payment was for, so BeSave always asks.
+A company that a payment goes through on its way to a Merchant, or a marketplace with many of them, such as PayU or Allegro. Its name does not say what the payment was for, so BeSave asks unless an Order says who got the money.
 _Avoid_: Payment operator, intermediary
 
 **Category**:
@@ -101,13 +101,17 @@ Bringing new Bank Transactions from a bank into the Ledger. Syncing, in contrast
 _Avoid_: Bank sync, pull, fetch
 
 **Review**:
-A User deciding what a Bank Transaction is, when BeSave cannot tell from an earlier one.
+A User deciding what Bank Transactions are, when BeSave cannot tell from earlier ones: all those of a new Merchant or Payer at once, or a single one.
 _Avoid_: Approval, inbox, categorisation
 
 **Suggestion**:
-What BeSave thinks a waiting Bank Transaction is. It counts for nothing until a User accepts it in a Review.
+What BeSave thinks the waiting Bank Transactions of a new Merchant or Payer are, or a single one. It counts for nothing until a User accepts it in a Review.
 _Avoid_: Guess, prediction, automatic category
 
 **Order**:
-What a User bought in one go on a marketplace, from one or more sellers, as its confirmation email lists it.
+What one online payment was for, as an email says: who got how much and, if known, what was bought there.
 _Avoid_: Purchase, basket, receipt
+
+**Payment Notice**:
+An email from a Payment Service that names who gets a payment and how much, or that money goes back.
+_Avoid_: Confirmation, receipt
