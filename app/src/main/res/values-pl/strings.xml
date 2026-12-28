@@ -178,7 +178,18 @@
         <item quantity="other">%1$d transakcji · %2$s</item>
     </plurals>
     <string name="similar_names">Zaznacz inne nowe nazwy tego samego kontrahenta.</string>
-    <string name="open_if_different">Któraś jest inna? Otwórz ją, aby zdecydować o niej osobno.</string>
+    <plurals name="open_payment">
+        <item quantity="one">Jest już w rejestrze transakcji? Otwórz ją, aby to zaznaczyć, poprawić ją lub zobaczyć, co napisał bank.</item>
+        <item quantity="few">Któraś jest inna albo jest już w rejestrze transakcji? Otwórz ją, aby zdecydować o niej osobno.</item>
+        <item quantity="many">Któraś jest inna albo jest już w rejestrze transakcji? Otwórz ją, aby zdecydować o niej osobno.</item>
+        <item quantity="other">Któraś jest inna albo jest już w rejestrze transakcji? Otwórz ją, aby zdecydować o niej osobno.</item>
+    </plurals>
+    <plurals name="open_money">
+        <item quantity="one">To zwrot albo jest już w rejestrze transakcji? Otwórz ją, aby to zaznaczyć, poprawić ją lub zobaczyć, co napisał bank.</item>
+        <item quantity="few">Któraś to zwrot, jest inna albo jest już w rejestrze transakcji? Otwórz ją, aby zdecydować o niej osobno.</item>
+        <item quantity="many">Któraś to zwrot, jest inna albo jest już w rejestrze transakcji? Otwórz ją, aby zdecydować o niej osobno.</item>
+        <item quantity="other">Któraś to zwrot, jest inna albo jest już w rejestrze transakcji? Otwórz ją, aby zdecydować o niej osobno.</item>
+    </plurals>
     <string name="decides_only_this">Dotyczy tylko tej transakcji.</string>
     <plurals name="only_this_title">
         <item quantity="one">Tylko ta?</item>

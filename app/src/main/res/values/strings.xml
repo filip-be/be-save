@@ -171,7 +171,14 @@
         <item quantity="other">%1$d Bank Transactions · %2$s</item>
     </plurals>
     <string name="similar_names">Tick other new names that are the same Merchant.</string>
-    <string name="open_if_different">Is one of them different? Open it to decide it separately.</string>
+    <plurals name="open_payment">
+        <item quantity="one">Is it already in the transaction ledger? Open it to say so, to correct it or to see what the bank wrote.</item>
+        <item quantity="other">Is one of them different, or already in the transaction ledger? Open it to decide it separately.</item>
+    </plurals>
+    <plurals name="open_money">
+        <item quantity="one">Is it a Refund, or already in the transaction ledger? Open it to say so, to correct it or to see what the bank wrote.</item>
+        <item quantity="other">Is one of them a Refund, different, or already in the transaction ledger? Open it to decide it separately.</item>
+    </plurals>
     <string name="decides_only_this">Decides only this one.</string>
     <plurals name="only_this_title">
         <item quantity="one">Only this one?</item>

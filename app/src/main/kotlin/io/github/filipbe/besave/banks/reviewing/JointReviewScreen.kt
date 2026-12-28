@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,7 @@ import io.github.filipbe.besave.merchants.merchant
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.transactions.CategoryField
 import io.github.filipbe.besave.transactions.CategoryMissing
+import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.NameField
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.income.IncomeDraft
@@ -122,8 +124,9 @@ fun JointReviewScreen(
                 SimilarName(other, other.id in ticked) { ticked = if (it) ticked + other.id else ticked - other.id }
             }
         }
-        if (bankTransactions.size > 1) {
-            item { Text(stringResource(R.string.open_if_different), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+        item {
+            val hint = if (review.direction == Direction.In) R.plurals.open_money else R.plurals.open_payment
+            Text(pluralStringResource(hint, bankTransactions.size), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
         items(bankTransactions, key = { it.id }) { BankTransactionRow(ledger, it, onOpen) }
     }

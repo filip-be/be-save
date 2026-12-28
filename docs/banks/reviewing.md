@@ -8,7 +8,7 @@ What waits for a Review is listed above the Transactions. New Merchants and Paye
 
 The Review of a Merchant shows all its payments that wait. The User picks a Category and saves, and all of them become Expenses in it. The next payments to that Merchant do so too. A Payer is reviewed the same way, with a Category for Income. If the money only moved between the Users' accounts, they are all Own Transfers instead.
 
-Each payment in the list can be opened, to see what the bank wrote and [what was bought](../orders/finding-orders.md) if BeSave knows it. If that one is different, such as a present, the User decides it separately: it gets another Category, is [divided](../transactions/splitting.md), or is dismissed. It is saved at once, and the others still wait for the Merchant's Category.
+Each payment in the list can be opened, to see what the bank wrote and [what was bought](../orders/finding-orders.md) if BeSave knows it. If that one is different, such as a present, the User decides it separately: it gets another Category, is [divided](../transactions/splitting.md), or is dismissed. It is saved at once, and the others still wait for the Merchant's Category. Money from a new Payer is made a Refund there too. The Review says what opening one is for, also if only one waits.
 
 A shop often has several names at the bank. If BeSave knows a Merchant with a similar name, the Review asks whether it is the same one. It also shows other new names that look similar, and the User ticks those that belong to this Merchant. See [Managing merchants](../merchants/managing-merchants.md). If the name does not say what was bought, the User switches on "Always ask me" there, and its payments are decided one by one.
 

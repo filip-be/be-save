@@ -790,6 +790,24 @@ class BanksAppTest : WholeAppTest() {
 
     // @id:banks/reviewing/incoming-money
     @Test
+    fun `says where to make a Refund of money from a name that BeSave does not know`() {
+        otherUserAdds(jacket, bankTransaction("80.00", "ZALANDO SE", Direction.In, day = today))
+        open()
+        reviewMoneyFromZalando()
+
+        seePart("Is it a Refund, or already in the transaction ledger?")
+        tap("+80.00 PLN")
+        tap("Refund")
+        tap("Pick the Expense it belongs to")
+        tap("Ubrania")
+        tap("Save")
+
+        assertEquals(1, refundsOnOtherPhone().size)
+        screen.onAllNodesWithText("To review", substring = true).assertCountEquals(0)
+    }
+
+    // @id:banks/reviewing/incoming-money
+    @Test
     fun `makes an Income of money that came in`() {
         otherUserAdds(jacket, moneyFromZalando)
         open()
@@ -1050,6 +1068,7 @@ class BanksAppTest : WholeAppTest() {
         tap("Transactions")
 
         tap("Kino Muza")
+        seePart("Is it already in the transaction ledger?")
         tap("45.00 PLN")
         tap("Already in the transaction ledger")
         see("It will not be counted, and it does not come back with the next import.")
