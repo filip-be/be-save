@@ -9,7 +9,7 @@ An expense tracking app for Android 17 or later, written in Kotlin with Jetpack 
 
 ## Build and test
 
-Needs JDK 21 and the Android SDK, which Android Studio installs. If Gradle cannot find the SDK, set `ANDROID_HOME`.
+Needs JDK 21 and the Android SDK, which Android Studio installs. If Gradle cannot find the SDK, set `ANDROID_HOME`. The first build also downloads the NDK, CMake and [llama.cpp](https://github.com/ggml-org/llama.cpp), and compiles it for a few minutes.
 
 ```sh
 ./gradlew build         # compile, lint and test, as CI does
@@ -26,6 +26,15 @@ CI builds the debug app for every pull request. Sign in to GitHub on the phone, 
 - Each CI run signs with a new key, so uninstall the previous debug app first. That deletes its Ledger.
 - It cannot be connected to Gmail, because Google knows only the released app.
 - If Android asks which app opens after a bank's login, choose the one where you started.
+
+## Try the decision model on a PC
+
+[LlamaModelTest](app/src/test/kotlin/io/github/filipbe/besave/banks/suggesting/LlamaModelTest.kt) asks the real model made-up questions and compares its answers with those of llama-cpp-python. It needs CMake, Ninja, a C++ compiler and [basal-2.0-mini-Q5_K_M.gguf](https://huggingface.co/Remek/basal-2.0-mini-GGUF) (1.2 GB), and is skipped unless asked for. Run it after a change to the prompt, to `app/src/main/cpp` or to the version of llama.cpp:
+
+```sh
+cmake -G Ninja -S app/src/main/cpp -B build/llama -DCMAKE_BUILD_TYPE=Release && cmake --build build/llama
+DECISION_MODEL=/path/to/basal-2.0-mini-Q5_K_M.gguf ./gradlew testDebugUnitTest --tests '*LlamaModelTest' --rerun
+```
 
 ## Screenshots in the docs
 

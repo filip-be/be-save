@@ -1,0 +1,74 @@
+[
+{
+ "state": "Płatność: BIEDRONKA\nOpis banku: Transakcja kartą debetową, JMP S.A. BIEDRONKA\nKwota: 87,43 PLN\nRodzaj sklepu: sklep spożywczy",
+ "question": "Do jakiej kategorii należy ten wydatek?",
+ "options": ["Żywność i chemia domowa", "Restauracje i jedzenie na wynos", "Czynsz i opłaty za mieszkanie", "Prąd, gaz i woda", "Internet i telefon", "Remont i wyposażenie domu", "Paliwo", "Transport publiczny i taksówki", "Serwis i ubezpieczenie samochodu", "Zdrowie i leki", "Uroda i kosmetyki", "Ubrania i buty", "Elektronika", "Sport i rekreacja", "Kino, książki i subskrypcje", "Podróże i noclegi", "Dzieci i szkoła", "Zwierzęta", "Prezenty i darowizny"],
+ "probabilities": [0.9431, 0.0078, 0.0048, 0.0051, 0.0035, 0.0045, 0.0041, 0.0027, 0.0029, 0.003, 0.0025, 0.001, 0.0018, 0.0015, 0.0076, 0.0012, 0.0008, 0.0007, 0.0014]
+},
+{
+ "state": "Płatność: ORLEN\nOpis banku: ORLEN STACJA NR 123\nKwota: 251,07 PLN\nRodzaj sklepu: stacja paliw",
+ "question": "Do jakiej kategorii należy ten wydatek?",
+ "options": ["Żywność i chemia domowa", "Restauracje i jedzenie na wynos", "Czynsz i opłaty za mieszkanie", "Prąd, gaz i woda", "Internet i telefon", "Remont i wyposażenie domu", "Paliwo", "Transport publiczny i taksówki", "Serwis i ubezpieczenie samochodu", "Zdrowie i leki", "Uroda i kosmetyki", "Ubrania i buty", "Elektronika", "Sport i rekreacja", "Kino, książki i subskrypcje", "Podróże i noclegi", "Dzieci i szkoła", "Zwierzęta", "Prezenty i darowizny"],
+ "probabilities": [0.0036, 0.002, 0.0018, 0.0016, 0.0013, 0.0019, 0.9614, 0.0066, 0.0023, 0.0018, 0.0023, 0.0017, 0.0025, 0.0013, 0.0019, 0.0015, 0.0009, 0.0018, 0.0019]
+},
+{
+ "state": "Płatność: ROSSMANN\nOpis banku: Płatność kartą ROSSMANN 45\nKwota: 64,99 PLN\nRodzaj sklepu: drogeria",
+ "question": "Do jakiej kategorii należy ten wydatek?",
+ "options": ["Żywność i chemia domowa", "Restauracje i jedzenie na wynos", "Czynsz i opłaty za mieszkanie", "Prąd, gaz i woda", "Internet i telefon", "Remont i wyposażenie domu", "Paliwo", "Transport publiczny i taksówki", "Serwis i ubezpieczenie samochodu", "Zdrowie i leki", "Uroda i kosmetyki", "Ubrania i buty", "Elektronika", "Sport i rekreacja", "Kino, książki i subskrypcje", "Podróże i noclegi", "Dzieci i szkoła", "Zwierzęta", "Prezenty i darowizny"],
+ "probabilities": [0.27, 0.0095, 0.0251, 0.0139, 0.0045, 0.0051, 0.0259, 0.0097, 0.0205, 0.1407, 0.4194, 0.0065, 0.0058, 0.0067, 0.0131, 0.0051, 0.0041, 0.0036, 0.0105]
+},
+{
+ "state": "Płatność: PKP INTERCITY\nOpis banku: Bilet e-IC\nKwota: 139,00 PLN",
+ "question": "Do jakiej kategorii należy ten wydatek?",
+ "options": ["Żywność i chemia domowa", "Restauracje i jedzenie na wynos", "Czynsz i opłaty za mieszkanie", "Prąd, gaz i woda", "Internet i telefon", "Remont i wyposażenie domu", "Paliwo", "Transport publiczny i taksówki", "Serwis i ubezpieczenie samochodu", "Zdrowie i leki", "Uroda i kosmetyki", "Ubrania i buty", "Elektronika", "Sport i rekreacja", "Kino, książki i subskrypcje", "Podróże i noclegi", "Dzieci i szkoła", "Zwierzęta", "Prezenty i darowizny"],
+ "probabilities": [0.0035, 0.0045, 0.0033, 0.0019, 0.0032, 0.0057, 0.0038, 0.6441, 0.0067, 0.0049, 0.0039, 0.007, 0.0066, 0.0091, 0.0053, 0.2687, 0.0057, 0.0078, 0.0045]
+},
+{
+ "state": "Płatność: Wspólnota Mieszkaniowa Lipowa 5\nOpis banku: Zaliczka za lokal 7, październik\nKwota: 812,00 PLN",
+ "question": "Do jakiej kategorii należy ten wydatek?",
+ "options": ["Żywność i chemia domowa", "Restauracje i jedzenie na wynos", "Czynsz i opłaty za mieszkanie", "Prąd, gaz i woda", "Internet i telefon", "Remont i wyposażenie domu", "Paliwo", "Transport publiczny i taksówki", "Serwis i ubezpieczenie samochodu", "Zdrowie i leki", "Uroda i kosmetyki", "Ubrania i buty", "Elektronika", "Sport i rekreacja", "Kino, książki i subskrypcje", "Podróże i noclegi", "Dzieci i szkoła", "Zwierzęta", "Prezenty i darowizny"],
+ "probabilities": [0.0122, 0.0083, 0.8078, 0.0273, 0.0137, 0.0725, 0.0065, 0.0044, 0.005, 0.0054, 0.0046, 0.0027, 0.0035, 0.005, 0.0063, 0.0036, 0.0054, 0.0021, 0.0035]
+},
+{
+ "state": "Płatność: KAKADU\nOpis banku: Płatność BLIK, karma dla kota\nKwota: 112,50 PLN",
+ "question": "Do jakiej kategorii należy ten wydatek?",
+ "options": ["Żywność i chemia domowa", "Restauracje i jedzenie na wynos", "Czynsz i opłaty za mieszkanie", "Prąd, gaz i woda", "Internet i telefon", "Remont i wyposażenie domu", "Paliwo", "Transport publiczny i taksówki", "Serwis i ubezpieczenie samochodu", "Zdrowie i leki", "Uroda i kosmetyki", "Ubrania i buty", "Elektronika", "Sport i rekreacja", "Kino, książki i subskrypcje", "Podróże i noclegi", "Dzieci i szkoła", "Zwierzęta", "Prezenty i darowizny"],
+ "probabilities": [0.0024, 0.0033, 0.0031, 0.0013, 0.0056, 0.0026, 0.0034, 0.006, 0.0013, 0.004, 0.003, 0.0017, 0.0021, 0.0015, 0.0022, 0.0034, 0.0023, 0.938, 0.0128]
+},
+{
+ "state": "Płatność: NETFLIX.COM\nOpis banku: Subskrypcja miesięczna\nKwota: 43,00 PLN",
+ "question": "Do jakiej kategorii należy ten wydatek?",
+ "options": ["Żywność i chemia domowa", "Restauracje i jedzenie na wynos", "Czynsz i opłaty za mieszkanie", "Prąd, gaz i woda", "Internet i telefon", "Remont i wyposażenie domu", "Paliwo", "Transport publiczny i taksówki", "Serwis i ubezpieczenie samochodu", "Zdrowie i leki", "Uroda i kosmetyki", "Ubrania i buty", "Elektronika", "Sport i rekreacja", "Kino, książki i subskrypcje", "Podróże i noclegi", "Dzieci i szkoła", "Zwierzęta", "Prezenty i darowizny"],
+ "probabilities": [0.0027, 0.0014, 0.0028, 0.0019, 0.0032, 0.0053, 0.003, 0.0015, 0.0018, 0.0015, 0.0022, 0.001, 0.0012, 0.002, 0.9471, 0.0019, 0.0169, 0.0013, 0.0014]
+},
+{
+ "state": "Płatność: DECATHLON\nOpis banku: Buty do biegania, koszulka\nKwota: 329,98 PLN\nRodzaj sklepu: sklep sportowy",
+ "question": "Do jakiej kategorii należy ten wydatek?",
+ "options": ["Żywność i chemia domowa", "Restauracje i jedzenie na wynos", "Czynsz i opłaty za mieszkanie", "Prąd, gaz i woda", "Internet i telefon", "Remont i wyposażenie domu", "Paliwo", "Transport publiczny i taksówki", "Serwis i ubezpieczenie samochodu", "Zdrowie i leki", "Uroda i kosmetyki", "Ubrania i buty", "Elektronika", "Sport i rekreacja", "Kino, książki i subskrypcje", "Podróże i noclegi", "Dzieci i szkoła", "Zwierzęta", "Prezenty i darowizny"],
+ "probabilities": [0.0005, 0.0007, 0.0008, 0.0008, 0.0006, 0.0009, 0.0011, 0.0008, 0.0013, 0.0009, 0.0011, 0.6584, 0.0018, 0.324, 0.0012, 0.0021, 0.0009, 0.0009, 0.0011]
+},
+{
+ "state": "Płatność: Apteka Pod Lwem 🦁\nOpis banku: Płatność kartą, leki\nKwota: 58,20 PLN\nRodzaj sklepu: apteka",
+ "question": "Do jakiej kategorii należy ten wydatek?",
+ "options": ["Żywność i chemia domowa", "Restauracje i jedzenie na wynos", "Czynsz i opłaty za mieszkanie", "Prąd, gaz i woda", "Internet i telefon", "Remont i wyposażenie domu", "Paliwo", "Transport publiczny i taksówki", "Serwis i ubezpieczenie samochodu", "Zdrowie i leki", "Uroda i kosmetyki", "Ubrania i buty", "Elektronika", "Sport i rekreacja", "Kino, książki i subskrypcje", "Podróże i noclegi", "Dzieci i szkoła", "Zwierzęta", "Prezenty i darowizny"],
+ "probabilities": [0.0022, 0.0007, 0.0007, 0.0008, 0.001, 0.0009, 0.0009, 0.0011, 0.001, 0.9769, 0.003, 0.0016, 0.0012, 0.0009, 0.0016, 0.0022, 0.0007, 0.0012, 0.0013]
+},
+{
+ "state": "Płatność: PIZZERIA U WUJKA\nOpis banku: Zamówienie na wynos\nKwota: 76,00 PLN\nRodzaj sklepu: restauracja",
+ "question": "Do jakiej kategorii należy ten wydatek?",
+ "options": ["Żywność i chemia domowa", "Restauracje i jedzenie na wynos", "Czynsz i opłaty za mieszkanie", "Prąd, gaz i woda", "Internet i telefon", "Remont i wyposażenie domu", "Paliwo", "Transport publiczny i taksówki", "Serwis i ubezpieczenie samochodu", "Zdrowie i leki", "Uroda i kosmetyki", "Ubrania i buty", "Elektronika", "Sport i rekreacja", "Kino, książki i subskrypcje", "Podróże i noclegi", "Dzieci i szkoła", "Zwierzęta", "Prezenty i darowizny", "Hobby", "Ogród", "Podatki i urzędy", "Kredyt", "Ubezpieczenie na życie", "Oszczędności", "Inne"],
+ "probabilities": [0.0017, 0.9867, 0.0003, 0.0004, 0.0005, 0.0004, 0.0008, 0.0007, 0.0003, 0.0004, 0.0005, 0.0004, 0.0006, 0.0002, 0.0005, 0.0007, 0.0003, 0.0006, 0.0006, 0.0004, 0.0002, 0.0003, 0.0005, 0.0003, 0.0008, 0.0007]
+},
+{
+ "state": "Płatność: Allegro\nOpis banku: Płatność za zamówienie u wielu sprzedawców\nKwota: 203,11 PLN",
+ "question": "Czy odbiorca to platforma, na której sprzedaje wielu sprzedawców?",
+ "options": ["tak", "nie"],
+ "probabilities": [0.8988, 0.1012]
+},
+{
+ "state": "Płatność: LIDL\nOpis banku: Transakcja kartą\nKwota: 143,18 PLN",
+ "question": "Czy odbiorca to platforma, na której sprzedaje wielu sprzedawców?",
+ "options": ["tak", "nie"],
+ "probabilities": [0.0456, 0.9544]
+}
+]
