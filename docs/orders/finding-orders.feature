@@ -99,6 +99,20 @@ Feature: Finding Orders
     When BeSave opens on my phone and our phones sync
     Then the other User sees the Order too
 
+  @id:orders/finding-orders/each-users-mailbox
+  Scenario: Each of us pays through PayU
+    Given another User and I have each connected our own Gmail
+    And a payment of 45.00 PLN to "PayU" by me and one of 70.00 PLN by them, each with PayU's email in our own mailbox
+    When both of us have opened BeSave and our phones have synced
+    Then both payments have their Orders
+
+  @id:orders/finding-orders/emails-in-two-mailboxes
+  Scenario: I pay for what another User bought on Allegro
+    Given a payment to "PayU", whose email that names "Allegro" is in my Gmail
+    And Allegro's email of the same amount and day is in another User's Gmail
+    When both of us have opened BeSave and our phones have synced
+    Then the payment has an Order with its seller and what was bought
+
   @id:orders/finding-orders/permission-ended
   Scenario: Google ended the permission
     Given the permission to read Gmail ended two days ago
@@ -119,4 +133,5 @@ Feature: Finding Orders
     Given Orders that were found in my Gmail
     When I disconnect it
     Then BeSave no longer reads my mail
+    And another User's Gmail stays connected
     And the Orders are still in the Ledger

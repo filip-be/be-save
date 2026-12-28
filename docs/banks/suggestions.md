@@ -30,7 +30,7 @@ What was bought comes from the payment's [Order](../orders/finding-orders.md). I
 - A payment to a Merchant that always asks gets a Category suggested only from what was bought, because its name says nothing.
 - A payment without a name gets a Suggestion only if the bank reports the kind of shop or BeSave knows what was bought.
 - If several emails of shops fit a payment, BeSave uses none of them for a Suggestion.
-- What BeSave read in a shop's own email stays on the phone with Gmail, and becomes part of the Ledger only if its User keeps it.
+- What BeSave read in a shop's own email stays on the phone whose Gmail has it, and becomes part of the Ledger only if its User keeps it.
 - Suggestions are not part of the Ledger. Each phone works out its own.
 - If the phone cannot work them out, Reviews work as they do without them.
 
