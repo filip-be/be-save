@@ -90,10 +90,16 @@ fun Ledger.merchantOf(expense: Expense): Merchant? {
 fun Ledger.merchantNameOf(expense: Expense): String {
     val name = olderNameOf(expense)
     val merchant = merchantOf(expense) ?: return name
-    // Until a User changes it, the name in the Expense is the same or, for a Payment Service, says more.
-    val isUnchanged = merchant !in merchantVersions && (merchant.savedBy == BESAVE || isSameName(merchant.name, name))
-    return if (isUnchanged) name else merchant.name
+    // An older one is called the same until a User saves it, and only the case of its name may differ.
+    val isUnsaved = merchant !in merchantVersions && isSameName(merchant.name, name)
+    return if (isUnsaved) name else merchant.nameFor(name)
 }
+
+/**
+ * What to call a Merchant that the bank or a User called [name]. The name of a Payment Service can be a part of any
+ * other. As long as no User has changed the service, the longer name says more, such as "PAYU*KINO MUZA".
+ */
+fun Merchant.nameFor(name: String): String = if (savedBy == BESAVE && paymentServiceIn(name) == this.name) name else this.name
 
 /** What the User made of the bank's name, or that name itself. */
 fun Ledger.olderNameOf(expense: Expense): String = expense.merchant.ifBlank { nameAtTheBank(expense) }

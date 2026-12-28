@@ -28,12 +28,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.BankTransaction
-import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.merchants.isNewName
 import io.github.filipbe.besave.merchants.merchant
 import io.github.filipbe.besave.merchants.merchantNamed
+import io.github.filipbe.besave.merchants.nameFor
 import io.github.filipbe.besave.merchants.similarMerchants
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.transactions.Expense
@@ -81,12 +81,11 @@ fun ReviewScreen(
         else -> bankTransaction.amountPLN
     }?.toPlainString().orEmpty()
     val date = if (before is Transaction) before.date else bankTransaction.date
-    // The longer name of a Payment Service says more than the service itself.
-    val merchant = ledger.merchantNamed(bankTransaction.name)?.takeUnless { it.savedBy == BESAVE }
+    val merchant = ledger.merchantNamed(bankTransaction.name)
     val name = when {
         // A Refund has no name of its own, and its Expense may be gone by now.
         before is Transaction && before !is Refund -> ledger.otherSideOf(before)
-        decision == Decision.Expense && merchant != null -> merchant.name
+        decision == Decision.Expense && merchant != null -> merchant.nameFor(bankTransaction.name)
         else -> bankTransaction.name
     }
 

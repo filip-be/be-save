@@ -69,11 +69,12 @@ fun Ledger.payTo(payee: Payee, expense: Expense, onlyThis: Boolean, user: String
     }
 
     val merchant = payee.merchant
-    // Its name can be a part of any other. As long as nobody has changed it, the longer name says more.
-    if (merchant.savedBy == BESAVE && !payee.getsName) return nothingNew
+    val name = merchant.nameFor(payee.typed)
+    // A Payment Service that nobody has changed is found by the longer name, until a User takes that out.
+    if (merchant.savedBy == BESAVE && name == payee.typed && !payee.getsName) return nothingNew
     val getsCategory = !onlyThis && !merchant.alwaysAsk && merchant.categoryId != expense.categoryId
     val changes = kept + saved(merchant) +
         (if (payee.isAgreed || payee.getsName && !onlyThis) giveName(payee.bankName, merchant.id, user, now) else Ledger()) +
         (if (getsCategory) editMerchant(merchant, merchant.name, expense.categoryId, alwaysAsk = false, user, now) else Ledger())
-    return expense.copy(merchant = merchant.name, merchantId = merchant.id) to changes
+    return expense.copy(merchant = name, merchantId = merchant.id) to changes
 }

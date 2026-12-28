@@ -28,6 +28,7 @@ import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.manualentry.deleteExpense
+import io.github.filipbe.besave.transactions.manualentry.toDraft
 import io.github.filipbe.besave.transactions.otherSideOf
 import java.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -344,6 +345,33 @@ class ManagingMerchantsTest {
         val taken = ledger + ledger.takeNameOut("ALLEGRO SP. Z O.O.", "Anna", NOON)
         assertTrue(taken.isNewName("Allegro sp. z o.o."))
         assertTrue(taken.alwaysAsks("Allegro"))
+    }
+
+    @Test
+    fun `keeps showing the longer names of a Payment Service that nobody has changed`() {
+        val names = listOf("PAYU*KINO MUZA", "PAYU*KSIEGARNIA", "PAYUREK JAN", "PAYU*TEATR")
+        val payments = names.map { bankTransaction("10.00", it) }
+        val start = payments.dropLast(1).zip(names).fold(ledgerOf(*payments.toTypedArray())) { ledger, (payment, name) ->
+            ledger.decided(payment, paid(name, "wyjscia"))
+        }.paidTo("Sklep", "inne")
+        val payU = start.called("PayU")
+        val touched = listOf(
+            start + start.takeNameOut("PAYUREK JAN", "Anna", NOON),
+            start + start.giveName("Pay U", payU.id, "Anna", NOON) + start.saved(payU),
+            start + start.joinMerchants(start.called("Sklep"), payU, "Anna", NOON),
+        )
+        for (ledger in touched) {
+            val reviewed = ledger.decided(payments.last(), paid(names.last(), "wyjscia"))
+            assertEquals(names, payments.map { reviewed.at(it.id).first })
+            val before = reviewed.expenses.getValue(payments.last().id)
+            assertEquals(names.last(), reviewed.toDraft(before).merchant)
+        }
+        // What was joined with it, or given to it, has no longer name of its own.
+        val joined = touched.last()
+        assertEquals(setOf("PayU"), joined.expenses.keys.map { joined.at(it).first }.toSet() - names.toSet())
+
+        val renamed = touched.first().let { it + it.editMerchant(it.called("PayU"), "Płatności", null, alwaysAsk = true, "Anna", NOON) }
+        assertEquals(listOf("Płatności", "Płatności", "PAYUREK JAN"), payments.dropLast(1).map { renamed.at(it.id).first })
     }
 
     @Test
