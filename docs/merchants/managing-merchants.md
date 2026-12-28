@@ -6,7 +6,7 @@ Banks write the same shop in many ways, and each new spelling would be one more 
 
 A Merchant has a name that the Users choose, the names that banks use for it, and a Category for its next payments.
 
-The [Review](../banks/reviewing.md) of a new name makes it a Merchant with a Category, for all its payments. If BeSave knows a Merchant with a similar name, the Review asks whether it is the same one. If the User agrees, the new name belongs to that Merchant for good, and its payments get the Merchant's Category. Other new names that look similar are offered in the same Review, so that all of them can be joined at once.
+The [Review](../banks/reviewing.md) of a new name makes it a Merchant with a Category, for all its payments. If BeSave knows a Merchant with a similar name, the Review asks whether it is the same one. If the User agrees, the new name belongs to that Merchant for good, and its payments get the Merchant's Category, even if this one gets another. Other new names that look similar are offered in the same Review, so that all of them can be joined at once.
 
 A seller on a marketplace is a Merchant like any other, with one Category whatever it sells.
 
@@ -33,7 +33,7 @@ Some names do not say what was bought, such as Allegro or PayU. Their Merchants 
 - Joining or renaming changes how past Expenses appear, but not their Categories.
 - "Always ask me" is on from the start for the Payment Services that BeSave knows, see [Importing](../banks/importing.md). Such a Merchant has no Category, its payments are decided one by one unless an email names who got the money, and nothing is learned from them. If another name only happens to contain the name of such a service, a User takes it out there.
 - A Merchant whose Category is retired waits for a Review with its next payment.
-- Merchants from before this feature need no work. Until a User decides about one again, BeSave repeats its last decision.
+- Merchants from before this feature need no work. Until a User decides about one again, BeSave repeats its last decision. Names at the bank that a User corrected to the same one belong to one Merchant.
 - An Income has a Payer, not a Merchant. BeSave repeats the last decision about a Payer that was not for only one payment.
 
 ## References

@@ -9,6 +9,7 @@ import io.github.filipbe.besave.banks.reviewing.OwnTransferDraft
 import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.banks.reviewing.newOwnTransfer
 import io.github.filipbe.besave.banks.reviewing.questionAbout
+import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.categories.retireCategory
 import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.income
@@ -59,6 +60,30 @@ class ManagingMerchantsTest {
         for (payment in payments) assertEquals("Żabka" to "zakupy-spozywcze", joined.at(payment.id))
         assertEquals(listOf("ZABKA POLSKA", "Żabka"), joined.namesOf(merchant).sorted())
         assertEquals("Żabka" to "zakupy-spozywcze", joined.next("Zabka Polska"))
+    }
+
+    // @id:merchants/managing-merchants/joins-a-similar-name
+    @Test
+    fun `gives the name for good, even if the Category is for only this one`() {
+        val payments = listOf("10.00", "20.00").map { bankTransaction(it, "ZABKA POLSKA") }
+        val before = ledgerOf().paidTo("Zabka", "zakupy-spozywcze") + ledgerWith(payments)
+        val merchant = before.called("Zabka")
+        val present = paid("Zabka", "prezenty")
+
+        val agreed = present.copy(merchantId = merchant.id)
+        val question = before.questionAbout(payments[0], agreed, NOON)!!
+        assertEquals(listOf("Zabka", "Prezenty", null), listOf(question.name, question.category?.name, question.merchant))
+        val joined = before.decided(payments[0], agreed, onlyThis = true)
+        assertEquals("Zabka" to "prezenty", joined.at(payments[0].id))
+        assertEquals("Zabka" to "zakupy-spozywcze", joined.at(payments[1].id))
+        assertEquals("Zabka" to "zakupy-spozywcze", joined.next("ZABKA POLSKA"))
+
+        // Without that answer, the question is about both, and so is "only this one".
+        val typed = before.questionAbout(payments[0], present, NOON)!!
+        assertEquals(listOf("ZABKA POLSKA", "Prezenty", "Zabka"), listOf(typed.name, typed.category?.name, typed.merchant))
+        val once = before.decided(payments[0], present, onlyThis = true)
+        assertTrue(once.isNewName("ZABKA POLSKA"))
+        assertEquals(setOf(payments[1].id), once.toReview.keys)
     }
 
     // @id:merchants/managing-merchants/keeps-a-similar-name-apart
@@ -351,6 +376,61 @@ class ManagingMerchantsTest {
         assertTrue(ledger.saved().isEmpty())
     }
 
+    // @id:merchants/managing-merchants/renames
+    @Test
+    fun `takes older bank names that the User corrected to one name for one Merchant`() {
+        val payments = listOf("JMP S.A. 1", "JMP S.A. 2").map { bankTransaction("10.00", it) }
+        val imported = payments.map { paid("Biedronka", "zakupy-spozywcze").copy(id = it.id, addedAt = it.addedAt) }
+        val byHand = expense("5.00", categoryId = "zakupy-spozywcze").copy(merchant = "biedronka")
+        val start = ledgerOf(*payments.toTypedArray(), *imported.toTypedArray(), byHand)
+        assertEquals(1, start.sortedMerchants().count { !it.alwaysAsk })
+        start.showWhatTheyCountFor()
+
+        val renamed = start + start.editMerchant(start.merchantNamed("JMP S.A. 1")!!, "Targ", "zakupy-spozywcze", false, "Anna", NOON)
+        renamed.showWhatTheyCountFor()
+        for (id in renamed.expenses.keys) assertEquals("Targ" to "zakupy-spozywcze", renamed.at(id))
+        for (name in listOf("JMP S.A. 1", "JMP S.A. 2", "Biedronka")) assertEquals("Targ" to "zakupy-spozywcze", renamed.next(name))
+
+        // Another Category is no move to another Merchant.
+        val before = renamed.expenses.getValue(payments[0].id)
+        assertNull(renamed.questionAbout(before, paid(renamed.otherSideOf(before), "inne"), NOON)!!.merchant)
+    }
+
+    @Test
+    fun `keeps an older Expense at the Merchant that it shows, wherever the bank's name goes`() {
+        val payments = listOf("10.00", "20.00").map { bankTransaction(it, "JAN KOWALSKI") }
+        val (barber, greengrocer) = listOf("Fryzjer" to "kosmetyki", "Warzywniak" to "zakupy-spozywcze").mapIndexed { index, (merchant, category) ->
+            expense("10.00", categoryId = category, id = payments[index].id, savedAt = NOON.minusSeconds(9L - index)).copy(merchant = merchant)
+        }
+        val start = ledgerOf(*payments.toTypedArray(), barber, greengrocer)
+        assertEquals("Warzywniak" to "zakupy-spozywcze", start.next("JAN KOWALSKI"))
+
+        val renamed = start + start.editMerchant(start.called("Warzywniak"), "Zieleniak", "zakupy-spozywcze", false, "Anna", NOON)
+        val joined = renamed + renamed.joinMerchants(renamed.called("Zieleniak"), renamed.called("Fryzjer"), "Anna", NOON)
+        val out = renamed + renamed.takeNameOut("JAN KOWALSKI", "Anna", NOON)
+        for ((ledger, shown) in listOf(start to "Warzywniak", renamed to "Zieleniak", joined to "Fryzjer", out to "Zieleniak")) {
+            assertEquals(listOf("Fryzjer", shown), listOf(barber, greengrocer).map { ledger.at(it.id).first })
+            ledger.showWhatTheyCountFor()
+        }
+    }
+
+    @Test
+    fun `makes one Merchant of what two Users saved about older ones while offline`() {
+        val payment = bankTransaction("10.00", "JMP S.A. 1")
+        val imported = paid("Biedronka", "inne").copy(id = payment.id, addedAt = payment.addedAt)
+        val byHand = expense("5.00", categoryId = "inne").copy(merchant = "Biedronka")
+
+        offline(
+            ledgerOf(payment, imported, byHand),
+            { editMerchant(merchantNamed("JMP S.A. 1")!!, "Biedronka centrum", "inne", false, "Anna", it) },
+            { decide(byHand, paid("Biedronka", "zakupy-spozywcze"), it) },
+        ) { ledger, latest ->
+            assertEquals(1, ledger.sortedMerchants().count { !it.alwaysAsk })
+            assertEquals(listOf("inne", "zakupy-spozywcze")[latest], ledger.next("JMP S.A. 1")?.second)
+            ledger.showWhatTheyCountFor()
+        }
+    }
+
     // ---- Two Users offline
 
     // @id:merchants/managing-merchants/same-new-name-offline
@@ -487,6 +567,10 @@ class ManagingMerchantsTest {
         ?.let { (this + ledgerWith(listOf(it))).at(it.id) }
 
     private fun Ledger.at(id: String) = expenses.getValue(id).let { otherSideOf(it) to it.categoryId }
+
+    private fun Ledger.showWhatTheyCountFor() {
+        for (expense in expenses.values) assertTrue(isSameName(merchantOf(expense)!!.name, merchantNameOf(expense)))
+    }
 
     private fun Ledger.called(name: String) = sortedMerchants().first { it.name == name }
 

@@ -68,7 +68,7 @@ class MerchantsAppTest : WholeAppTest() {
         tap("Transactions")
         tap("10.00 PLN")
         moveTo("Prezenty", from = "Hobby")
-        seePart("BeSave knows “Decathlon” differently.")
+        see("Does “Prezenty” go for the next ones with “Decathlon” too, or only for this one?")
         ShadowDialog.getLatestDialog().cancel()
         see("Category: Prezenty")
         assertEquals(1, model.ledger.expenseVersions.size)

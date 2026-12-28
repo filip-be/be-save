@@ -25,7 +25,7 @@ import io.github.filipbe.besave.transactions.transactions
 import java.time.Instant
 
 /**
- * A User decided otherwise than BeSave would have. Is only this one different, or are the next ones from [name] too?
+ * A User decided otherwise than BeSave would have. Is only this one different, or are the next ones with [name] too?
  * In the second case, [others] in other Categories may have to change as well.
  */
 data class Question(
@@ -43,10 +43,12 @@ fun Ledger.questionAbout(before: Dated?, decision: Transaction, now: Instant): Q
     val decided = after.transactions.first { it.id == (before ?: decision).id }
     val payee = if (decision is Expense) payeeOf(decision, before) else null
     val merchant = after.otherSideOf(decided)
+    val asksAboutName = payee != null && payee.getsName && !payee.isAgreed
     return Question(
-        name = if (payee == null || payee.getsName) nameOf(before, decision) else merchant,
+        name = if (payee == null || asksAboutName) nameOf(before, decision) else merchant,
         category = after.categoryOf(decided),
-        merchant = merchant.takeIf { payee?.takesFrom != null },
+        // For an Own Transfer that becomes an Expense under the bank's name, only the Category is news.
+        merchant = merchant.takeIf { asksAboutName && !isSameName(it, nameOf(before, decision)) },
         others = after.othersLike(decided),
     )
 }

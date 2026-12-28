@@ -12,7 +12,8 @@ import java.time.Instant
 
 /**
  * The Merchants that nobody has saved yet: the Payment Services that BeSave knows, and those from before Users could
- * manage Merchants. Such a one repeats the Users' last decision about its name, so that it needs no work.
+ * manage Merchants. Those are what the Users called them, so several names at the bank that a User corrected to one are
+ * one Merchant. Each repeats the Users' last decision about it, so that it needs no work.
  *
  * They count as saved when that decision was made. So every phone that saves one later saves the same version, and it
  * never wins over what another User has decided since.
@@ -20,27 +21,31 @@ import java.time.Instant
 fun Ledger.unsavedMerchants(): Ledger = paymentServices + olderMerchants()
 
 private fun Ledger.olderMerchants(): Ledger {
-    val saved = merchantNameVersions.map { it.id }.toSet()
-    fun isFree(name: String) = name.isNotBlank() && nameId(name) !in saved && paymentServiceIn(name) == null
+    val savedMerchants = merchantVersions.map { it.id }.toSet()
+    val savedNames = merchantNameVersions.map { it.id }.toSet()
+    val decisions = decisionsToRepeat.filterIsInstance<Expense>().filter {
+        it.merchantId == null && olderNameOf(it).isNotBlank() &&
+            paymentServiceIn(nameAtTheBank(it)) == null && paymentServiceIn(olderNameOf(it)) == null
+    }
+    fun lastBy(name: (Expense) -> String) = decisions.filter { name(it).isNotBlank() }
+        .groupBy { nameId(name(it)) }
+        .mapValues { (_, about) -> about.maxWith(latestLast) }
 
-    val lastDecisions = decisionsToRepeat.filterIsInstance<Expense>()
-        .filter { it.merchantId == null && isFree(nameAtTheBank(it)) }
-        .groupBy { nameId(nameAtTheBank(it)) }
-        .mapValues { (_, decisions) -> decisions.maxWith(latestLast) }
-    // What the User made of the bank's name is a name of that Merchant too, because its Expenses have only that one.
-    val corrected = lastDecisions.values.filter { isFree(it.merchant) && nameId(it.merchant) !in lastDecisions }
-
+    val merchants = lastBy(::olderNameOf)
+    // A name that the bank sends goes where its last payment went, and any other to the Merchant called so.
+    val names = merchants.mapValues { (_, decision) -> olderName(olderNameOf(decision), decision) } +
+        lastBy(::nameAtTheBank).mapValues { (_, decision) -> olderName(nameAtTheBank(decision), decision) }
     return Ledger(
-        merchantVersions = lastDecisions.values.map { olderMerchant(nameAtTheBank(it), it) }.toSet(),
-        merchantNameVersions = (lastDecisions.values.map { olderName(nameAtTheBank(it), it) } + corrected.map { olderName(it.merchant, it) }).toSet(),
+        merchantVersions = (merchants - savedMerchants).map { (id, decision) -> olderMerchant(id, decision) }.toSet(),
+        merchantNameVersions = (names - savedNames).values.toSet(),
     )
 }
 
-private fun olderMerchant(bankName: String, decision: Expense) = Merchant(
-    id = nameId(bankName),
+private fun Ledger.olderMerchant(id: String, decision: Expense) = Merchant(
+    id = id,
     version = idFrom("merchant", decision.version),
     replaces = null,
-    name = decision.merchant.ifBlank { bankName }.trim(),
+    name = olderNameOf(decision).trim(),
     categoryId = decision.categoryId,
     alwaysAsk = false,
     joinedTo = null,
@@ -53,7 +58,7 @@ private fun Ledger.olderName(name: String, decision: Expense) = MerchantName(
     version = idFrom("name", decision.version, name),
     replaces = null,
     name = name.trim(),
-    merchantId = nameId(nameAtTheBank(decision)),
+    merchantId = nameId(olderNameOf(decision)),
     savedBy = decision.savedBy,
     savedAt = decision.savedAt,
 )

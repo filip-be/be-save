@@ -171,7 +171,7 @@
         <item quantity="other">Dotyczy też %1$d innych: %2$s</item>
     </plurals>
     <string name="only_this_title">Tylko ta?</string>
-    <string name="only_this_question">BeSave zna „%1$s” inaczej. Czy „%2$s” dotyczy też następnych transakcji, czy tylko tej?</string>
+    <string name="only_this_question">Czy „%2$s” dotyczy też następnych transakcji z „%1$s”, czy tylko tej?</string>
     <string name="others_question">Wcześniejsze są w innych kategoriach. Zaznacz te, które też zmienić, jeśli od teraz.</string>
     <string name="only_this">Tylko ta</string>
     <string name="from_now_on">Od teraz</string>

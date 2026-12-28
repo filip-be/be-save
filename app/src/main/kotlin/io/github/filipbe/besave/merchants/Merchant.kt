@@ -6,6 +6,7 @@ import io.github.filipbe.besave.banks.importing.nameAtTheBank
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.banks.paymentServiceIn
 import io.github.filipbe.besave.categories.byName
+import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.InstantAsText
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.Version
@@ -76,17 +77,26 @@ fun Ledger.isNewName(name: String) = name.isNotBlank() && merchantNamed(name) ==
 /** Whether each payment to [name], or from it, can be for something else. */
 fun Ledger.alwaysAsks(name: String) = merchantNamed(name)?.alwaysAsk == true
 
-/** The Merchant of an [expense]. One from before there were Merchants has only the name that the bank sent. */
-fun Ledger.merchantOf(expense: Expense): Merchant? =
-    expense.merchantId?.let(::merchant) ?: merchantNamed(nameAtTheBank(expense))
+/**
+ * The Merchant of an [expense]. One from before there were Merchants has only a name, which is how the User called the
+ * Merchant, and that is where [unsavedMerchants] get their ids from. It stays there whatever happens to the bank's name.
+ */
+fun Ledger.merchantOf(expense: Expense): Merchant? {
+    val name = olderNameOf(expense)
+    return expense.merchantId?.let(::merchant) ?: merchant(nameId(name)) ?: merchantNamed(name)
+}
 
 /** What the Users call the Merchant of an [expense] now. */
 fun Ledger.merchantNameOf(expense: Expense): String {
-    val merchant = expense.merchantId?.let(::merchant)
-        ?: merchantNames[nameId(expense.merchant)]?.merchantId?.let(::merchant)
-    // Until a User decides about an older Merchant again, its Expenses keep the names that they have.
-    return merchant?.takeIf { it in merchantVersions }?.name ?: expense.merchant
+    val name = olderNameOf(expense)
+    val merchant = merchantOf(expense) ?: return name
+    // Until a User changes it, the name in the Expense is the same or, for a Payment Service, says more.
+    val isUnchanged = merchant !in merchantVersions && (merchant.savedBy == BESAVE || isSameName(merchant.name, name))
+    return if (isUnchanged) name else merchant.name
 }
+
+/** What the User made of the bank's name, or that name itself. */
+fun Ledger.olderNameOf(expense: Expense): String = expense.merchant.ifBlank { nameAtTheBank(expense) }
 
 /** All that were not joined with another one. */
 fun Ledger.sortedMerchants(): List<Merchant> =

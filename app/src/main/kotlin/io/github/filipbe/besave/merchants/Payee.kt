@@ -18,6 +18,8 @@ class Payee(
     val teachesName: Boolean,
     /** Whether [bankName] belongs to [merchant] from now on, unless the decision is for only one Expense. */
     val getsName: Boolean,
+    /** The User said that the new [bankName] is another name of [merchant], so that it belongs there in any case. */
+    val isAgreed: Boolean,
     /** The Merchant that would lose [bankName], or null if it belongs to nobody. */
     val takesFrom: Merchant?,
 )
@@ -42,12 +44,13 @@ fun Ledger.payeeOf(expense: Expense, before: Dated?): Payee {
     val teachesName = bankName.isEmpty() || !alwaysAsks(bankName) && (owner != null || before !is Expense)
     val isOther = merchant == null || merchant.id != owner?.id && (before !is Expense || merchant.id != earlier?.id)
     val getsName = bankName.isNotEmpty() && teachesName && isOther
-    return Payee(bankName, typed, merchant, teachesName, getsName, takesFrom = owner.takeIf { getsName })
+    val isAgreed = getsName && owner == null && merchant != null && merchant.id == expense.merchantId?.let(::merchant)?.id
+    return Payee(bankName, typed, merchant, teachesName, getsName, isAgreed, takesFrom = owner.takeIf { getsName })
 }
 
 /**
- * The [expense] at its Merchant, and what else has to be saved. If it is [onlyThis] one, that changes nothing about
- * Merchants that BeSave knows, but one with a name that the User typed in is new to it.
+ * The [expense] at its Merchant, and what else has to be saved. If it is [onlyThis] one, a Merchant that BeSave knows
+ * keeps its Category, and gets the bank's name only if the User agreed to that. One that the User typed in is new to it.
  */
 fun Ledger.payTo(payee: Payee, expense: Expense, onlyThis: Boolean, user: String, now: Instant): Pair<Expense, Ledger> {
     val nothingNew = Pair(expense.copy(merchant = payee.typed, merchantId = null), Ledger())
@@ -70,7 +73,7 @@ fun Ledger.payTo(payee: Payee, expense: Expense, onlyThis: Boolean, user: String
     if (merchant.savedBy == BESAVE && !payee.getsName) return nothingNew
     val getsCategory = !onlyThis && !merchant.alwaysAsk && merchant.categoryId != expense.categoryId
     val changes = kept + saved(merchant) +
-        (if (payee.getsName && !onlyThis) giveName(payee.bankName, merchant.id, user, now) else Ledger()) +
+        (if (payee.isAgreed || payee.getsName && !onlyThis) giveName(payee.bankName, merchant.id, user, now) else Ledger()) +
         (if (getsCategory) editMerchant(merchant, merchant.name, expense.categoryId, alwaysAsk = false, user, now) else Ledger())
     return expense.copy(merchant = merchant.name, merchantId = merchant.id) to changes
 }

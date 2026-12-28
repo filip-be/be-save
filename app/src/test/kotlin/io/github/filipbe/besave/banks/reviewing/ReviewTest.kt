@@ -85,17 +85,17 @@ class ReviewTest {
     }
 
     @Test
-    fun `finds the others by the name that the bank sent, and none through a Payment Service`() {
+    fun `finds the others at the Merchant that the User made of the bank's name, and none through a Payment Service`() {
         fun decided(name: String, categoryId: String, merchant: String = name): List<Dated> = bankTransaction("10.00", name)
             .let { listOf(it, expense("10.00", categoryId = categoryId, id = it.id).copy(merchant = merchant)) }
-        val (_, corrected) = decided("KINO MUZA 12", "wyjscia", merchant = "Kino Muza")
+        val (sent, corrected) = decided("KINO MUZA 12", "wyjscia", merchant = "Kino Muza")
         val service = expense("10.00", categoryId = "hobby").copy(merchant = "PayU")
         val ledger = ledgerOf(
-            *decided("Kino Muza 12", "hobby").toTypedArray(),
+            sent, corrected, service,
+            *decided("Kino Muza Bar", "restauracje").toTypedArray(),
             *decided("PayU", "wyjscia").toTypedArray(),
-            bankTransaction("10.00", "KINO MUZA 12").copy(id = corrected.id), corrected, service,
-            expense("10.00", categoryId = "hobby"), expense("10.00", categoryId = "hobby").copy(merchant = "Kino Muza"),
-            income("10.00", payer = "Kino Muza 12"),
+            expense("10.00", categoryId = "hobby"), expense("10.00", categoryId = "hobby").copy(merchant = "KINO MUZA"),
+            income("10.00", payer = "Kino Muza"),
         )
 
         assertEquals(mapOf("hobby" to 1), ledger.othersLike(corrected as Expense).entries.associate { (category, others) -> category.id to others.size })
@@ -105,13 +105,14 @@ class ReviewTest {
 
     @Test
     fun `still gives the next one the name that the User corrected`() {
-        val earlier = expense("10.00", categoryId = "hobby").copy(merchant = "KINO MUZA")
-        val waiting = ledgerOf(payment, earlier)
-        val reviewed = waiting + waiting.decide(payment, outing().copy(merchant = "Muza"), NOON)
-        val changed = reviewed + reviewed.changeOthersLike(reviewed.expenses.getValue(payment.id), setOf("hobby"), "Anna")
+        val (earlier, other) = listOf("KINO MUZA", "Muza").map { expense("10.00", categoryId = "hobby").copy(merchant = it) }
+        val waiting = ledgerOf(payment, earlier, other)
+        val changed = waiting + waiting.decide(payment, outing().copy(merchant = "Muza"), NOON, othersFrom = setOf("hobby"))
 
-        assertEquals("wyjscia", changed.expenses.getValue(earlier.id).categoryId)
-        assertEquals("Muza", (changed.recognise(bankTransaction("20.00", "Kino Muza")) as Expense).merchant)
+        // Those at the Merchant that lost the name stay as they were.
+        assertEquals(listOf("hobby", "wyjscia"), listOf(earlier, other).map { changed.expenses.getValue(it.id).categoryId })
+        val next = changed.recognise(bankTransaction("20.00", "Kino Muza")) as Expense
+        assertEquals("Muza" to "wyjscia", next.merchant to next.categoryId)
     }
 
     // @id:banks/reviewing/later-decision-wins

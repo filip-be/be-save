@@ -2,6 +2,7 @@ package io.github.filipbe.besave.banks.reviewing
 
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.importing.decidedLike
+import io.github.filipbe.besave.banks.importing.recognise
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
@@ -101,9 +102,14 @@ fun Ledger.decide(
     val user = decision.savedBy
     val (content, merchants) = withWhatItTeaches(before, decision, onlyThis, now)
     val decided = if (before == null) content else content.about(before, datedVersions.nextSavedAt(before.id, now))
-    val waiting = if (before is BankTransaction && !decided.onlyThis) (this + merchants).waitingLike(before) else emptyList()
+    val after = this + merchants + ledgerWith(listOf(decided))
+    val others = if (before is BankTransaction) after.waitingLike(before) else emptyList()
+    val decidedToo = others.mapNotNull {
+        // After only this one, BeSave may still know the others, if the User agreed that they go to a Merchant that it knows.
+        if (decided.onlyThis) after.recognise(it) else it.decidedLike(decided, user, datedVersions.nextSavedAt(it.id, now))
+    }
 
-    val changes = merchants + ledgerWith(waiting.mapNotNull { it.decidedLike(decided, user, datedVersions.nextSavedAt(it.id, now)) } + decided)
+    val changes = merchants + ledgerWith(decidedToo + decided)
     return if (onlyThis) changes else changes + (this + changes).changeOthersLike(decided, othersFrom, user)
 }
 

@@ -166,7 +166,7 @@
         <item quantity="other">Also decides %1$d others from %2$s</item>
     </plurals>
     <string name="only_this_title">Only this one?</string>
-    <string name="only_this_question">BeSave knows “%1$s” differently. Does “%2$s” go for the next ones too, or only for this one?</string>
+    <string name="only_this_question">Does “%2$s” go for the next ones with “%1$s” too, or only for this one?</string>
     <string name="others_question">Earlier ones are in other Categories. Tick those that change too, if it goes from now on.</string>
     <string name="only_this">Only this one</string>
     <string name="from_now_on">From now on</string>
