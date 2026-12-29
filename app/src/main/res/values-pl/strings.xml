@@ -320,6 +320,8 @@
     <string name="from_now_on_question">„%2$s” będzie dotyczyć też następnych transakcji z „%1$s”. Jeśli któraś płatność jest inna, otwórz ją i zdecyduj o niej osobno.</string>
 
     <!-- The model -->
+    <string name="suggestions">Sugestie</string>
+    <string name="model_why">Model na tym telefonie może podpowiadać, czym są nowe płatności, tak że wystarczy się zgodzić. Niczego nie wysyła.</string>
     <string name="download_model">Pobierz model (%s)</string>
     <string name="download_model_rest">Pobierz resztę (%s)</string>
     <string name="download_model_anyway">Pobierz mimo to</string>

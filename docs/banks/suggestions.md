@@ -23,10 +23,6 @@ BeSave does not send anything away to work out a Suggestion. It asks Basal 2.0 M
 
 It takes 1.2 GB, so it is not part of the app. The User downloads it once from a [GitHub release](../infra/onboarding.md#13-publish-the-model). Without Wi-Fi that costs nothing extra, for example over the mobile network, BeSave first asks whether to download it anyway. A download that stops goes on later where it was, and BeSave uses the file only after checking that it is the right one.
 
-As long as BeSave makes no Suggestions, the settings have a trial. It asks the model about each Merchant, Payer and Own Transfer that the Users have already decided, and counts how often it is right. It also counts how many card payments come with the kind of shop. On a phone with Gemini Nano, the User can tap a button to see what it would write about five made-up new Categories, such as "Kot". These drafts are only shown: none is saved, and the texts of the Ledger's own Categories stay as they are. The trial changes nothing and sends nothing.
-
-Where an Order says what was bought, the trial asks about that. If the User has connected Gmail, it can also look for products in the emails of shops, about payments to up to five new Merchants, and shows on that phone which lines the model takes for them. For that, BeSave reads at most 20 emails each time, and none about a payment for which it found more than three. Only lines with a price, or shortly before one, are asked about.
-
 ## Rules
 
 - A Suggestion counts for nothing until a User accepts it. Then it is that User's decision, like any other Review.

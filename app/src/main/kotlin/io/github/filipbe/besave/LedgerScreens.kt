@@ -53,16 +53,13 @@ import io.github.filipbe.besave.banks.reviewing.QuestionDialog
 import io.github.filipbe.besave.banks.reviewing.ReviewScreen
 import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.banks.reviewing.decisionIn
-import io.github.filipbe.besave.banks.reviewing.decisionsAbout
 import io.github.filipbe.besave.banks.reviewing.deleteOwnTransfer
 import io.github.filipbe.besave.banks.reviewing.dismiss
 import io.github.filipbe.besave.banks.reviewing.findReviews
 import io.github.filipbe.besave.banks.reviewing.likelyDecisionAbout
 import io.github.filipbe.besave.banks.reviewing.questionsAbout
 import io.github.filipbe.besave.banks.reviewing.similarTo
-import io.github.filipbe.besave.banks.suggesting.ModelState
-import io.github.filipbe.besave.banks.suggesting.trial.EmailTrialSection
-import io.github.filipbe.besave.banks.suggesting.trial.ModelTrialSection
+import io.github.filipbe.besave.banks.suggesting.ModelDownload
 import io.github.filipbe.besave.categories.CategoriesScreen
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
@@ -451,10 +448,7 @@ fun LedgerScreens(
                             onBack = model::finishConnectingGmail,
                             onDisconnect = model::disconnectGmail,
                         )
-                        ModelTrialSection(model.modelFile, model::downloadModel, model.decisionModel, model.textWriter, ledger)
-                        if (model.gmail.state != GmailState.NotConnected) {
-                            EmailTrialSection(model.modelFile.state == ModelState.Ready, model.decisionModel, ledger, model.orderSearch::countEmailsAbout, model::emailsAbout)
-                        }
+                        ModelDownload(model.modelFile, model::downloadModel)
                     }
 
                     is Screen.EditIncome -> {

@@ -10,7 +10,6 @@ import io.github.filipbe.besave.categories.retireCategory
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledgerOf
 import io.github.filipbe.besave.merchants.addMerchant
-import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.orders.Item
 import io.github.filipbe.besave.transactions.Direction
 import kotlinx.coroutines.flow.toList
@@ -67,13 +66,12 @@ class QuestionsTest {
     fun `describes an own Category by the Merchants in it, and leaves out retired ones`() {
         val group = ledger.groups.getValue("rozrywka")
         val withCat = ledger + addCategory(CategoryDraft("Kot", group), "Anna", NOON, id = "kot") + ledger.retireCategory(ledger.categories.getValue("leki"), "Anna", NOON)
-        fun Ledger.meaningOfCat(except: String = "") =
-            categoryOf(bankTransaction("1.00", "Kiosk"), merchantNamed(except)).options.associate { (category, meaning) -> category.id to meaning }["kot"]
+        fun Ledger.meaningOfCat() =
+            categoryOf(bankTransaction("1.00", "Kiosk")).options.associate { (category, meaning) -> category.id to meaning }["kot"]
         assertEquals("Kot", withCat.meaningOfCat())
 
         val shops = listOf("Kakadu", "Maxi Zoo").fold(withCat) { all, name -> all + all.addMerchant(listOf(name), name, "kot", "Anna", NOON) }
         assertEquals("Kot: kakadu, maxi zoo", shops.meaningOfCat())
-        assertEquals("Its own name would give the answer away", "Kot: maxi zoo", shops.meaningOfCat(except = "Kakadu"))
         assertTrue(shops.categoryOf(bankTransaction("1.00", "Kiosk")).options.none { (category) -> category.id == "leki" })
     }
 

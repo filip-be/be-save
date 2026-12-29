@@ -298,6 +298,8 @@
     <string name="from_now_on_question">“%2$s” will go for the next ones with “%1$s” too. If a payment is different, open it and decide it separately.</string>
 
     <!-- The model -->
+    <string name="suggestions">Suggestions</string>
+    <string name="model_why">A model on this phone can suggest what new payments are, so that you only have to agree. It sends nothing away.</string>
     <string name="download_model">Download the model (%s)</string>
     <string name="download_model_rest">Download the rest (%s)</string>
     <string name="download_model_anyway">Download anyway</string>
