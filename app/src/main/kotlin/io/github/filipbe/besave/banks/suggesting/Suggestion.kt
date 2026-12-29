@@ -124,13 +124,18 @@ fun Ledger.questionsFor(waiting: Waiting): Questions {
 /** What BeSave suggests now, by the ids of the Reviews. */
 fun Ledger.findSuggestions(answers: Answers, shopItems: Map<String, List<Item>> = emptyMap()): Map<String, Suggestion> {
     val waiting = findWaiting(shopItems)
-    val newMerchants = waiting.filter { it.isNewMerchant }.map { it.name }
-    val payers = waiting.filter { it.names != null && it.first.direction == Direction.In }.map { it.name }
-    val inDoubt = namesInDoubt(newMerchants + payers, newMerchants)
+    val inDoubt = waitingInDoubt(waiting)
     return waiting.mapNotNull { one ->
         val suggestion = suggestionAbout(one, answers) ?: return@mapNotNull null
-        suggestion.copy(isSure = suggestion.isSure && !hasOpenQuestion(suggestion, isInDoubt = one.name in inDoubt))
+        suggestion.copy(isSure = suggestion.isSure && openQuestion(suggestion, inDoubt) == null)
     }.associateBy { it.id }
+}
+
+/** The names of those that [wait] and may belong to a Merchant, known or new. */
+fun Ledger.waitingInDoubt(wait: List<Waiting>): Set<String> {
+    val newMerchants = wait.filter { it.isNewMerchant }.map { it.name }
+    val payers = wait.filter { it.names != null && it.first.direction == Direction.In }.map { it.name }
+    return namesInDoubt(newMerchants + payers, newMerchants)
 }
 
 private fun Ledger.suggestionAbout(waiting: Waiting, answers: Answers): Suggestion? {
@@ -149,23 +154,28 @@ private fun Ledger.suggestionAbout(waiting: Waiting, answers: Answers): Suggesti
     return Suggestion(waiting, decisionsAbout(waiting.first).first(), categories, asksAlways = asksAlways, isSure = isSure)
 }
 
-/** Whether the Review asks something that only a User can answer. */
-private fun Ledger.hasOpenQuestion(suggestion: Suggestion, isInDoubt: Boolean): Boolean {
+/** What only a User can answer, so that a Suggestion is not sure. */
+enum class OpenQuestion { NoAmount, AlwaysAsk, NoMerchant, NameInDoubt, FitsNowhereElse, PerhapsRefund, OthersWithSameName, ReviewAsks }
+
+/** What the Review asks about a [suggestion], or null if nothing. The trial log needs to know which one it is. */
+fun Ledger.openQuestion(suggestion: Suggestion, namesInDoubt: Set<String>): OpenQuestion? {
     val waiting = suggestion.waiting
     val isSingle = waiting.names == null
     val isByModel = waiting.refundOf == null && !waiting.isOwnTransfer
     return when {
-        waiting.first.amountPLN == null || suggestion.asksAlways -> true
+        waiting.first.amountPLN == null -> OpenQuestion.NoAmount
+        suggestion.asksAlways -> OpenQuestion.AlwaysAsk
         // Every Expense has a Merchant, and every Income a Payer, and nobody says which one.
-        waiting.name.isBlank() && suggestion.decision in setOf(Decision.Expense, Decision.Income) -> true
-        isInDoubt && suggestion.decision != Decision.OwnTransfer -> true
+        waiting.name.isBlank() && suggestion.decision in setOf(Decision.Expense, Decision.Income) -> OpenQuestion.NoMerchant
+        waiting.name in namesInDoubt && suggestion.decision != Decision.OwnTransfer -> OpenQuestion.NameInDoubt
         // "Fits nowhere else" is also what the model says about money back from any shop.
-        suggestion.decision == Decision.Income && suggestion.categories.first().id == OTHER_INCOME_CATEGORY_ID -> true
+        suggestion.decision == Decision.Income && suggestion.categories.first().id == OTHER_INCOME_CATEGORY_ID -> OpenQuestion.FitsNowhereElse
         // Money from a Merchant can be a Refund of something that is not in the Ledger.
-        isSingle && isByModel && waiting.name.isNotBlank() && waiting.first.direction == Direction.In -> true
+        isSingle && isByModel && waiting.name.isNotBlank() && waiting.first.direction == Direction.In -> OpenQuestion.PerhapsRefund
         // The Review says how many others with the same name it decides too.
-        isSingle && waitingLike(waiting.first, suggestion.decision).isNotEmpty() -> true
-        else -> questionsAbout(waiting.first, suggestion.toTransaction("", Instant.EPOCH), Instant.EPOCH, name = waiting.names?.first()).isNotEmpty()
+        isSingle && waitingLike(waiting.first, suggestion.decision).isNotEmpty() -> OpenQuestion.OthersWithSameName
+        questionsAbout(waiting.first, suggestion.toTransaction("", Instant.EPOCH), Instant.EPOCH, name = waiting.names?.first()).isNotEmpty() -> OpenQuestion.ReviewAsks
+        else -> null
     }
 }
 
