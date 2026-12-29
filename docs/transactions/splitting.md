@@ -25,7 +25,7 @@ A Refund of a divided Expense belongs to one of its Parts or to the whole Expens
 - Refunds from before an Expense was divided belong to the whole. The User can edit them to pick a Part.
 - If Users change the Parts and add a Refund while offline, and its Part is gone, the Refund belongs to the whole.
 - Dividing a payment in the Review of its Merchant decides only that payment. A divided Expense says nothing about its Merchant's next payment, but a Part with a new Merchant of its own gives that one its Category.
-- If the User gives a Part of a known Merchant another Category or Merchant, BeSave asks whether only this one is different or the next ones are too, as for a whole Expense.
+- If the User gives a Part of a known Merchant another Category or Merchant, BeSave asks whether only this one is different or the next ones are too, as for a whole Expense. The same goes for another Merchant for a seller that an email named, because the seller's name then belongs there.
 - Only Expenses can be divided.
 
 ## References

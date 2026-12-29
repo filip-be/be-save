@@ -33,7 +33,8 @@ A decision can be changed later by editing the Transaction. BeSave then asks whe
 - A decision about a Merchant or Payer applies to its next ones, see [Importing](importing.md). What was decided separately, "only this one", dismissing and Refunds do not. So a Merchant that the User picks for one payment separately does not get the name at the bank.
 - What still waits is settled by a decision too, whichever phone it waits on and whichever way the decision came, such as a new Category in the list of Merchants. A User's own decision about a Bank Transaction always counts more than that.
 - A Merchant that BeSave knows is reviewed like a new one if it has no Category to give, such as a retired one.
-- A payment to several sellers is listed with each of them that is new. It becomes one Expense once all of them have a Category. Deciding it separately decides all of it.
+- A payment to several sellers is listed with each of them that is new. It becomes one Expense once all of them have a Category. Deciding it separately decides all of it, and what the User says there about a seller applies to the next payments too.
+- If such a payment waits in the Review of a seller, and the User decides otherwise than before, that goes from now on. To decide only that payment differently, the User opens it.
 - A dismissed Bank Transaction does not come back. The app says so before the User confirms.
 - Other Expenses or Incomes that were already decided change only if the User agrees. Each change is a new version, so it is in the History. Those typed in by hand count too. Nothing is offered without a name or for a Merchant that always asks.
 - An Expense stays an Expense while it has Refunds, because they belong to it.

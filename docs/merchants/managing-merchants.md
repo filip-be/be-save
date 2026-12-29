@@ -4,7 +4,7 @@ Banks write the same shop in many ways, and each new spelling would be one more 
 
 ## How it works
 
-A Merchant has a name that the Users choose, the names that banks use for it, and a Category for its next payments.
+A Merchant has a name that the Users choose, the names that banks and [emails](../orders/finding-orders.md) use for it, and a Category for its next payments.
 
 The [Review](../banks/reviewing.md) of a new name makes it a Merchant with a Category, for all its payments. If BeSave knows a Merchant with a similar name, the Review asks whether it is the same one, and begins without a Merchant until the User answers. If the User agrees, the new name belongs to that Merchant for good, and its payments get the Merchant's Category, even if this one gets another. If it is someone else, the new name becomes a Merchant of its own, unless the User picks or adds another one. Other new names that look similar are offered in the same Review, so that all of them can be joined at once.
 
