@@ -39,31 +39,38 @@ fun SuggestionLine(suggestion: Suggestion, onAccept: (List<Suggestion>) -> Unit)
     }
 }
 
-/** Accepts all [sure] ones at once, after the User has seen them. One alone has its own button. */
+/**
+ * Accepts all [sure] ones at once, after the User has seen them. One alone has its own button. New ones do not join while
+ * the User reads, and one that has changed or was decided goes away.
+ */
 @Composable
 fun AcceptAll(sure: List<Suggestion>, onAccept: (List<Suggestion>) -> Unit) {
-    var asking by remember { mutableStateOf(false) }
+    /** Those that the question began with, or null if it is not open. */
+    var asked by remember { mutableStateOf<List<Suggestion>?>(null) }
 
     if (sure.size > 1) {
-        Button({ asking = true }, Modifier.padding(horizontal = 16.dp)) { Text(pluralStringResource(R.plurals.accept_suggestions, sure.size, sure.size)) }
+        Button({ asked = sure }, Modifier.padding(horizontal = 16.dp)) { Text(pluralStringResource(R.plurals.accept_suggestions, sure.size, sure.size)) }
     }
-    if (sure.isEmpty()) LaunchedEffect(Unit) { asking = false } // Other Users can decide them in the meantime.
-    if (!asking) return
+    val seen = asked?.filter { it in sure } ?: return
+    if (seen.isEmpty()) {
+        LaunchedEffect(Unit) { asked = null }
+        return
+    }
     AlertDialog(
-        onDismissRequest = { asking = false },
-        title = { Text(pluralStringResource(R.plurals.accept_suggestions_title, sure.size, sure.size)) },
+        onDismissRequest = { asked = null },
+        title = { Text(pluralStringResource(R.plurals.accept_suggestions_title, seen.size, seen.size)) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(sure, key = { it.id }) { AcceptedRow(it) }
+                items(seen, key = { it.id }) { AcceptedRow(it) }
             }
         },
         confirmButton = {
             TextButton({
-                asking = false
-                onAccept(sure)
+                asked = null
+                onAccept(seen)
             }) { Text(stringResource(R.string.accept)) }
         },
-        dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton({ asked = null }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

@@ -22,6 +22,7 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import java.time.Instant
 
 /** What a User sees of Suggestions, with a stand-in for the model. */
 @Config(qualifiers = "w411dp-h3000dp")
@@ -89,6 +90,45 @@ class SuggestionsAppTest : WholeAppTest() {
         assertEquals(13, expensesOnOtherPhone().count { it.categoryId == "prezenty" })
         assertEquals(unsure.toSet(), ledgerOnOtherPhone().toReview.values.map { it.name }.toSet())
         see("To review (3)")
+    }
+
+    // @id:banks/suggestions/accepts-all-sure-ones
+    @Test
+    fun `accepts only those that the question showed, without what changed since`() {
+        val (alfa, barka) = listOf("Alfa", "Barka").map { payment("10.00", it) }
+        otherUserAdds(alfa, barka, payment("10.00", "Cukiernia"), payment("10.00", "Dywany"))
+        decisionModel.knows("" to "Prezenty")
+        openTransactions()
+        tap("Accept 4 Suggestions")
+
+        // While the User reads, another phone imports more and decides one of them.
+        otherUserAdds(payment("20.00", "Euforia"), payment("30.00", "Fala"), payment("40.00", "Barka"))
+        otherUserAdds(decidedByBen(alfa))
+        model.sync()
+        see("Accept 5 Suggestions")
+        see("Accept these 2 Suggestions?")
+        assertEquals("In the list behind the question and in it", listOf(2, 2, 1, 1), listOf("Cukiernia", "Dywany", "Euforia", "Barka").map(::count))
+
+        tap("Accept")
+        assertEquals(setOf("Cukiernia", "Dywany"), expensesOnOtherPhone().filter { it.savedBy == "Anna" }.map { it.merchant }.toSet())
+        assertEquals(setOf("Euforia", "Fala", "Barka"), ledgerOnOtherPhone().toReview.values.map { it.name }.toSet())
+        see("Accept 3 Suggestions")
+    }
+
+    @Test
+    fun `closes the question once none of what it showed is left`() {
+        val payments = listOf("Alfa", "Barka").map { payment("10.00", it) }
+        otherUserAdds(*payments.toTypedArray())
+        decisionModel.knows("" to "Prezenty")
+        openTransactions()
+        tap("Accept 2 Suggestions")
+
+        otherUserAdds(*payments.map { decidedByBen(it) }.toTypedArray())
+        otherUserAdds(payment("20.00", "Euforia"), payment("30.00", "Fala"))
+        model.sync()
+        see("Accept 2 Suggestions")
+        screen.onNodeWithText("Accept").assertDoesNotExist()
+        assertTrue(expensesOnOtherPhone().all { it.savedBy == "Ben" })
     }
 
     // @id:banks/suggestions/open-question
@@ -186,7 +226,7 @@ class SuggestionsAppTest : WholeAppTest() {
         otherUserAdds(kiosk)
         decisionModel.knows("kiosk" to "Prezenty")
         openTransactions()
-        otherUserAdds(expense("20.00", kiosk.date, "hobby", by = "Ben", id = kiosk.id).copy(addedAt = kiosk.addedAt, replaces = kiosk.version))
+        otherUserAdds(decidedByBen(kiosk))
 
         tap("Accept: Prezenty")
         assertEquals("prezenty" to "Anna", expensesOnOtherPhone().single().let { it.categoryId to it.savedBy })
@@ -246,6 +286,9 @@ class SuggestionsAppTest : WholeAppTest() {
 
     private fun payment(amount: String, name: String, direction: Direction = Direction.Out): BankTransaction =
         bankTransaction(amount, name, direction, day = today.minusDays(2))
+
+    private fun decidedByBen(payment: BankTransaction) =
+        expense("${payment.amount}", payment.date, "hobby", by = "Ben", savedAt = Instant.now(), id = payment.id).copy(addedAt = payment.addedAt, replaces = payment.version)
 
     private fun openTransactions(withModel: Boolean = true) {
         if (withModel) haveModel()
