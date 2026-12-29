@@ -103,6 +103,9 @@
     <string name="category_group">Grupa kategorii</string>
     <string name="what_belongs">Co tu należy</string>
     <string name="what_belongs_example">karma, żwirek, weterynarz</string>
+    <string name="draft">Napisz szkic</string>
+    <string name="drafting">Piszę…</string>
+    <string name="no_draft">Ten telefon nie mógł teraz napisać szkicu.</string>
     <string name="tap_what_belongs">Dotknij tego, co tu należy</string>
     <string name="retire">Wycofaj</string>
     <string name="bring_back">Przywróć</string>

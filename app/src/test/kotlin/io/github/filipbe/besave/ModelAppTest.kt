@@ -3,12 +3,16 @@ package io.github.filipbe.besave
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
+import io.github.filipbe.besave.categories.CategoryDraft
+import io.github.filipbe.besave.categories.addCategory
 import io.github.filipbe.besave.categories.description
+import io.github.filipbe.besave.categories.starterLedger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
+import java.io.IOException
 
 /** What a User sees of the model, with a stand-in for it. */
 @Config(qualifiers = "w411dp-h3000dp")
@@ -57,6 +61,40 @@ class ModelAppTest : WholeAppTest() {
 
         assertTrue(decisionModel.asked.isEmpty())
         assertEquals("karma" to "", textOnOtherPhone("Kot") to textOnOtherPhone("Paliwo"))
+    }
+
+    // @id:categories/managing-categories/drafts-what-belongs
+    @Test
+    fun `drafts what belongs in a Category on a phone that can write`() {
+        textWriter.writes = { prompt -> if ("budżecie: Kot" in prompt) "karma, żwirek" else throw IOException("No more today") }
+        open()
+        tap("Categories")
+        tap("Add a Category to Rozrywka")
+        screen.onNodeWithText("Write a draft").assertDoesNotExist()
+        fill("Name", "Ko")
+        tap("Write a draft")
+        see("This phone could not write a draft now.")
+        fill("Name", "Kot")
+        tap("Write a draft")
+        see("karma, żwirek")
+        screen.onNodeWithText("Write a draft").assertDoesNotExist()
+        fill("What belongs here", "karma, żwirek", "karma, żwirek, weterynarz")
+        tap("Save")
+        assertEquals("karma, żwirek, weterynarz", textOnOtherPhone("Kot"))
+    }
+
+    // @id:categories/managing-categories/drafts-what-belongs
+    @Test
+    fun `offers no draft on a phone that cannot write, but the text can be changed there`() {
+        otherUserAdds(starterLedger + addCategory(CategoryDraft("Kot", starterLedger.groups.getValue("rozrywka"), "karma"), "Ben", NOON))
+        open()
+        tap("Categories")
+        tap("Kot")
+        fill("What belongs here", "karma", "")
+        screen.onNodeWithText("Write a draft").assertDoesNotExist()
+        fill("What belongs here", "", "żwirek")
+        tap("Save")
+        assertEquals("żwirek", textOnOtherPhone("Kot"))
     }
 
     // @id:banks/suggestions/downloads-without-wifi

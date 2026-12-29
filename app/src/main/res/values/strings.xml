@@ -105,6 +105,9 @@
     <string name="what_belongs">What belongs here</string>
     <!-- Polish, like the Categories. -->
     <string name="what_belongs_example">karma, żwirek, weterynarz</string>
+    <string name="draft">Write a draft</string>
+    <string name="drafting">Writing…</string>
+    <string name="no_draft">This phone could not write a draft now.</string>
     <string name="tap_what_belongs">Tap what belongs here</string>
     <string name="retire">Retire</string>
     <string name="bring_back">Bring back</string>
