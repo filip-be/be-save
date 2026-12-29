@@ -33,10 +33,15 @@ class LlamaModel(private val file: File) : DecisionModel {
         }
     }
 
-    /** Another question would load the model again. */
-    override suspend fun close() = withContext(NonCancellable + background) {
-        if (model != 0L) free(model)
-        model = 0L
+    /**
+     * Another question would load the model again. [NonCancellable] is around both changes of threads, because the way back
+     * from [background] would otherwise end a cancelled caller here, before the rest of its cleaning up.
+     */
+    override suspend fun close() = withContext(NonCancellable) {
+        withContext(background) {
+            if (model != 0L) free(model)
+            model = 0L
+        }
     }
 
     private fun loadLibrary() = try {
