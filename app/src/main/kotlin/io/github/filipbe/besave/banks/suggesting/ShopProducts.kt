@@ -14,6 +14,7 @@ import io.github.filipbe.besave.orders.nameOf
 import io.github.filipbe.besave.orders.needsShopEmail
 import io.github.filipbe.besave.orders.saysWhatWasBought
 import io.github.filipbe.besave.orders.withoutContacts
+import io.github.filipbe.besave.settings.triallog.TrialLog
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.filterIsInstance
@@ -106,6 +107,7 @@ class ShopProducts(folder: File, private val phone: PhoneLedger, private val sea
             return
         }
         val items = email?.run { items.ifEmpty { productsIn(text) } }.orEmpty()
+        TrialLog.products(bankTransaction, ids.size, items.size)
         change(found + (bankTransaction.id to FoundProducts(ids, email?.source.takeIf { items.isNotEmpty() }, items)))
     }
 

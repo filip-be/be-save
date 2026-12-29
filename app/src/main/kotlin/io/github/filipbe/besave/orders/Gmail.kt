@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.filipbe.besave.ledger.NoConnectionException
+import io.github.filipbe.besave.settings.triallog.TrialLog
+import io.github.filipbe.besave.settings.triallog.Work
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
@@ -113,7 +115,7 @@ class Gmail(
         val ids = mutableListOf<String>()
         var next: String? = null
         do {
-            val page: MessagesAnswer = get("messages", "q" to searchText, "pageToken" to next)
+            val page: MessagesAnswer = TrialLog.timed(Work.SearchGmail) { get("messages", "q" to searchText, "pageToken" to next) }
             ids += page.messages.map { it.id }
             next = page.nextPageToken
         } while (!next.isNullOrEmpty())
@@ -122,7 +124,7 @@ class Gmail(
 
     /** Null if the email is gone, or if BeSave cannot make anything of it, such as one that is far too long. */
     suspend fun read(id: String): Email? = try {
-        val answer: JsonObject = get("messages/$id", "format" to "full", "fields" to "internalDate,payload")
+        val answer: JsonObject = TrialLog.timed(Work.ReadEmail) { get("messages/$id", "format" to "full", "fields" to "internalDate,payload") }
         emailFrom(answer) ?: throw NonsenseException("no email")
     } catch (e: GmailException) {
         if (e.status == NOT_FOUND || e.status == TOO_LARGE) null else throw e

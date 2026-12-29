@@ -1,5 +1,7 @@
 package io.github.filipbe.besave.banks.suggesting
 
+import io.github.filipbe.besave.settings.triallog.TrialLog
+import io.github.filipbe.besave.settings.triallog.Work
 import java.io.File
 import java.io.IOException
 import kotlin.math.exp
@@ -27,7 +29,7 @@ class LlamaModel(private val file: File) : DecisionModel {
         return withContext(background) {
             if (model == 0L) {
                 loadLibrary()
-                model = load(file.path.toByteArray())
+                model = TrialLog.timed(Work.LoadModel) { load(file.path.toByteArray()) }
             }
             softmax(score(model, parts, CODES.take(options.size).map(String::toByteArray).toTypedArray()))
         }

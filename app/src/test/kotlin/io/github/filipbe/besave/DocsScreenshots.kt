@@ -2,7 +2,9 @@ package io.github.filipbe.besave
 
 import android.graphics.Bitmap
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.filipbe.besave.banks.BankConnection
 import io.github.filipbe.besave.banks.BankConnections
@@ -14,6 +16,7 @@ import io.github.filipbe.besave.ledger.NoConnectionException
 import io.github.filipbe.besave.merchants.addMerchant
 import io.github.filipbe.besave.orders.Basket
 import io.github.filipbe.besave.orders.allegroEmail
+import io.github.filipbe.besave.settings.triallog.TrialLog
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import java.io.File
@@ -301,6 +304,17 @@ class DocsScreenshots : WholeAppTest() {
         screen.onNodeWithContentDescription("More").performClick()
         tap("Settings")
         shoot("settings/language-and-theme")
+    }
+
+    @Test
+    fun trialLog() {
+        TrialLog.open(screen.activity)
+        TrialLog.switch(on = true)
+        open()
+        openSettings()
+        screen.onNodeWithText("Read it first").performScrollTo()
+        shoot("settings/trial-log")
+        TrialLog.switch(on = false)
     }
 
     @Test

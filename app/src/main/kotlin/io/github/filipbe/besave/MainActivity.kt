@@ -39,6 +39,8 @@ import io.github.filipbe.besave.orders.Gmail
 import io.github.filipbe.besave.orders.GoogleGmailAccess
 import io.github.filipbe.besave.orders.OrderSearch
 import io.github.filipbe.besave.overview.RefundsCountSetting
+import io.github.filipbe.besave.settings.triallog.RecordedModel
+import io.github.filipbe.besave.settings.triallog.TrialLog
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -91,12 +93,13 @@ private class AppLockViewModel : ViewModel() {
 }
 
 private fun beSaveViewModel(context: Context): BeSaveViewModel {
+    TrialLog.open(context)
     val phone = PhoneLedger(context.filesDir)
     val banks = banks(context.filesDir)
     val gmail = Gmail(context.filesDir, GoogleGmailAccess(context), "https://gmail.googleapis.com".toHttpUrl())
     val orderSearch = OrderSearch(context.filesDir, phone, gmail)
     val modelFile = ModelFile(File(context.filesDir, "model"), BASAL_MINI) { mayCost -> if (mayCost) OkHttpClient() else clientOverWifi(context) }
-    val model = LlamaModel(modelFile.file)
+    val model = RecordedModel(LlamaModel(modelFile.file))
     val shopProducts = ShopProducts(context.filesDir, phone, orderSearch, model)
     val suggesting = Suggesting(context.filesDir, phone, modelFile, model, shopProducts)
     if (BuildConfig.DEBUG) {

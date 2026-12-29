@@ -86,6 +86,7 @@ import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.overview.OverviewScreen
 import io.github.filipbe.besave.overview.RefundsCountSetting
 import io.github.filipbe.besave.settings.SettingsScreen
+import io.github.filipbe.besave.settings.triallog.TrialLogSettings
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
@@ -468,6 +469,7 @@ fun LedgerScreens(
                             onDisconnect = model::disconnectGmail,
                         )
                         ModelDownload(model.modelFile, model::downloadModel)
+                        TrialLogSettings()
                     }
 
                     is Screen.EditIncome -> {
