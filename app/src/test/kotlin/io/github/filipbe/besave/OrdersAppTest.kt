@@ -92,7 +92,7 @@ class OrdersAppTest : WholeAppTest() {
     }
 
     @Test
-    fun `offers only "from now on" for a seller who shares a payment`() {
+    fun `offers no exception for a seller who shares a payment`() {
         otherUserAdds(starterLedger.addMerchant(listOf("Mydlarnia"), "Mydlarnia", "kosmetyki", "Ben", NOON))
         otherUserAdds(payment("100.00", "Allegro"))
         gmail.emails += allegroEmail("100.00", basket("Mydlarnia Sp. z o.o.", "60.00"), basket("Zdrowa Spiżarnia", "40.00"), day = paidOn)
@@ -287,6 +287,16 @@ class OrdersAppTest : WholeAppTest() {
         screen.onNodeWithText("Twoje zamówienie").assertDoesNotExist()
         assertTrue(gmail.searches.isEmpty() && gmail.read.isEmpty())
         assertEquals(1, ledgerOnOtherPhone().orders.size)
+    }
+
+    @Test
+    fun `forgets the mailbox when the User signs out`() {
+        otherUserAdds(payment("7.00", "Nowy sklep"))
+        openWithGmail()
+        assertTrue(phoneFolder.resolve("gmail-searches.json").exists())
+        signOut()
+        tap("Sign out")
+        assertFalse(phoneFolder.resolve("gmail-searches.json").exists())
     }
 
     @Test

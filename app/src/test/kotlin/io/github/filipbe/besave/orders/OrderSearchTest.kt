@@ -171,11 +171,12 @@ class OrderSearchTest {
     }
 
     @Test
-    fun `does not guess when one email fits two payments, also if one of them is decided, nameless or through PayU`() = runTest {
+    fun `does not guess when one email fits two payments, also if one of them is decided, nameless, through PayU or at the seller`() = runTest {
         val others = listOf(
             bankTransaction("50.00", "Allegro", day = PAID_ON.minusDays(1)),
             bankTransaction("50.00", "PayU"),
             bankTransaction("50.00", day = PAID_ON.plusDays(3)),
+            bankTransaction("50.00", "MYDLARNIA WARSZAWA"),
         )
         for (other in others) for (isDecided in listOf(false, true)) {
             val user = User()

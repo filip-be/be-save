@@ -8,6 +8,7 @@ import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledger.nextSavedAt
 import io.github.filipbe.besave.merchants.alwaysAsks
 import io.github.filipbe.besave.merchants.isNewName
+import io.github.filipbe.besave.merchants.isSimilarName
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.PLN
@@ -45,12 +46,16 @@ fun PaymentEmail.fits(bankTransaction: BankTransaction) =
     amountPLN.compareTo(bankTransaction.amount) == 0 && (refundOf != null) == (bankTransaction.direction == Direction.In)
 
 /**
- * Whether an email of [sender] that came on [day] can also be about another payment than [bankTransaction], also about
- * one that a User has decided without it.
+ * Whether what [sender] wrote on [day] can also be about another payment than [bankTransaction], also about one that a
+ * User has decided without it. For some payments, the bank names the Merchant and not the Payment Service.
  */
-fun Ledger.fitsAnother(bankTransaction: BankTransaction, sender: Sender, day: LocalDate): Boolean = bankTransactions.values.any {
-    it.id != bankTransaction.id && it.direction == bankTransaction.direction && it.amount.compareTo(bankTransaction.amount) == 0 &&
-        day in it.noticeDays && mayBeAbout(it, sender)
+fun Ledger.fitsAnother(email: PaymentEmail, bankTransaction: BankTransaction, sender: Sender, day: LocalDate): Boolean {
+    fun isAtItsSeller(it: BankTransaction) = it.id !in orders && email.sellers.any { seller -> isSimilarName(it.name, seller.name) }
+
+    return bankTransactions.values.any {
+        it.id != bankTransaction.id && it.direction == bankTransaction.direction && it.amount.compareTo(bankTransaction.amount) == 0 &&
+            day in it.noticeDays && (mayBeAbout(it, sender) || isAtItsSeller(it))
+    }
 }
 
 /** Nobody knows yet whether a payment through a Payment Service went to Allegro. */

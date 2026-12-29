@@ -30,7 +30,7 @@ If Google ends the permission, BeSave asks for it again with one tap, and catche
 ## Rules
 
 - BeSave uses an Order by itself only if there is no doubt: the payment names Allegro or the service that sent the email, or that service's Payment Notice names Allegro, the amount paid is the same, the email is from three days before the payment to the day after it, no other email and no other payment fits, and Gmail confirms who sent it.
-- Another payment also counts if a User has already decided it without an Order, because the email may be about that one. Emails that say exactly the same count as one, and other emails from the same sender, such as about a delivery, do not count.
+- Another payment also counts if a User has already decided it without an Order, because the email may be about that one. So does one for which the bank names the seller from the email. Emails that say exactly the same count as one, and other emails from the same sender, such as about a delivery, do not count.
 - If the payment has no name, or several emails from Allegro or a service fit, or several payments fit one, BeSave offers what it found, and the User picks. Until then, it stays on the phone whose Gmail has it.
 - An email that Gmail cannot confirm to be from Allegro or the service is left out. Gmail confirms it if the email is signed (DKIM) for their domain, or a part of it: `allegro.pl`, `payu.com`, `przelewy24.pl`, `tpay.com` or `autopay.pl`.
 - Emails about one payment can be in the mailboxes of different Users, such as Allegro's in one and PayU's in another. What one phone finds is shared, and the other goes on from there.

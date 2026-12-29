@@ -72,11 +72,11 @@ class OrderSearch(folder: File, private val phone: PhoneLedger, private val gmai
         // Those of Allegro come last, because a Payment Notice can say that another payment went there too.
         repeat(2) {
             val waiting = phone.ledger.run { toReview.values.sortedBy { sendersAbout(it).singleOrNull()?.service == ALLEGRO } }
-            for (bankTransaction in waiting) searchForOrder(bankTransaction, now, again)
+            for (bankTransaction in waiting) if (bankTransaction.id in phone.ledger.toReview) searchForOrder(bankTransaction, now, again)
         }
         for (bankTransaction in phone.ledger.run { toReview.values.filter(::needsShopEmail) }) {
             val days = bankTransaction.shopEmailDays
-            if (!isDue(bankTransaction, SHOPS, days, now, again)) continue
+            if (bankTransaction.id !in phone.ledger.toReview || !isDue(bankTransaction, SHOPS, days, now, again)) continue
             val ids = gmail.search(searchText(bankTransaction.amount, days))
             remember(bankTransaction, SHOPS, Searched(now, ids))
         }
@@ -113,8 +113,9 @@ class OrderSearch(folder: File, private val phone: PhoneLedger, private val gmai
     private fun save(content: PaymentEmail, email: Email, bankTransaction: BankTransaction, sender: Sender, now: Instant): Boolean {
         var isSaved = false
         phone.change { ledger ->
-            isSaved = bankTransaction.id in ledger.toReview && sender in ledger.sendersAbout(bankTransaction) &&
-                email.source !in ledger.usedSources && !ledger.fitsAnother(bankTransaction, sender, email.arrivedOn)
+            val waiting = ledger.toReview[bankTransaction.id]
+            isSaved = waiting != null && sender in ledger.sendersAbout(waiting) &&
+                email.source !in ledger.usedSources && !ledger.fitsAnother(content, waiting, sender, email.arrivedOn)
             if (isSaved) ledgerWith(listOf(ledger.orderFrom(content, email.source, bankTransaction, BESAVE, now))) else Ledger()
         }
         return isSaved
