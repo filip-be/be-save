@@ -39,13 +39,14 @@ fun Ledger.similarMerchants(name: String): List<Merchant> {
         .take(MOST_SIMILAR)
 }
 
-/** Those of the new [names] that may belong to a Merchant that the Users know, or to the same new one as another of them. */
-fun Ledger.namesInDoubt(names: Collection<String>): Set<String> {
+/** Those of the [names] that may belong to a Merchant that the Users know, or to one of the [new] ones with another name. */
+fun Ledger.namesInDoubt(names: Collection<String>, new: Collection<String>): Set<String> {
     val known = merchantNames.values.map { it.name }.filter { merchantNamed(it) != null } + sortedMerchants().map { it.name }
     // Finding the words takes longest, and a whole year of names can wait.
     val wordsOfKnown = known.distinct().map(::wordsOf)
-    val words = names.associateWith(::wordsOf)
-    return words.filter { (name, its) ->
-        wordsOfKnown.any { areSimilar(its, it) } || words.any { (other, others) -> other != name && areSimilar(its, others) }
-    }.keys
+    val wordsOfNew = new.associateWith(::wordsOf)
+    return names.filter { name ->
+        val words = wordsOfNew[name] ?: wordsOf(name)
+        wordsOfKnown.any { areSimilar(words, it) } || wordsOfNew.any { (other, others) -> other != name && areSimilar(words, others) }
+    }.toSet()
 }

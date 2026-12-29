@@ -27,6 +27,7 @@ Tried on a PC with 94 made-up names and products, and the Categories that BeSave
 
 - Of the made-up cases, none of the 58 where the model was at least 90% sure was wrong. So only those can be accepted with one tap, and a User agrees to each. The trial with the Users' own decisions sets the limit again.
 - Of 75 made-up payments, it recognised 16 of 25 marketplaces and Payment Services, and took one of 50 shops for one. So it only proposes to always ask about a new Merchant.
+- It cannot tell money back from a shop from an Income: it was at least 90% sure about 13 of 30 made-up refunds, always with the Category for all that fits nowhere else. So nothing in that Category is ever sure.
 - The model is only as good as the texts that say what belongs in each Category. Without them, it was right in 73 cases instead of 81.
 - It takes 1.2 GB on the phone and more than a gigabyte of memory while it works, so BeSave asks in the background and frees it afterwards.
 - It is a file of its own in a GitHub release, not a part of the app. Without it, everything else works.

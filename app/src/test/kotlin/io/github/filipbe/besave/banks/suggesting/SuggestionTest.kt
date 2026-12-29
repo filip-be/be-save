@@ -213,6 +213,20 @@ class SuggestionTest {
         assertEquals(setOf(Decision.Expense to false, Decision.Income to false), suggestions.map { it.decision to it.isSure }.toSet())
     }
 
+    // @id:banks/suggestions/unsure-income
+    @Test
+    fun `is not sure about an Income that may be money back from a shop`() {
+        model.knows("decathlon" to "Inne przychody", "" to "Wynagrodzenie")
+        val shop = ledgerOf().let { it + it.addMerchant(listOf("Zalando"), "Zalando", "ubrania", "Anna", NOON) }
+        fun from(name: String, vararg others: BankTransaction) = (shop + ledgerWith(others.asList() + bankTransaction("80.00", name, Direction.In, description = "Refund order 10203")))
+            .suggestions().single { it.waiting.first.direction == Direction.In }.let { it.categories.first().name to it.isSure }
+
+        assertEquals("Its name may be Zalando", "Wynagrodzenie" to false, from("ZALANDO POLSKA"))
+        assertEquals("It fits nowhere else", "Inne przychody" to false, from("DECATHLON"))
+        assertEquals("The shop itself still waits", "Wynagrodzenie" to false, from("EMPIK S.A.", bankTransaction("80.00", "EMPIK MARSZALKOWSKA")))
+        assertEquals("Wynagrodzenie" to true, from("ACME SP. Z O.O."))
+    }
+
     // ---- Refunds
 
     // @id:banks/suggestions/what-it-is
@@ -453,7 +467,7 @@ class SuggestionTest {
             .let { it + it.takeNameOut("Sklep u Ani", "Anna", NOON) }
         val names = listOf("ŻABKA POLSKA", "MUZA", "Bar Muza", "PAYU*KINO", "SKLEP 12", "Orlen", "12 34", "")
         for (name in names) {
-            assertEquals(name, ledger.similarMerchants(name).isNotEmpty(), ledger.namesInDoubt(listOf(name)).isNotEmpty())
+            assertEquals(name, ledger.similarMerchants(name).isNotEmpty(), ledger.namesInDoubt(listOf(name), emptyList()).isNotEmpty())
         }
     }
 

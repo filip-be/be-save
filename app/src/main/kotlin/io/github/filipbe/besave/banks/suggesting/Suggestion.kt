@@ -12,6 +12,7 @@ import io.github.filipbe.besave.banks.reviewing.jointDecision
 import io.github.filipbe.besave.banks.reviewing.questionsAbout
 import io.github.filipbe.besave.banks.reviewing.waitingLike
 import io.github.filipbe.besave.categories.Category
+import io.github.filipbe.besave.categories.OTHER_INCOME_CATEGORY_ID
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.latestLast
 import io.github.filipbe.besave.merchants.alwaysAsks
@@ -123,7 +124,9 @@ fun Ledger.questionsFor(waiting: Waiting): Questions {
 /** What BeSave suggests now, by the ids of the Reviews. */
 fun Ledger.findSuggestions(answers: Answers, shopItems: Map<String, List<Item>> = emptyMap()): Map<String, Suggestion> {
     val waiting = findWaiting(shopItems)
-    val inDoubt = namesInDoubt(waiting.filter { it.isNewMerchant }.map { it.name })
+    val newMerchants = waiting.filter { it.isNewMerchant }.map { it.name }
+    val payers = waiting.filter { it.names != null && it.first.direction == Direction.In }.map { it.name }
+    val inDoubt = namesInDoubt(newMerchants + payers, newMerchants)
     return waiting.mapNotNull { one ->
         val suggestion = suggestionAbout(one, answers) ?: return@mapNotNull null
         suggestion.copy(isSure = suggestion.isSure && !hasOpenQuestion(suggestion, isInDoubt = one.name in inDoubt))
@@ -153,7 +156,9 @@ private fun Ledger.hasOpenQuestion(suggestion: Suggestion, isInDoubt: Boolean): 
     val isByModel = waiting.refundOf == null && !waiting.isOwnTransfer
     return when {
         waiting.first.amountPLN == null || suggestion.asksAlways -> true
-        isInDoubt && suggestion.decision == Decision.Expense -> true
+        isInDoubt && suggestion.decision != Decision.OwnTransfer -> true
+        // "Fits nowhere else" is also what the model says about money back from any shop.
+        suggestion.decision == Decision.Income && suggestion.categories.first().id == OTHER_INCOME_CATEGORY_ID -> true
         // Money from a Merchant can be a Refund of something that is not in the Ledger.
         isSingle && isByModel && waiting.name.isNotBlank() && waiting.first.direction == Direction.In -> true
         // The Review says how many others with the same name it decides too.

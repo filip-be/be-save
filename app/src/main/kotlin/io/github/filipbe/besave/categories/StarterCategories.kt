@@ -9,6 +9,9 @@ const val INCOME_GROUP_ID = "przychody"
 /** The starter Category for Expenses that fit nowhere else. */
 const val OTHER_CATEGORY_ID = "inne"
 
+/** The starter Category for Incomes that fit nowhere else. */
+const val OTHER_INCOME_CATEGORY_ID = "inne-przychody"
+
 /**
  * What every new Ledger begins with. All phones create the same versions, so together they end up with one list,
  * and any later edit wins. Never change these, because Ledgers already contain them.
@@ -46,7 +49,7 @@ val starterLedger = Ledger(
         category("inne", OTHER_CATEGORY_ID, "Inne"),
         category(INCOME_GROUP_ID, "wynagrodzenie", "Wynagrodzenie"),
         category(INCOME_GROUP_ID, "odsetki", "Odsetki"),
-        category(INCOME_GROUP_ID, "inne-przychody", "Inne przychody"),
+        category(INCOME_GROUP_ID, OTHER_INCOME_CATEGORY_ID, "Inne przychody"),
     ),
 )
 
@@ -73,7 +76,7 @@ val STARTER_TEXTS = mapOf(
     OTHER_CATEGORY_ID to "wszystko, co nie pasuje gdzie indziej",
     "wynagrodzenie" to "pensja, premia, umowa zlecenie",
     "odsetki" to "odsetki z kont, lokat i obligacji",
-    "inne-przychody" to "wszystko, co nie pasuje gdzie indziej",
+    OTHER_INCOME_CATEGORY_ID to "wszystko, co nie pasuje gdzie indziej",
 )
 
 private fun group(id: String, name: String) = CategoryGroup(

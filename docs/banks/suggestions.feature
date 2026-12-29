@@ -53,6 +53,17 @@ Feature: Suggestions
     When I look at the list
     Then BeSave suggests a Refund of that Expense, but not as a sure one
 
+  @id:banks/suggestions/unsure-income
+  Scenario Outline: Money back from a shop with a new name
+    Given I have paid "Zalando" before, but never "Decathlon"
+    When 80.00 PLN from <name> wait for a Review and BeSave takes them for an Income
+    Then it has no Suggestion to accept with one tap
+
+    Examples:
+      | name             |
+      | "ZALANDO POLSKA" |
+      | "DECATHLON"      |
+
   @id:banks/suggestions/counts-only-once-accepted
   Scenario: A Suggestion that nobody accepted
     Given a payment waits for a Review with a sure Suggestion

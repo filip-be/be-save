@@ -6,7 +6,7 @@ Most of the work in a [Review](reviewing.md) is picking a Category for a Merchan
 
 Each new Merchant and Payer, and each Bank Transaction that is decided one by one, gets a Suggestion, worked out on the phone. The list shows it. If BeSave is sure, one tap accepts it, and for a Merchant or Payer that decides all its Bank Transactions. Otherwise the User opens it, and the Review offers the three most likely Categories first, with none of them picked.
 
-A button such as "Accept 12 suggestions" lists the ones that BeSave is sure about, with how many Bank Transactions each decides, and saves them once the User confirms.
+A button such as "Accept 12 suggestions" lists the ones that BeSave is sure about, with how many Bank Transactions each decides, and saves them once the User confirms. While the list is open, no new ones join it, and those that change or are decided on another phone go away.
 
 - **Money that went out** is suggested as an Expense with a Category, or as an Own Transfer.
 - **Money that came in** from a known Merchant is suggested as a Refund of an earlier Expense there: the latest with the same amount, or else the latest that is large enough. Other money is suggested as an Income with a Category, or as an Own Transfer.
@@ -35,7 +35,8 @@ BeSave asks it in the background after each import and sync, first about what de
 - A Refund is sure only if a [refund notice](../orders/finding-orders.md) names its Expense, or if exactly one Expense at that Merchant has the same amount and no Refund yet. Each Expense is suggested for one Refund at a time.
 - An Own Transfer is sure if the Users' last decision about the same account was one, whichever way the money went then.
 - While a Review has a question to answer, its Suggestion is not sure, and the User has to open it: whether a name is a known Merchant, whether other new names belong to the same one, whether to always ask, or whether a known Merchant gets another Category.
-- Money from a Merchant that fits no Expense is never sure, because it can be a Refund of something that is not in the Ledger. Neither is anything without an amount in PLN.
+- Money that may have come back from a shop is never sure to be an Income, because it can be a Refund of something that is not in the Ledger: money from a Merchant that fits no Expense, or from a name that may belong to a Merchant, known or new, and anything in "Inne przychody". That starter Category only means that it fits nowhere else, and the model puts nearly all refunds there.
+- Nothing without an amount in PLN is sure.
 - A Suggestion that is no longer the same when the User accepts it, for example because another User has decided or another payment has arrived, is not saved. BeSave shows what it suggests now.
 - What was bought never changes the Category of a known Merchant. It is one shop, like a supermarket, whatever it sells this time.
 - A Suggestion is worked out on the phone. The only thing that leaves it is the search in the User's own Gmail.
