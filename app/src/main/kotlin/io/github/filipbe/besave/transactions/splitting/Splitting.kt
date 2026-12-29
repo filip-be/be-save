@@ -1,9 +1,14 @@
 package io.github.filipbe.besave.transactions.splitting
 
+import io.github.filipbe.besave.banks.BankTransaction
+import io.github.filipbe.besave.banks.importing.merchantToPay
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.newId
+import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.merchantOf
+import io.github.filipbe.besave.orders.partIdOf
+import io.github.filipbe.besave.orders.sellersSharing
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.Expense
@@ -38,6 +43,13 @@ fun Ledger.partDraftsOf(expense: Expense): List<PartDraft> =
         val merchantId = if (it.merchant.isBlank()) null else merchantOf(expense.shareOf(it))?.id
         PartDraft(it.id, it.amountPLN.toPlainString(), it.categoryId, ownMerchantName(expense, it), it.note, merchantId)
     }
+
+/** One for each of the sellers who share a waiting payment, with the usual Category of those that BeSave knows. */
+fun Ledger.partDraftsOf(bankTransaction: BankTransaction): List<PartDraft> = sellersSharing(bankTransaction).map { seller ->
+    val merchant = merchantNamed(seller.name)
+    val categoryId = merchantToPay(seller.name)?.categoryId
+    PartDraft(partIdOf(bankTransaction.id, seller), seller.amountPLN.toPlainString(), categoryId, merchant?.name ?: seller.name, merchantId = merchant?.id)
+}
 
 /** The first Part begins with the Category that the User has picked for the whole Expense. */
 fun ExpenseDraft.divided() = copy(parts = listOf(PartDraft(categoryId = categoryId), PartDraft()))

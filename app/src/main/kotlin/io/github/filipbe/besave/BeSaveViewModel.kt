@@ -15,6 +15,7 @@ import io.github.filipbe.besave.banks.Bank
 import io.github.filipbe.besave.banks.BankConnection
 import io.github.filipbe.besave.banks.BankProblem
 import io.github.filipbe.besave.banks.BankRedirect
+import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.Banks
 import io.github.filipbe.besave.banks.PendingLogin
 import io.github.filipbe.besave.banks.bankaccounts.AccountChoice
@@ -30,17 +31,23 @@ import io.github.filipbe.besave.ledger.RemoteFiles
 import io.github.filipbe.besave.ledger.UpdateNeededException
 import io.github.filipbe.besave.ledger.syncing.SyncState
 import io.github.filipbe.besave.ledger.syncing.sync
+import io.github.filipbe.besave.orders.FoundEmail
 import io.github.filipbe.besave.orders.Gmail
+import io.github.filipbe.besave.orders.GmailNotAllowedException
 import io.github.filipbe.besave.orders.GmailProblem
 import io.github.filipbe.besave.orders.GmailState
+import io.github.filipbe.besave.orders.OrderSearch
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
@@ -55,6 +62,7 @@ class BeSaveViewModel(
     private val remote: RemoteFiles,
     val banks: Banks,
     val gmail: Gmail,
+    val orderSearch: OrderSearch,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
@@ -98,7 +106,15 @@ class BeSaveViewModel(
     var gmailProblem by mutableStateOf<GmailProblem?>(null)
         private set
 
+    /** Why the last search for Orders stopped, or null if it did not. */
+    var searchProblem by mutableStateOf<IOException?>(null)
+        private set
+
     private val withGmail = Mutex()
+
+    /** Holds the searches for Orders. Signing out and disconnecting Gmail stop them. */
+    private val searchScope = viewModelScope + SupervisorJob(viewModelScope.coroutineContext.job)
+    private val searching = Mutex()
 
     init {
         viewModelScope.launch {
@@ -106,6 +122,7 @@ class BeSaveViewModel(
                 phone.open()
                 banks.open()
                 gmail.open()
+                orderSearch.open()
             }
             enterAs { signIn.currentUser() }
         }
@@ -131,13 +148,15 @@ class BeSaveViewModel(
         // Hides the Ledger at once, so that nobody adds to it while a slow sync ends.
         signInState = SignInState.Loading
         viewModelScope.launch {
-            bankScope.coroutineContext.job.children.forEach { it.cancelAndJoin() }
+            for (scope in listOf(bankScope, searchScope)) scope.stopAll()
             bankProblem = null
             gmailProblem = null
+            searchProblem = null
             syncing.withLock {
                 withContext(io) {
                     phone.clear()
                     banks.disconnect()
+                    orderSearch.clear()
                 }
                 try {
                     gmail.disconnect()
@@ -187,10 +206,15 @@ class BeSaveViewModel(
     // ---- Banks
 
     /** Imports what is new at the banks, unless that happened a short while ago. */
-    fun import() = reachBanks { if (banks.access.isImportDue(Instant.now())) importNow() }
+    fun import() = reachBanks { if (banks.access.isImportDue(Instant.now())) importNow() else findOrders() }
 
     /** Syncs, and imports if the User has any banks. */
-    fun refresh() = if (banks.access.hasImports(Instant.now())) reachBanks { importNow() } else sync()
+    fun refresh() = if (banks.access.hasImports(Instant.now())) {
+        reachBanks { importNow() }
+    } else {
+        sync()
+        findOrders(again = true)
+    }
 
     /** Syncs first, so that Users who share a Bank Account don't decide the same things twice. */
     private suspend fun importNow() {
@@ -199,6 +223,7 @@ class BeSaveViewModel(
         val failures = withContext(io) { banks.import(phone, Instant.now(), LocalDate.now()) }
         bankProblem = BankProblem.NotImported(failures).takeIf { failures.isNotEmpty() }
         syncNow()
+        findOrders(again = true)
     }
 
     /** Asks the banks for the names that they left out in [month]. */
@@ -207,6 +232,7 @@ class BeSaveViewModel(
     private suspend fun getNamesNow(month: YearMonth) {
         bankProblem = withContext(io) { banks.getNames(phone, month, Instant.now()) }
         syncNow()
+        findOrders()
     }
 
     /** Opens the bank's page in the browser, which later brings the User back with a [bankRedirect]. */
@@ -281,19 +307,56 @@ class BeSaveViewModel(
     // ---- Gmail
 
     /** Opens Google's page where the User allows BeSave to read Gmail, unless Google has nothing to ask. */
-    fun connectGmail(openPage: (PendingIntent) -> Unit) = askGoogle(GmailProblem::NotConnected) { gmail.connect()?.let(openPage) }
+    fun connectGmail(openPage: (PendingIntent) -> Unit) = askGoogle(GmailProblem::NotConnected) {
+        val page = gmail.connect()
+        if (page == null) findOrders() else openPage(page)
+    }
 
     /** Takes the User back from Google's page. */
     fun finishConnectingGmail(answer: Intent?) = askGoogle(GmailProblem::NotConnected) {
-        if (!gmail.finishConnecting(answer)) gmailProblem = GmailProblem.NotConnected()
+        if (gmail.finishConnecting(answer)) findOrders() else gmailProblem = GmailProblem.NotConnected()
     }
 
-    fun disconnectGmail() = askGoogle(GmailProblem::NotEndedAtGoogle) { gmail.disconnect() }
+    /** The Orders stay in the Ledger. */
+    fun disconnectGmail() = askGoogle(GmailProblem::NotEndedAtGoogle) {
+        try {
+            gmail.disconnect()
+        } finally {
+            searchScope.stopAll()
+            searchProblem = null
+            withContext(io) { orderSearch.clear() }
+        }
+    }
 
     /** Finds out whether a connected Gmail still answers. */
     fun checkGmail() {
         if (gmail.state != GmailState.NotConnected) askGoogle(GmailProblem::NotChecked) { gmail.check() }
     }
+
+    /** Looks for emails about what waits, once the Ledger has synced. What it finds is synced too. */
+    private fun findOrders(again: Boolean = false) {
+        searchScope.launch {
+            searching.withLock {
+                val isSynced = syncing.withLock { syncState == SyncState.Done } // Another phone may have found them already.
+                if (!isSynced || signInState !is SignInState.SignedIn || gmail.state == GmailState.NotConnected) return@launch
+                val before = ledger
+                searchProblem = try {
+                    withContext(io) { orderSearch.run(Instant.now(), again) }
+                    null
+                } catch (_: GmailNotAllowedException) {
+                    null // The User is asked to allow it again instead.
+                } catch (_: NoConnectionException) {
+                    null // It goes on the next time.
+                } catch (e: IOException) {
+                    e
+                }
+                if (ledger != before) syncNow()
+            }
+        }
+    }
+
+    /** Reads the emails that may be about [bankTransaction], as long as someone looks at them. */
+    fun emailsAbout(bankTransaction: BankTransaction): Flow<FoundEmail> = orderSearch.emailsAbout(bankTransaction).flowOn(io)
 
     private fun askGoogle(problem: (IOException) -> GmailProblem, work: suspend () -> Unit) {
         viewModelScope.launch {
@@ -311,3 +374,5 @@ class BeSaveViewModel(
         }
     }
 }
+
+private suspend fun CoroutineScope.stopAll() = coroutineContext.job.children.forEach { it.cancelAndJoin() }

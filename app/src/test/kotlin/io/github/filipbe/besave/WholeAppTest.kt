@@ -33,6 +33,7 @@ import io.github.filipbe.besave.ledger.RemoteFiles
 import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.syncing.sync
 import io.github.filipbe.besave.overview.RefundsCountSetting
+import io.github.filipbe.besave.orders.OrderSearch
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.format
 import java.io.IOException
@@ -92,9 +93,10 @@ abstract class WholeAppTest {
         screen.setContent {
             key(starts) {
                 val model = remember {
-                    BeSaveViewModel(
-                        signIn, PhoneLedger(phoneFolder), remote, banks.on(phoneFolder), gmail.on(phoneFolder), Dispatchers.Unconfined,
-                    ).also { model = it }
+                    val phone = PhoneLedger(phoneFolder)
+                    val mailbox = gmail.on(phoneFolder)
+                    val orderSearch = OrderSearch(phoneFolder, phone, mailbox)
+                    BeSaveViewModel(signIn, phone, remote, banks.on(phoneFolder), mailbox, orderSearch, Dispatchers.Unconfined).also { model = it }
                 }
                 BeSaveTheme {
                     // Android animates ripples in real time, which would make each screenshot different.
@@ -198,6 +200,13 @@ abstract class WholeAppTest {
         fill("Name", name)
         tap("Save")
     }
+
+    protected fun openSettings() {
+        screen.onNodeWithContentDescription("More").performClick()
+        tap("Settings")
+    }
+
+    protected fun goBack() = screen.onNodeWithContentDescription("Back").performClick()
 
     protected fun pickDate(from: LocalDate, to: LocalDate) {
         tap("Date: ${from.format()}")

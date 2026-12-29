@@ -47,10 +47,10 @@ fun TransactionList(
             item {
                 Text(stringResource(R.string.to_review, waiting), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
             }
-            items(reviews.joint, key = { it.id }) { JointReviewRow(it, onReview) }
+            items(reviews.joint, key = { it.id }) { JointReviewRow(ledger, it, onReview) }
             reviews.single.forEach { (month, bankTransactions) ->
                 item { monthToReview(month) }
-                items(bankTransactions, key = { it.id }) { BankTransactionRow(ledger, it, onReviewOne) }
+                items(bankTransactions, key = { it.id }) { BankTransactionRow(ledger, it, onOpen = onReviewOne) }
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         }

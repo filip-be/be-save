@@ -14,6 +14,7 @@ import io.github.filipbe.besave.merchants.merchant
 import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.merchantOf
 import io.github.filipbe.besave.merchants.payeeOf
+import io.github.filipbe.besave.orders.nameOf
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
@@ -24,10 +25,10 @@ import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.categoryOf
 import io.github.filipbe.besave.transactions.otherSideOf
 import io.github.filipbe.besave.transactions.splitting.isDivided
+import io.github.filipbe.besave.transactions.splitting.merchantOf
 import io.github.filipbe.besave.transactions.splitting.shareOf
 import io.github.filipbe.besave.transactions.splitting.shares
-import io.github.filipbe.besave.transactions.splitting.surprisedBy
-import io.github.filipbe.besave.transactions.transactions
+import io.github.filipbe.besave.transactions.splitting.surpriseIn
 import java.time.Instant
 
 /**
@@ -46,39 +47,41 @@ data class Question(
 
 /**
  * What to ask before [decision] about [before] is saved, one after the other. If the User opened it as [onlyThis] one,
- * or divided it, only its Parts at a Merchant that BeSave knows can be a surprise.
+ * or divided it, only its Parts at a Merchant that BeSave knows can be a surprise. [name] is the first one that a
+ * [JointReview] is about.
  */
-fun Ledger.questionsAbout(before: Dated?, decision: Transaction, now: Instant, onlyThis: Boolean = false): List<Question> = when {
+fun Ledger.questionsAbout(before: Dated?, decision: Transaction, now: Instant, onlyThis: Boolean = false, name: String? = null): List<Question> = when {
     decision is Expense && decision.isDivided -> decision.parts.mapNotNull { questionAbout(it, before, decision) }
     onlyThis -> emptyList()
-    else -> listOfNotNull(questionAbout(before, decision, now))
+    else -> listOfNotNull(questionAbout(before, decision, now, name))
 }
 
 private fun Ledger.questionAbout(part: Part, before: Dated?, decision: Expense): Question? {
-    val merchant = surprisedBy(before, decision, part) ?: return null
-    val share = decision.shareOf(part).copy(id = (before ?: decision).id, merchantId = merchant.id)
-    return Question(merchant.name, categoryOf(share), merchant = null, othersLike(share), part.id)
+    val surprise = surpriseIn(before, decision, part) ?: return null
+    val share = decision.shareOf(part).copy(id = (before ?: decision).id, merchantId = merchantOf(before, decision, part)?.id)
+    return Question(surprise.name, categoryOf(share), surprise.merchant, othersLike(share), part.id)
 }
 
 /** What to ask before [decision] about [before] is saved, or null if it is no surprise. */
-fun Ledger.questionAbout(before: Dated?, decision: Transaction, now: Instant): Question? {
-    if (keeps(before, decision) || !isUnusual(before, decision)) return null
-    val after = this + decide(before, decision, now)
-    val decided = after.transactions.first { it.id == (before ?: decision).id }
-    val payee = if (decision is Expense) payeeOf(decision, before) else null
+fun Ledger.questionAbout(before: Dated?, decision: Transaction, now: Instant, name: String? = null): Question? {
+    if (keeps(before, decision) || !isUnusual(before, decision, name)) return null
+    val (decided, taught) = withWhatItTeaches(before, decision, onlyThis = false, now, name)
+    val after = this + taught + ledgerWith(listOf(decided))
+    val payee = if (decision is Expense) payeeOf(decision, before, name) else null
+    val calledNow = name ?: nameOf(before, decision)
     val merchant = after.otherSideOf(decided)
     val asksAboutName = payee != null && payee.getsName && !payee.isAgreed
     return Question(
-        name = if (payee == null || asksAboutName) nameOf(before, decision) else merchant,
+        name = if (payee == null || asksAboutName) calledNow else merchant,
         category = after.categoryOf(decided),
         // For an Own Transfer that becomes an Expense under the bank's name, only the Category is news.
-        merchant = merchant.takeIf { asksAboutName && !isSameName(it, nameOf(before, decision)) },
+        merchant = merchant.takeIf { asksAboutName && !isSameName(it, calledNow) },
         others = after.othersLike(decided),
     )
 }
 
-/** What the bank calls the other side, or what the User typed in. */
-private fun Ledger.nameOf(before: Dated?, decision: Transaction) = bankTransactions[before?.id]?.name ?: nameAtTheBank(decision)
+/** What the bank or an Order calls the other side, or what the User typed in. */
+private fun Ledger.nameOf(before: Dated?, decision: Transaction) = bankTransactions[before?.id]?.let(::nameOf) ?: nameAtTheBank(decision)
 
 /** Whether an edit leaves alone what BeSave could learn from. */
 fun Ledger.keeps(before: Dated?, decision: Transaction): Boolean = when (decision) {
@@ -93,12 +96,12 @@ fun Ledger.isAtSameMerchant(before: Expense, decision: Expense) =
     otherSideOf(before) == decision.merchant && (decision.merchantId == null || merchant(decision.merchantId) == merchantOf(before))
 
 /** Whether BeSave would have made something else of it. */
-fun Ledger.isUnusual(before: Dated?, decision: Transaction): Boolean {
-    val name = nameOf(before, decision)
+fun Ledger.isUnusual(before: Dated?, decision: Transaction, about: String? = null): Boolean {
+    val name = about ?: nameOf(before, decision)
     val last = if (alwaysAsks(name)) null else lastDecisionAbout(name, decision.direction)
     return when (decision) {
         is Expense -> {
-            val payee = payeeOf(decision, before)
+            val payee = payeeOf(decision, before, about)
             val usual = payee.merchant?.categoryId
             last is OwnTransfer || payee.takesFrom != null || usual != null && usual != decision.categoryId
         }

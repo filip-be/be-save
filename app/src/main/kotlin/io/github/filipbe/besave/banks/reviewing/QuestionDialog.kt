@@ -24,18 +24,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 
-/** Asks a [question] about [count] of them, and which earlier ones change too, by the ids of the Categories that they are in now. */
+/** Asks a [question] about [count] of them, and which earlier ones change too, by the ids of the Categories that they are in now. Without [onOnlyThis], one that is different has to be opened. */
 @Composable
-fun QuestionDialog(question: Question, count: Int, onOnlyThis: () -> Unit, onFromNowOn: (othersFrom: Set<String>) -> Unit, onCancel: () -> Unit) {
+fun QuestionDialog(question: Question, count: Int, onOnlyThis: (() -> Unit)?, onFromNowOn: (othersFrom: Set<String>) -> Unit, onCancel: () -> Unit) {
     var ticked by remember { mutableStateOf(emptySet<String>()) }
     val decided = listOfNotNull(question.merchant, question.category?.name).joinToString(" · ").ifEmpty { stringResource(R.string.own_transfer) }
 
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(pluralStringResource(R.plurals.only_this_title, count)) },
+        title = { Text(if (onOnlyThis == null) stringResource(R.string.from_now_on_title) else pluralStringResource(R.plurals.only_this_title, count)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(pluralStringResource(R.plurals.only_this_question, count, question.name, decided))
+                Text(
+                    if (onOnlyThis == null) {
+                        stringResource(R.string.from_now_on_question, question.name, decided)
+                    } else {
+                        pluralStringResource(R.plurals.only_this_question, count, question.name, decided)
+                    }
+                )
                 if (question.others.isNotEmpty()) Text(stringResource(R.string.others_question), Modifier.padding(top = 16.dp))
                 question.others.toList().sortedBy { (category) -> category.name }.forEach { (category, others) ->
                     val isTicked = category.id in ticked
@@ -52,6 +58,12 @@ fun QuestionDialog(question: Question, count: Int, onOnlyThis: () -> Unit, onFro
             }
         },
         confirmButton = { TextButton({ onFromNowOn(ticked) }) { Text(stringResource(R.string.from_now_on)) } },
-        dismissButton = { TextButton(onOnlyThis) { Text(pluralStringResource(R.plurals.only_this, count)) } },
+        dismissButton = {
+            if (onOnlyThis == null) {
+                TextButton(onCancel) { Text(stringResource(R.string.cancel)) }
+            } else {
+                TextButton(onOnlyThis) { Text(pluralStringResource(R.plurals.only_this, count)) }
+            }
+        },
     )
 }

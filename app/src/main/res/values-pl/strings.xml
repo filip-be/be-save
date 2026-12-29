@@ -288,7 +288,7 @@
     <string name="theme_dark">Ciemny</string>
     <string name="same_as_phone">Systemowy</string>
     <string name="gmail">Gmail</string>
-    <string name="gmail_why">E-maile często mówią, kto dostał płatność internetową i za co. Google zapyta, czy BeSave może czytać całą Twoją pocztę, ale BeSave szuka w niej tylko kwot tego, co czeka na sprawdzenie.</string>
+    <string name="gmail_why">E-maile często mówią, kto dostał płatność internetową i za co. Google zapyta, czy BeSave może czytać całą Twoją pocztę, ale BeSave szuka w niej tylko kwot tego, co czeka na sprawdzenie. To, kto dostał pieniądze i co kupiono, trafia do wspólnego rejestru transakcji.</string>
     <string name="connect_gmail">Połącz Gmail</string>
     <string name="gmail_connected">Twój Gmail jest połączony.</string>
     <string name="gmail_not_checked">Nie udało się sprawdzić, czy Twój Gmail jest nadal połączony: %s</string>
@@ -298,4 +298,21 @@
     <string name="gmail_not_connected">Gmail nie został połączony.</string>
     <string name="gmail_not_connected_because">Gmail nie został połączony: %s</string>
     <string name="gmail_not_ended_at_google">BeSave nie czyta już Twojego Gmaila, ale zgoda w Google pozostała (%s). Możesz ją usunąć na swoim koncie Google, w połączeniach z innymi aplikacjami.</string>
+    <string name="gmail_not_searched">Nie udało się przeszukać Twojego Gmaila: %s</string>
+    <plurals name="emails_unreadable">
+        <item quantity="one">BeSave nie rozumie e-maila od Allegro lub operatora płatności. Jego płatność czeka na sprawdzenie i tam możesz go przeczytać.</item>
+        <item quantity="few">BeSave nie rozumie e-maili od Allegro lub operatorów płatności o %d płatnościach. Czekają na sprawdzenie i tam możesz je przeczytać.</item>
+        <item quantity="many">BeSave nie rozumie e-maili od Allegro lub operatorów płatności o %d płatnościach. Czekają na sprawdzenie i tam możesz je przeczytać.</item>
+        <item quantity="other">BeSave nie rozumie e-maili od Allegro lub operatorów płatności o %d płatnościach. Czekają na sprawdzenie i tam możesz je przeczytać.</item>
+    </plurals>
+    <string name="from_an_email">Z e-maila</string>
+    <string name="share_of">z %s</string>
+    <string name="money_back_from">Zwrot z płatności %1$s z dnia %2$s</string>
+    <string name="is_it_this_order">Czy to było za to? E-mail od %1$s z dnia %2$s mówi:</string>
+    <string name="yes_this_order">Tak, za to</string>
+    <string name="email_from">E-mail od %s</string>
+    <string name="email_only_here">Pokazuje go tylko ten telefon, a BeSave go nie zapisuje.</string>
+    <string name="emails_not_read">Nie udało się przeczytać e-maili o tym: %s</string>
+    <string name="from_now_on_title">Od teraz?</string>
+    <string name="from_now_on_question">„%2$s” będzie dotyczyć też następnych transakcji z „%1$s”. Jeśli któraś płatność jest inna, otwórz ją i zdecyduj o niej osobno.</string>
 </resources>

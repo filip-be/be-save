@@ -134,9 +134,9 @@ fun Ledger.canAddMerchant(name: String): Boolean {
     return !isSameName(known.name, name) && isSameName(known.nameFor(name), name)
 }
 
-/** The names of the [merchant] at the banks, also those of others that were joined with it. */
+/** The names of the [merchant] at the banks and in Orders, also those of others that were joined with it. */
 fun Ledger.namesOf(merchant: Merchant): List<String> =
-    (merchantNames.values.map { it.name } + bankTransactions.values.map { it.name })
+    (merchantNames.values.map { it.name } + bankTransactions.values.map { it.name } + orders.values.flatMap { it.sellers }.map { it.name })
         .distinctBy(::nameId)
         .filter { merchantNamed(it)?.id == merchant.id }
         .sortedWith(byName)

@@ -3,7 +3,6 @@ package io.github.filipbe.besave
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.filipbe.besave.banks.importing.recognise
@@ -316,8 +315,6 @@ class SplittingAppTest : WholeAppTest() {
         }
         tap("Save")
     }
-
-    private fun goBack() = screen.onNodeWithContentDescription("Back").performClick()
 
     /** Of the Part with this [number] among those at the Merchant of the whole Expense. */
     private fun openMerchantOfPart(number: Int) {

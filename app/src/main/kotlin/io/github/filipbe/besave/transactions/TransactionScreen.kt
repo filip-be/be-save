@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.reviewing.BankDetails
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.orders.OrderDetails
 import io.github.filipbe.besave.transactions.history.HistoryList
 import io.github.filipbe.besave.transactions.refunds.refundsOf
 import io.github.filipbe.besave.transactions.splitting.PartRow
@@ -76,6 +77,11 @@ fun TransactionScreen(
             Heading(stringResource(R.string.refunds))
             Text(describeRefunded(transaction, refunds))
             refunds.newestFirst().forEach { TransactionRow(ledger, it, onOpen) }
+        }
+
+        ledger.orders[transaction.id]?.let {
+            Heading(stringResource(R.string.from_an_email))
+            OrderDetails(it)
         }
 
         ledger.bankTransactions[transaction.id]?.let {

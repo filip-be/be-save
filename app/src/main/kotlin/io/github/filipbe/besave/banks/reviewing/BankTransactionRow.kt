@@ -1,6 +1,7 @@
 package io.github.filipbe.besave.banks.reviewing
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -12,6 +13,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.orders.describe
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.format
 import io.github.filipbe.besave.transactions.formatIn
@@ -19,9 +21,9 @@ import io.github.filipbe.besave.transactions.formatPLN
 
 /** All waiting Bank Transactions of one Merchant or Payer. */
 @Composable
-fun JointReviewRow(review: JointReview, onOpen: (JointReview) -> Unit) {
+fun JointReviewRow(ledger: Ledger, review: JointReview, onOpen: (JointReview) -> Unit) {
     val count = review.bankTransactions.size
-    val total = review.bankTransactions.sumOf { it.amountPLN!! }.formatPLN()
+    val total = review.bankTransactions.sumOf { ledger.amountIn(review, it)!! }.formatPLN()
     ListItem(
         modifier = Modifier.clickable { onOpen(review) },
         supportingContent = { Text(pluralStringResource(R.plurals.waiting_together, count, count, review.bankTransactions.first().date.format())) },
@@ -31,19 +33,32 @@ fun JointReviewRow(review: JointReview, onOpen: (JointReview) -> Unit) {
     }
 }
 
-/** A Bank Transaction that waits for a Review. */
+/** A Bank Transaction that waits for a Review, maybe in the one for all of [review]. Then it shows only what that Merchant got. */
 @Composable
-fun BankTransactionRow(ledger: Ledger, bankTransaction: BankTransaction, onOpen: (BankTransaction) -> Unit) {
-    val bankAccount = ledger.bankAccounts[bankTransaction.bankAccountId]?.name
-    val amount = bankTransaction.amountPLN?.formatPLN() ?: bankTransaction.amount.formatIn(bankTransaction.currency)
+fun BankTransactionRow(ledger: Ledger, bankTransaction: BankTransaction, review: JointReview? = null, onOpen: (BankTransaction) -> Unit) {
+    val whole = bankTransaction.amountPLN?.formatPLN() ?: bankTransaction.amount.formatIn(bankTransaction.currency)
+    val amount = review?.let { ledger.amountIn(it, bankTransaction) }?.formatPLN() ?: whole
+    val details = listOfNotNull(
+        bankTransaction.date.format(),
+        ledger.bankAccounts[bankTransaction.bankAccountId]?.name,
+        if (amount == whole) null else stringResource(R.string.share_of, whole),
+    )
+    val sellers = ledger.orders[bankTransaction.id]?.sellers.orEmpty().filter { review == null || it.name in review.names }
     ListItem(
         modifier = Modifier.clickable { onOpen(bankTransaction) },
-        supportingContent = { Text(listOfNotNull(bankTransaction.date.format(), bankAccount).joinToString(" · ")) },
+        supportingContent = {
+            Column {
+                Text(details.joinToString(" · "))
+                val items = sellers.flatMap { it.items }
+                if (items.isNotEmpty()) Text(items.joinToString { it.describe() }, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        },
         trailingContent = {
             Text(if (bankTransaction.direction == Direction.In) "+$amount" else amount, style = MaterialTheme.typography.bodyLarge)
         },
     ) {
-        val title = bankTransaction.name.ifEmpty { bankTransaction.description }.ifEmpty { stringResource(R.string.no_name) }
+        val names = sellers.joinToString { it.name }.ifEmpty { bankTransaction.name }
+        val title = names.ifEmpty { bankTransaction.description }.ifEmpty { stringResource(R.string.no_name) }
         Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

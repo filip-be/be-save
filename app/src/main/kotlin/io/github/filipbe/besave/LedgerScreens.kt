@@ -57,19 +57,26 @@ import io.github.filipbe.besave.banks.reviewing.decisionsAbout
 import io.github.filipbe.besave.banks.reviewing.deleteOwnTransfer
 import io.github.filipbe.besave.banks.reviewing.dismiss
 import io.github.filipbe.besave.banks.reviewing.findReviews
+import io.github.filipbe.besave.banks.reviewing.likelyDecisionAbout
 import io.github.filipbe.besave.banks.reviewing.questionsAbout
 import io.github.filipbe.besave.banks.reviewing.similarTo
 import io.github.filipbe.besave.categories.CategoriesScreen
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.syncing.SyncBanner
 import io.github.filipbe.besave.ledger.syncing.SyncState
 import io.github.filipbe.besave.ledger.syncing.connections
 import io.github.filipbe.besave.merchants.MerchantScreen
 import io.github.filipbe.besave.merchants.MerchantsScreen
 import io.github.filipbe.besave.merchants.askAbout
+import io.github.filipbe.besave.orders.EmailsAbout
+import io.github.filipbe.besave.orders.FoundEmail
+import io.github.filipbe.besave.orders.GmailBanner
 import io.github.filipbe.besave.orders.GmailSettings
-import io.github.filipbe.besave.orders.trial.GmailTrialSection
+import io.github.filipbe.besave.orders.GmailState
+import io.github.filipbe.besave.orders.orderFrom
+import io.github.filipbe.besave.orders.sellersSharing
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.overview.OverviewScreen
 import io.github.filipbe.besave.overview.RefundsCountSetting
@@ -135,6 +142,8 @@ private data class Asked(
     val decision: Transaction,
     val alike: List<BankTransaction>,
     val onlyThis: Boolean,
+    /** See [decide]. */
+    val names: List<String>,
     val questions: List<Question>,
     /** What the User has already answered about Parts, see [decide]. */
     val partsFromNowOn: Map<String, Set<String>> = emptyMap(),
@@ -189,22 +198,36 @@ fun LedgerScreens(
     /**
      * Saves what a User filled in on a [form], in place of [before] if there was something, and the same for those
      * [alike]. If BeSave would have decided otherwise, it asks first, and the form stays open until there is an answer.
-     * A User who opened one of those that wait together has already said that it is for [onlyThis] one.
+     * A User who opened one of those that wait together has already said that it is for [onlyThis] one. In the Review
+     * of those, they wait under the [names].
      */
     fun saveForm(
         form: Screen,
         before: Dated?,
         alike: List<BankTransaction> = emptyList(),
         onlyThis: Boolean = false,
+        names: List<String> = emptyList(),
         decision: (user: String, now: Instant) -> Transaction,
     ) {
         if (screens.last() != form || asked != null) return
         val decided = decision(user, Instant.now())
-        val questions = model.ledger.questionsAbout(before, decided, Instant.now(), onlyThis)
+        val questions = model.ledger.questionsAbout(before, decided, Instant.now(), onlyThis, names.firstOrNull())
         if (questions.isEmpty()) {
-            finish(form) { model.save { _, now -> decide(before, decided, now, onlyThis, alike = alike) } }
+            finish(form) { model.save { _, now -> decide(before, decided, now, onlyThis, alike = alike, names = names) } }
         } else {
-            asked = Asked(form, before, decided, alike, onlyThis, questions)
+            asked = Asked(form, before, decided, alike, onlyThis, names, questions)
+        }
+    }
+
+    /** Makes what an email says the Order of a payment, and goes on with what is left to review. */
+    fun useEmail(form: Screen.Review, bankTransaction: BankTransaction, email: FoundEmail.OfPayment) {
+        if (screens.last() != form) return
+        model.save { user, now -> ledgerWith(listOf(orderFrom(email.order, email.source, bankTransaction, user, now))) }
+        val joint = model.ledger.findReviews().joint.find { bankTransaction in it.bankTransactions }
+        when {
+            bankTransaction.id !in model.ledger.toReview -> close()
+            joint != null -> switchTo(Screen.ReviewTogether(joint.id))
+            else -> switchTo(form.copy(decision = model.ledger.likelyDecisionAbout(bankTransaction)))
         }
     }
     BackHandler(enabled = screens.size > 1) { close() }
@@ -269,6 +292,9 @@ fun LedgerScreens(
                     onPickBank = { renews -> open(Screen.PickBank(renews)) },
                 )
             }
+            if (screen in tabs) {
+                GmailBanner(model.gmail.state, model.searchProblem, model.orderSearch.unreadable, model.askingGoogle, model::connectGmail, model::finishConnectingGmail)
+            }
             states.SaveableStateProvider(screen) {
                 when (screen) {
                     Screen.Overview -> Refreshable(model) {
@@ -279,7 +305,7 @@ fun LedgerScreens(
                         TransactionList(
                             ledger = ledger,
                             onReview = { open(Screen.ReviewTogether(it.id)) },
-                            onReviewOne = { open(Screen.Review(it.version, decisionsAbout(it).first())) },
+                            onReviewOne = { open(Screen.Review(it.version, ledger.likelyDecisionAbout(it))) },
                             onOpen = { open(Screen.OneTransaction(it.id)) },
                         ) { month ->
                             MonthToReview(ledger, access, month, model.reachingBanks, model::getNames) { connection, wanted ->
@@ -353,9 +379,9 @@ fun LedgerScreens(
                                 review = review,
                                 similar = remember(reviews, review) { reviews.similarTo(review) },
                                 onSaveCategory = model::save,
-                                onOpen = { open(Screen.Review(it.version, decisionsAbout(it).first(), separately = true)) },
+                                onOpen = { open(Screen.Review(it.version, ledger.likelyDecisionAbout(it), separately = true)) },
                                 onAskAlways = { names, name, known -> finish(screen) { model.save { user, now -> askAbout(names, known, user, now, name) } } },
-                                onDecide = { bankTransactions, decide -> saveForm(screen, bankTransactions.first(), bankTransactions.drop(1), decision = decide) },
+                                onDecide = { bankTransactions, names, decide -> saveForm(screen, bankTransactions.first(), bankTransactions.drop(1), names = names, decision = decide) },
                             )
                         }
                     }
@@ -373,6 +399,11 @@ fun LedgerScreens(
                             onDecide = { saveForm(screen, before, onlyThis = screen.separately, decision = it) },
                             onDismiss = { finish(screen) { model.save { user, now -> dismiss(it, user, now) } } },
                             onClose = { finish(screen) {} },
+                            emails = {
+                                if (before is BankTransaction && model.gmail.state != GmailState.NotConnected) {
+                                    EmailsAbout(before, model::emailsAbout) { picked -> useEmail(screen, before, picked) }
+                                }
+                            },
                         )
                     }
 
@@ -417,7 +448,6 @@ fun LedgerScreens(
                             onBack = model::finishConnectingGmail,
                             onDisconnect = model::disconnectGmail,
                         )
-                        GmailTrialSection(model.gmail, ledger.toReview.values)
                     }
 
                     is Screen.EditIncome -> {
@@ -469,7 +499,7 @@ fun LedgerScreens(
             if (asked != null) return
             finish(current.form) {
                 model.save { _, now ->
-                    decide(current.before, current.decision, now, othersFrom == null, othersFrom.orEmpty(), current.alike, partsFromNowOn)
+                    decide(current.before, current.decision, now, othersFrom == null, othersFrom.orEmpty(), current.alike, partsFromNowOn, current.names)
                 }
             }
         }
@@ -477,7 +507,8 @@ fun LedgerScreens(
             QuestionDialog(
                 question = question,
                 count = current.alike.size + 1,
-                onOnlyThis = { answer(null) },
+                // It would be about a part of a payment that may have to wait for the others who share it.
+                onOnlyThis = if (current.names.isNotEmpty() && ledger.areShared(current.alike + listOfNotNull(current.before as? BankTransaction))) null else ({ answer(null) }),
                 onFromNowOn = ::answer,
                 onCancel = { asked = null },
             )
@@ -528,6 +559,8 @@ private fun ExpenseOrIncome(current: Screen, onSwitch: (Screen) -> Unit) = Box(M
         onChoose = onSwitch,
     )
 }
+
+private fun Ledger.areShared(bankTransactions: List<BankTransaction>) = bankTransactions.any { sellersSharing(it).isNotEmpty() }
 
 /** Leaves the screen when what it shows is deleted, here or by another User. */
 @Composable
