@@ -113,22 +113,17 @@ A `decided` says:
 - for an Own Transfer, if `kind` reaches `SURE_KIND`. Its Categories do not matter.
 - for an Expense or Income, if `kind` reaches `SURE_KIND` or is missing, and `first` reaches `SURE_CATEGORY`. With `basis=shop-email`, `by-name` must also name the same Category and reach `SURE_CATEGORY`.
 
-So take the `decided` lines and compare:
+To find both:
 
-- **For the kind:** those with `kind`. It was right if `suggested` and `saved` are the same kind, where `divided` and `always-ask` count as `expense`, because the money was spent. `answer` does not know that, and says `other-kind` for them. An Income that was a Refund was wrong. Leave out `dismissed`, which says nothing about it.
-- **For the Category:** those with `suggested` and `saved` both `expense` or both `income`. It was right if `saved` has the Category in `first`. With `basis=shop-email`, use only the lines where `first` and `by-name` name the same Category, and take the lower of the two probabilities, because the others are never sure. `divided` and `always-ask` have no single Category to compare with, so leave them out here. Look at those that were `sure=yes` one by one, because accepting them would have been a mistake.
-- **For both together:** of the Expenses and Incomes that the new thresholds would make sure, also at most one in twenty may be wrong in its kind or Category.
+1. Take the `decided` lines that have `kind` or `first`. The others come from rules without the model (`basis` `refund-notice`, `same-merchant` or `same-account`), and no threshold changes them.
+2. Leave out lines with a `rule`, because no threshold makes them sure. Those with `fits-nowhere-else` and `perhaps-refund` are often wrong and would raise the thresholds for nothing. If too few lines are left, those with `name-in-doubt`, `others-with-same-name` and `review-asks` still show how good the model is.
+3. Leave out lines with `via=one-by-one` and `payments` above 1. The User took one payment out, and the others get a line of their own. The last one has `payments=1` and stays.
+4. Put in what the User corrected. Look for later `corrected` lines with `by=user`, the same `payment` or else the same `merchant`, and a `from` that is the `saved` of the line. If their `payments` add up to at least its `decided`, the last `to` counts in place of `saved`. If they are fewer, only those were different, and the line stays as it is. `by=besave` is about later payments that BeSave put there by itself, and says nothing about the Suggestion.
+5. For `SURE_KIND`, take the lines with `kind`, without those with `saved` `dismissed` or `deleted`. It was right if `suggested` and `saved` are the same kind, where `divided` and `always-ask` count as `expense`, because the money was spent. `answer` does not know that, and says `other-kind` for them. An Income that was a Refund was wrong.
+6. For `SURE_CATEGORY`, take the lines with `suggested` and `saved` both `expense` or both `income`. It was right if `saved` has the Category in `first`, and its probability is that of `first`. With `basis=shop-email`, use only the lines where `by-name` names the same Category as `first`, and take the lower of the two probabilities. Leave out lines with `gone` if the User had just added the Category in `saved`, because the model could not choose it.
+7. Check both together: of the Expenses and Incomes that the new thresholds make sure, also at most one in twenty may be wrong in its kind or Category. Here `divided` and `always-ask` count as wrong, because one Category for all was a mistake.
 
-And for all of them:
-
-- Leave out lines with a `rule`, because no threshold makes them sure. Those with `fits-nowhere-else` and `perhaps-refund` are often wrong and would raise the thresholds for nothing. If too few lines are left, those with `name-in-doubt`, `others-with-same-name` and `review-asks` still show how good the model is.
-- Leave out `via=one-by-one`. The User took one payment out, but the Suggestion was about all, which have a line of their own once they are decided.
-- Leave out lines with `gone` for the Category if the User had just added the one in `saved`, because the model could not choose it.
-- A later `corrected` of the same `merchant` or `payment` shows that the User had accepted a mistake. Then what it says after `to` counts instead of `saved`.
-- `accept-many` and `one-tap` are always `same`. They count as right only as far as the User looked before agreeing, so ask them.
-- Count each line once, and see whether it is different by `payments`. Look at `basis` and `way` apart, because one can be much worse than the others.
-
-Suggestions with `basis` `refund-notice`, `same-merchant` or `same-account` come from rules without the model, and no threshold changes them. One that was `sure=yes` and corrected later means that its rule is wrong.
+Each line counts once, however many `payments` it has. See whether it is different for those with many, and for each `basis` and `way`, because one can be much worse than the others. `accept-many` and `one-tap` are always `same`, so they count as right only as far as the User looked before agreeing. Ask them.
 
 **The rules.** A `rule` that is often there with `answer=same` costs the Users taps for nothing. If one never saves them from a mistake, it may go.
 
