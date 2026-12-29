@@ -35,7 +35,13 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 
 /** Enough to see how well it works. */
-private const val MOST_EMAILS = 5
+private const val MOST_MERCHANTS = 5
+
+/** The privacy policy names it. */
+private const val MOST_READ = 20
+
+/** Next to the email of the shop, there can be a Payment Notice. Among more, nobody could tell which is the right one. */
+private const val MOST_FOR_PAYMENT = 3
 
 /** What the model found in the email of a shop. */
 class ReadEmail(val merchant: String, val email: FoundEmail.OfShop, val asked: Int, val products: List<String>, val time: Duration)
@@ -52,17 +58,26 @@ class EmailTrial(private val model: DecisionModel) : ViewModel() {
     var running by mutableStateOf<Boolean?>(null)
         private set
 
-    fun run(ledger: Ledger, emailsAbout: (BankTransaction) -> Flow<FoundEmail>) {
+    fun run(ledger: Ledger, countEmails: (BankTransaction) -> Int, emailsAbout: (BankTransaction) -> Flow<FoundEmail>) {
         if (running == true) return
         running = true
         emails = emptyList()
         problem = null
         viewModelScope.launch {
             try {
+                var left = MOST_READ
+
+                /** The only email of a shop about it, or null. Emails that cannot help are not read. */
+                suspend fun emailAbout(payment: BankTransaction): FoundEmail.OfShop? {
+                    val count = countEmails(payment)
+                    if (count !in 1..minOf(MOST_FOR_PAYMENT, left)) return null
+                    left -= count
+                    return emailsAbout(payment).filterIsInstance<FoundEmail.OfShop>().toList().singleOrNull()
+                }
+
                 for (review in ledger.findReviews().joint.filter { it.direction == Direction.Out && it.merchant == null }) {
-                    if (emails.size == MOST_EMAILS) break
-                    // Of several, nobody knows which is the right one.
-                    val email = review.bankTransactions.firstNotNullOfOrNull { emailsAbout(it).filterIsInstance<FoundEmail.OfShop>().toList().singleOrNull() } ?: continue
+                    if (emails.size == MOST_MERCHANTS) break
+                    val email = review.bankTransactions.firstNotNullOfOrNull { emailAbout(it) } ?: continue
                     val lines = linesWithPrice(email.text)
                     val (products, time) = measureTimedValue { lines.filter { model.answer(isProduct(it)).first().first } }
                     emails += ReadEmail(review.name, email, lines.size, products, time)
@@ -79,15 +94,15 @@ class EmailTrial(private val model: DecisionModel) : ViewModel() {
 
 /** Shows what the model takes for products in the emails of a few new Merchants. */
 @Composable
-fun EmailTrialSection(isReady: Boolean, model: DecisionModel, ledger: Ledger, emailsAbout: (BankTransaction) -> Flow<FoundEmail>) {
+fun EmailTrialSection(isReady: Boolean, model: DecisionModel, ledger: Ledger, countEmails: (BankTransaction) -> Int, emailsAbout: (BankTransaction) -> Flow<FoundEmail>) {
     val trial = viewModel { EmailTrial(model) }
 
     Heading(stringResource(R.string.model_trial_emails))
-    Text(stringResource(R.string.model_trial_emails_why, MOST_EMAILS))
+    Text(stringResource(R.string.model_trial_emails_why, MOST_READ, MOST_MERCHANTS))
     if (trial.running == true) {
         LinearProgressIndicator(Modifier.keepScreenOn())
     } else {
-        Button({ trial.run(ledger, emailsAbout) }, enabled = isReady) { Text(stringResource(R.string.model_trial_read_emails)) }
+        Button({ trial.run(ledger, countEmails, emailsAbout) }, enabled = isReady) { Text(stringResource(R.string.model_trial_read_emails)) }
     }
     for (read in trial.emails) {
         Text(stringResource(R.string.model_trial_email, read.merchant, read.email.subject, read.asked, seconds(read.time)))

@@ -7,7 +7,9 @@ import androidx.compose.ui.test.performClick
 import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.categories.description
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.orders.payUNotice
 import io.github.filipbe.besave.orders.shopEmail
+import java.io.File
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -117,6 +119,47 @@ class ModelAppTest : WholeAppTest() {
         seePart("ABC SP. Z O.O., email “Twoje zamówienie”. Lines asked about: 3")
         assertFalse("Buty" in ledgerOnOtherPhone().toString())
         assertFalse(decisionModel.isLoaded)
+    }
+
+    @Test
+    fun `reads no more emails for the trial than the privacy policy says`() {
+        val paidOn = today.minusDays(2)
+        fun pay(amount: String, name: String, emails: Int) {
+            otherUserAdds(bankTransaction(amount, name, day = paidOn))
+            for (index in 1..emails) gmail.emails += shopEmail(amount.replace('.', ','), "Rzecz $index", paidOn)
+        }
+        pay("300.00", "Zbyt wiele", emails = 4)
+        for (index in 1..8) pay("10$index.00", "Sklep $index", emails = 3)
+        haveModel()
+        open()
+        openSettings()
+        tap("Connect Gmail")
+        goBack()
+        openSettings()
+        gmail.read.clear()
+        tap("Find the products")
+
+        see("No new Merchant has exactly one fitting email of a shop.")
+        assertEquals("Three for each of six payments", 18, gmail.read.size)
+        assertTrue("None for the payment with four", gmail.read.none { it < 4 })
+        assertTrue("at most 20 of the emails" in File("../docs/privacy.html").readText())
+    }
+
+    @Test
+    fun `finds the email of a shop next to a Payment Notice`() {
+        val paidOn = today.minusDays(2)
+        otherUserAdds(bankTransaction("129.00", "PayU", day = paidOn))
+        gmail.emails += payUNotice("129,00", "ABC SP. Z O.O.", paidOn)
+        gmail.emails += shopEmail("129,00", "Buty trekkingowe", paidOn)
+        haveModel()
+        open()
+        openSettings()
+        tap("Connect Gmail")
+        goBack()
+        openSettings()
+        tap("Find the products")
+
+        seePart("ABC SP. Z O.O., email “Twoje zamówienie”")
     }
 
     @Test

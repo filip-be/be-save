@@ -453,7 +453,7 @@ fun LedgerScreens(
                         )
                         ModelTrialSection(model.modelFile, model::downloadModel, model.decisionModel, model.textWriter, ledger)
                         if (model.gmail.state != GmailState.NotConnected) {
-                            EmailTrialSection(model.modelFile.state == ModelState.Ready, model.decisionModel, ledger, model::emailsAbout)
+                            EmailTrialSection(model.modelFile.state == ModelState.Ready, model.decisionModel, ledger, model.orderSearch::countEmailsAbout, model::emailsAbout)
                         }
                     }
 

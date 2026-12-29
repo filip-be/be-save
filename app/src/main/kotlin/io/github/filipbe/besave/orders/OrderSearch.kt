@@ -142,9 +142,14 @@ class OrderSearch(folder: File, private val phone: PhoneLedger, private val gmai
         searches = changed
     }
 
+    /** How many emails [emailsAbout] would read. */
+    fun countEmailsAbout(bankTransaction: BankTransaction) = idsAbout(bankTransaction).size
+
+    private fun idsAbout(bankTransaction: BankTransaction) = searches[bankTransaction.id].orEmpty().values.flatMap { it.emails }.distinct()
+
     /** Reads the emails that may be about a waiting [bankTransaction], one after the other. */
     fun emailsAbout(bankTransaction: BankTransaction): Flow<FoundEmail> = flow {
-        for (id in searches[bankTransaction.id].orEmpty().values.flatMap { it.emails }.distinct()) {
+        for (id in idsAbout(bankTransaction)) {
             gmail.read(id)?.let { phone.ledger.describe(it, bankTransaction) }?.let { emit(it) }
         }
     }

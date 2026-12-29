@@ -25,7 +25,7 @@
     <string name="model_trial_no_drafts">This phone has no Gemini Nano.</string>
     <string name="model_trial_bought">Categories of what was bought</string>
     <string name="model_trial_emails">Products in the emails of shops</string>
-    <string name="model_trial_emails_why">The model reads emails in your Gmail about payments to up to %d new Merchants that wait for a Review. Only this phone shows what it finds, and nothing is saved.</string>
+    <string name="model_trial_emails_why">BeSave reads at most %1$d emails in your Gmail that may be about payments to new Merchants, and the model looks for the products in those of up to %2$d shops. Only this phone shows what it finds, and nothing is saved.</string>
     <string name="model_trial_read_emails">Find the products</string>
     <string name="model_trial_email">%1$s, email “%2$s”. Lines asked about: %3$d, in %4$s s</string>
     <string name="model_trial_no_products">No products found</string>

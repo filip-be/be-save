@@ -25,7 +25,7 @@ It takes 1.2 GB, so it is not part of the app. The User downloads it once from a
 
 As long as BeSave makes no Suggestions, the settings have a trial. It asks the model about each Merchant, Payer and Own Transfer that the Users have already decided, and counts how often it is right. It also counts how many card payments come with the kind of shop, and lets a phone with Gemini Nano draft what belongs in some Categories. The trial changes nothing and sends nothing.
 
-Where an Order says what was bought, the trial asks about that. If the User has connected Gmail, it also reads the emails of shops about payments to up to five new Merchants, and shows on that phone which lines the model takes for products. Only lines with a price, or shortly before one, are asked about.
+Where an Order says what was bought, the trial asks about that. If the User has connected Gmail, it can also look for products in the emails of shops, about payments to up to five new Merchants, and shows on that phone which lines the model takes for them. For that, BeSave reads at most 20 emails each time, and none about a payment for which it found more than three. Only lines with a price, or shortly before one, are asked about.
 
 ## Rules
 
