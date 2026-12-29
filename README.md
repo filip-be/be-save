@@ -50,6 +50,7 @@ Versions are `major.minor.build`, such as `0.1.4`.
 
 - [version.txt](version.txt) holds `major.minor`. Raise the minor version in the pull request that adds a feature. The major version is the developer's decision.
 - The release workflow counts the builds from the release tags, starting from 0 for each `major.minor`. Never set the build number or create a tag by hand.
+- The release with the [model for Suggestions](docs/infra/onboarding.md#13-publish-the-model) is not a version of the app and has a tag of its own.
 - Never lower the version, because Android refuses to install an older one over a newer one.
 
 ## Check scenarios

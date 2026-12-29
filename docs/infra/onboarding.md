@@ -234,6 +234,27 @@ If it does not work:
 | "Gmail answered 403 accessNotConfigured" | Turn on the Gmail API in the same project as the Android client, and wait a few minutes. |
 | "Gmail was not connected." and nothing else | The User went back, or did not tick the permission. Try again. |
 
+### Suggestions
+
+#### 13. Publish the model
+
+BeSave [suggests](../banks/suggestions.md#the-model) with [Basal 2.0 Mini](https://huggingface.co/Remek/basal-2.0-mini-GGUF), which is licensed under Apache 2.0. Phones download it from a GitHub release of its own. This takes 1.2 GB of your disk and is done once:
+
+```sh
+curl -L -O https://huggingface.co/Remek/basal-2.0-mini-GGUF/resolve/b6b79ac00da308d93b39c6ca500792ce2ee83a6f/basal-2.0-mini-Q5_K_M.gguf
+curl -L -o LICENSE.txt https://www.apache.org/licenses/LICENSE-2.0.txt
+echo "9865d535e7497f5195a17292808d50969757ab390a5e8fbda5e9c17a3361f0b5  basal-2.0-mini-Q5_K_M.gguf" | sha256sum --check &&
+  gh release create model-basal-2.0-mini basal-2.0-mini-Q5_K_M.gguf LICENSE.txt --repo filip-be/be-save --latest=false \
+    --title "Basal 2.0 Mini, the model for Suggestions" \
+    --notes "Unchanged from https://huggingface.co/Remek/basal-2.0-mini-GGUF by Remigiusz Kinas, fine-tuned from Bielik-1.5B-v3.0-Instruct by SpeakLeash and ACK Cyfronet AGH. Apache License 2.0. BeSave downloads it by itself."
+```
+
+It is not a version of the app: `--latest=false` leaves the newest app as the latest release, and the workflow counts only tags that begin with `v`. Never change or delete the release, because phones may still need it. A new model gets a release with another name.
+
+#### 14. Try the model
+
+In a [release](#10-release) on each phone, open Settings in BeSave and download the model. Then tap Try the model, keep BeSave open, and read off the numbers. Do the same with the drafts on a phone that has Gemini Nano.
+
 ### If a User gets a code by email instead of Google
 
 Entra sometimes offers an invited Gmail user a code, [also in other directories](https://learn.microsoft.com/en-us/answers/questions/6100044/entra-b2b-workforce-tenant-google-federation-is-co). We don't know why. A sign-up flow fixed it, and Google kept working after the flow was gone:
