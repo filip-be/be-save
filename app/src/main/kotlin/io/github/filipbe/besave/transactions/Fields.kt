@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
+import io.github.filipbe.besave.categories.Category
 import io.github.filipbe.besave.categories.CategoryDialog
 import io.github.filipbe.besave.categories.CategoryGroup
 import io.github.filipbe.besave.categories.addCategory
@@ -101,7 +102,7 @@ fun DateField(date: LocalDate, problem: DateProblem?, onChange: (LocalDate) -> U
 /**
  * Takes one line, because the full list is long and is only needed to pick another Category.
  * The one of the edited Transaction, [editedId], can be kept even if it is retired.
- * If the right one is missing, the User adds it on the spot, which [onSaveCategory] saves.
+ * If the right one is missing, the User adds it on the spot, which [onSaveCategory] saves. The [likely] ones come first.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,12 +113,17 @@ fun CategoryField(
     pickedId: String?,
     problem: CategoryMissing?,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
+    likely: List<Category> = emptyList(),
     onPick: (String) -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     var addingTo by remember { mutableStateOf<CategoryGroup?>(null) }
 
     Column {
+        if (likely.isNotEmpty()) Text(stringResource(R.string.likely_categories), style = MaterialTheme.typography.labelMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (category in likely) FilterChip(category.id == pickedId, { onPick(category.id) }, label = { Text(category.name) })
+        }
         val label = stringResource(R.string.category)
         val picked = ledger.categories[pickedId]
         OutlinedButton({ picking = true }) { Text(if (picked == null) label else "$label: ${picked.name}") }

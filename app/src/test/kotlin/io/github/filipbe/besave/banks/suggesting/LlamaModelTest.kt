@@ -1,5 +1,9 @@
 package io.github.filipbe.besave.banks.suggesting
 
+import io.github.filipbe.besave.bankTransaction
+import io.github.filipbe.besave.ledgerOf
+import io.github.filipbe.besave.transactions.Direction
+import org.junit.Assert.assertTrue
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
@@ -54,6 +58,30 @@ class LlamaModelTest {
 
         assertEquals(CODES.size, probabilities.size)
         assertEquals(200, best(probabilities))
+    }
+
+    /** The examples in docs/banks/suggestions.feature. */
+    @Test
+    fun `it suggests what the scenarios say`() = runBlocking {
+        val waiting = mapOf(
+            bankTransaction("45.00", "Pizzeria Da Grasso") to "Restauracje",
+            bankTransaction("20.00", "JAN KOWALSKI 0231").copy(merchantCategoryCode = "5912") to "Leki",
+            bankTransaction("6000.00", "ACME SP. Z O.O.", Direction.In, otherAccount = "123", description = "Pensja") to "Wynagrodzenie",
+            bankTransaction("200.00", description = "Wypłata z bankomatu") to "OwnTransfer",
+            bankTransaction("20.00", "Shopee") to "always asks",
+        )
+        val ledger = ledgerOf(*waiting.keys.toTypedArray())
+        var answers = Answers()
+        for (questions in ledger.findWaiting().map(ledger::questionsFor)) {
+            while (!questions.areIn(answers)) answers = answers.withNext(questions, model)!!
+        }
+
+        val suggested = ledger.findSuggestions(answers).values.associate { suggestion ->
+            val what = if (suggestion.asksAlways) "always asks" else suggestion.categories.firstOrNull()?.name ?: suggestion.decision.name
+            suggestion.waiting.first to what
+        }
+        assertEquals(waiting, suggested)
+        assertTrue(ledger.findSuggestions(answers).values.first { "Pizzeria" in it.waiting.name }.isSure)
     }
 
     /** Also from llama-cpp-python. If the state could end its part of the prompt, the first option would get 0.40. */

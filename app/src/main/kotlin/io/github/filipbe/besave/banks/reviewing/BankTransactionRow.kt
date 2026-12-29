@@ -19,14 +19,19 @@ import io.github.filipbe.besave.transactions.format
 import io.github.filipbe.besave.transactions.formatIn
 import io.github.filipbe.besave.transactions.formatPLN
 
-/** All waiting Bank Transactions of one Merchant or Payer. */
+/** All waiting Bank Transactions of one Merchant or Payer, with the [suggestion] about them. */
 @Composable
-fun JointReviewRow(ledger: Ledger, review: JointReview, onOpen: (JointReview) -> Unit) {
+fun JointReviewRow(ledger: Ledger, review: JointReview, suggestion: @Composable () -> Unit, onOpen: (JointReview) -> Unit) {
     val count = review.bankTransactions.size
     val total = review.bankTransactions.sumOf { ledger.amountIn(review, it)!! }.formatPLN()
     ListItem(
         modifier = Modifier.clickable { onOpen(review) },
-        supportingContent = { Text(pluralStringResource(R.plurals.waiting_together, count, count, review.bankTransactions.first().date.format())) },
+        supportingContent = {
+            Column {
+                Text(pluralStringResource(R.plurals.waiting_together, count, count, review.bankTransactions.first().date.format()))
+                suggestion()
+            }
+        },
         trailingContent = { Text(if (review.direction == Direction.In) "+$total" else total, style = MaterialTheme.typography.bodyLarge) },
     ) {
         Text(review.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -35,7 +40,13 @@ fun JointReviewRow(ledger: Ledger, review: JointReview, onOpen: (JointReview) ->
 
 /** A Bank Transaction that waits for a Review, maybe in the one for all of [review]. Then it shows only what that Merchant got. */
 @Composable
-fun BankTransactionRow(ledger: Ledger, bankTransaction: BankTransaction, review: JointReview? = null, onOpen: (BankTransaction) -> Unit) {
+fun BankTransactionRow(
+    ledger: Ledger,
+    bankTransaction: BankTransaction,
+    review: JointReview? = null,
+    suggestion: @Composable () -> Unit = {},
+    onOpen: (BankTransaction) -> Unit,
+) {
     val whole = bankTransaction.amountPLN?.formatPLN() ?: bankTransaction.amount.formatIn(bankTransaction.currency)
     val amount = review?.let { ledger.amountIn(it, bankTransaction) }?.formatPLN() ?: whole
     val details = listOfNotNull(
@@ -51,6 +62,7 @@ fun BankTransactionRow(ledger: Ledger, bankTransaction: BankTransaction, review:
                 Text(details.joinToString(" · "))
                 val items = sellers.flatMap { it.items }
                 if (items.isNotEmpty()) Text(items.joinToString { it.describe() }, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                suggestion()
             }
         },
         trailingContent = {

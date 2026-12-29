@@ -1,0 +1,205 @@
+package io.github.filipbe.besave
+
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import io.github.filipbe.besave.banks.BankTransaction
+import io.github.filipbe.besave.merchants.addMerchant
+import io.github.filipbe.besave.merchants.alwaysAsks
+import io.github.filipbe.besave.transactions.Direction
+import io.github.filipbe.besave.transactions.format
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.annotation.Config
+import java.io.File
+import java.io.IOException
+
+/** What a User sees of Suggestions, with a stand-in for the model. */
+@Config(qualifiers = "w411dp-h3000dp")
+class SuggestionsAppTest : WholeAppTest() {
+
+    // @id:banks/suggestions/accepts-with-one-tap
+    @Test
+    fun `accepts a Suggestion in the list, for the next payments too`() {
+        otherUserAdds(payment("45.00", "Pizzeria Da Grasso"), payment("30.00", "Pizzeria Da Grasso"))
+        decisionModel.knows("grasso" to "Restauracje")
+        openTransactions()
+
+        tap("Accept: Restauracje")
+        assertEquals(List(2) { Triple("Pizzeria Da Grasso", "restauracje", "Anna") }, expensesOnOtherPhone().map { Triple(it.merchant, it.categoryId, it.savedBy) })
+        otherUserAdds(payment("20.00", "Pizzeria Da Grasso"))
+        openAgain()
+        assertEquals(3, model.ledger.expenses.size)
+    }
+
+    // @id:banks/suggestions/offers-the-likely-ones
+    @Test
+    fun `offers the three likely Categories first, and picks none of them`() {
+        otherUserAdds(payment("45.00", "Muza"))
+        decisionModel.likely = { _, options ->
+            when (options.size) {
+                2 -> mapOf(options.last() to 0.99)
+                3 -> mapOf(options.first() to 0.99)
+                else -> listOf("Wyjścia", "Hobby", "Restauracje", "Leki").zip(listOf(0.5, 0.3, 0.1, 0.05)).associate { (name, chance) -> options.first { it.startsWith(name) } to chance }
+            }
+        }
+        openTransactions()
+        see("Perhaps: Wyjścia")
+        screen.onNodeWithText("Accept: Wyjścia").assertDoesNotExist()
+
+        tap("Muza")
+        for (name in listOf("Wyjścia", "Hobby", "Restauracje")) screen.onNodeWithText(name).assertIsNotSelected()
+        screen.onNodeWithText("Leki").assertDoesNotExist()
+        tap("Save")
+        see("Pick a Category")
+        tap("Hobby")
+        screen.onNodeWithText("Hobby").assertIsSelected()
+        tap("Save")
+        assertEquals("hobby", expensesOnOtherPhone().single().categoryId)
+    }
+
+    // @id:banks/suggestions/accepts-all-sure-ones
+    @Test
+    fun `accepts all sure ones at once, after showing them`() {
+        val sure = listOf("Alfa", "Barka", "Cukiernia", "Dywany", "Euforia", "Fala", "Grzyby", "Huta", "Iskra", "Jagoda", "Kalina", "Lawenda")
+        val unsure = listOf("Morela", "Narcyz", "Oliwka")
+        otherUserAdds(*(sure + unsure + "Alfa").map { payment("10.00", it) }.toTypedArray())
+        decisionModel.knows(*sure.map { it.lowercase() to "Prezenty" }.toTypedArray())
+        openTransactions()
+
+        tap("Accept 12 Suggestions")
+        see("Accept these 12 Suggestions?")
+        assertEquals(1, count("2 Bank Transactions"))
+        assertEquals(11, count("1 Bank Transaction"))
+        assertEquals("In the list and in the question", List(12) { 2 } + List(3) { 1 }, (sure + unsure).map(::count))
+        tap("Cancel")
+        assertTrue(expensesOnOtherPhone().isEmpty())
+
+        tap("Accept 12 Suggestions")
+        tap("Accept")
+        assertEquals(13, expensesOnOtherPhone().count { it.categoryId == "prezenty" })
+        assertEquals(unsure.toSet(), ledgerOnOtherPhone().toReview.values.map { it.name }.toSet())
+        see("To review (3)")
+    }
+
+    // @id:banks/suggestions/open-question
+    @Test
+    fun `leaves out what the Review still has to ask about`() {
+        otherUserAdds(ledgerOf().let { it + it.addMerchant(listOf("Żabka"), "Żabka", "zakupy-spozywcze", "Ben", NOON) })
+        otherUserAdds(payment("1.00", "ZABKA POLSKA"), payment("2.00", "Shopee"), payment("3.00", "Alfa"), payment("4.00", "Barka"))
+        decisionModel.knows("" to "Prezenty", services = setOf("shopee"))
+        openTransactions()
+        see("Perhaps: Prezenty")
+        see("Perhaps: Always ask me")
+        assertEquals(2, count("Accept: Prezenty"))
+
+        tap("Accept 2 Suggestions")
+        tap("Accept")
+        assertEquals(setOf("Alfa", "Barka"), expensesOnOtherPhone().map { it.merchant }.toSet())
+    }
+
+    // @id:banks/suggestions/proposes-to-always-ask
+    @Test
+    fun `proposes to always ask about a marketplace`() {
+        otherUserAdds(payment("20.00", "Shopee"), payment("30.00", "Bazarek"))
+        decisionModel.knows("" to "Prezenty", services = setOf("shopee", "bazarek"))
+        openTransactions()
+
+        tap("Shopee")
+        screen.onNode(hasText("Always ask me") and isToggleable()).assertIsOn()
+        tap("Save")
+        assertTrue(ledgerOnOtherPhone().alwaysAsks("Shopee"))
+        assertEquals(2, ledgerOnOtherPhone().toReview.size)
+
+        tap("Bazarek")
+        screen.onNode(hasText("Always ask me") and isToggleable()).assertIsOn().performClick()
+        screen.onNode(hasText("Always ask me") and isToggleable()).assertIsOff()
+        tap("Prezenty")
+        tap("Save")
+        assertEquals("prezenty", expensesOnOtherPhone().single().categoryId)
+    }
+
+    // @id:banks/suggestions/unsure-refund
+    @Test
+    fun `suggests a Refund, with its Expense picked in the Review`() {
+        otherUserAdds(expense("200.00", today.minusDays(9)).copy(merchant = "Zalando"), payment("80.00", "Zalando", Direction.In))
+        openTransactions(withModel = false)
+
+        val suggestion = "Refund for the payment of 200.00 PLN on ${today.minusDays(9).format()}"
+        see("Perhaps: $suggestion")
+        screen.onNodeWithText("Accept: $suggestion").assertDoesNotExist()
+        tap("Zalando")
+        tap("Save")
+        assertEquals("80.00", "${refundsOnOtherPhone().single().amountPLN}")
+    }
+
+    // @id:banks/suggestions/works-without
+    @Test
+    fun `reviews as before if the model does not work here`() {
+        otherUserAdds(payment("20.00", "Kiosk"))
+        decisionModel.failure = IOException("No llama.cpp for this processor")
+        openTransactions()
+
+        tap("Kiosk")
+        screen.onNodeWithText("Likely Categories").assertDoesNotExist()
+        pickCategory("Prezenty")
+        tap("Save")
+        assertEquals("prezenty", expensesOnOtherPhone().single().categoryId)
+    }
+
+    // @id:banks/suggestions/uses-the-kind-of-shop
+    @Test
+    fun `goes by the kind of shop that the bank reports`() {
+        otherUserAdds(payment("20.00", "JAN KOWALSKI 0231").copy(merchantCategoryCode = "5912"))
+        decisionModel.knows("apteki" to "Leki", "kowalski" to "Prezenty")
+        openTransactions()
+
+        see("Accept: Leki")
+    }
+
+    @Test
+    fun `deletes what it worked out when the User signs out`() {
+        otherUserAdds(payment("20.00", "Kiosk"))
+        decisionModel.knows("kiosk" to "Prezenty")
+        openTransactions()
+        assertTrue(File(phoneFolder, "suggestions.json").exists())
+
+        signOut()
+        tap("Sign out")
+        assertFalse(File(phoneFolder, "suggestions.json").exists())
+        assertFalse(decisionModel.isLoaded)
+    }
+
+    /** The other User has decided, but this phone has not synced since. */
+    @Test
+    fun `the later one of two decisions wins if a Suggestion is accepted offline`() {
+        val kiosk = payment("20.00", "Kiosk")
+        otherUserAdds(kiosk)
+        decisionModel.knows("kiosk" to "Prezenty")
+        openTransactions()
+        otherUserAdds(expense("20.00", kiosk.date, "hobby", by = "Ben", id = kiosk.id).copy(addedAt = kiosk.addedAt, replaces = kiosk.version))
+
+        tap("Accept: Prezenty")
+        assertEquals("prezenty" to "Anna", expensesOnOtherPhone().single().let { it.categoryId to it.savedBy })
+    }
+
+    private fun payment(amount: String, name: String, direction: Direction = Direction.Out): BankTransaction =
+        bankTransaction(amount, name, direction, day = today.minusDays(2))
+
+    private fun openTransactions(withModel: Boolean = true) {
+        if (withModel) haveModel()
+        open()
+        tap("Transactions")
+        screen.waitForIdle()
+    }
+
+    private fun count(text: String) = screen.onAllNodesWithText(text).fetchSemanticsNodes().size
+}

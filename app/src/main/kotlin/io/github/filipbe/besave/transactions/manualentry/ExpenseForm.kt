@@ -25,6 +25,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
+import io.github.filipbe.besave.categories.Category
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.merchants.MerchantField
 import io.github.filipbe.besave.transactions.AmountField
@@ -45,7 +46,8 @@ import java.time.LocalDate
 /**
  * Adds an Expense, or edits the [edited] one, beginning with [start]. Problems show up after the first try to save.
  * [newName] is who got the money, if the bank gives a name that BeSave does not know. [alsoDecides] says what else it
- * decides, unless the User divides it.
+ * decides, unless the User divides it. BeSave finds the [likely] Categories, and may be sure of one, [sureCategoryId],
+ * which is picked as long as neither the User nor the Merchant says otherwise.
  */
 @Composable
 fun ExpenseForm(
@@ -55,11 +57,14 @@ fun ExpenseForm(
     start: ExpenseDraft = edited?.let(ledger::toDraft) ?: ExpenseDraft(date = today()),
     newName: String = "",
     alsoDecides: String? = null,
+    likely: List<Category> = emptyList(),
+    sureCategoryId: String? = null,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onSave: (ExpenseDraft) -> Unit,
 ) {
     var picked by rememberSaveable { mutableStateOf(start) }
-    val draft = ledger.withUsualCategories(picked)
+    val sureId by rememberSaveable { mutableStateOf(sureCategoryId) } // One that arrives later changes nothing here.
+    val draft = ledger.withUsualCategories(picked, sureId)
     var tried by rememberSaveable { mutableStateOf(false) }
     val problems = if (tried) ledger.problemsWith(draft, edited, today()) else emptyList()
 
@@ -90,6 +95,7 @@ fun ExpenseForm(
                         pickedId = draft.categoryId,
                         problem = CategoryMissing.takeIf { it in problems },
                         onSaveCategory = onSaveCategory,
+                        likely = likely,
                     ) { picked = picked.copy(categoryId = it) }
                     TextButton({ picked = picked.divided() }) { Text(stringResource(R.string.divide)) }
                 }

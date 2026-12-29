@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -60,6 +61,7 @@ import io.github.filipbe.besave.banks.reviewing.likelyDecisionAbout
 import io.github.filipbe.besave.banks.reviewing.questionsAbout
 import io.github.filipbe.besave.banks.reviewing.similarTo
 import io.github.filipbe.besave.banks.suggesting.ModelDownload
+import io.github.filipbe.besave.banks.suggesting.Suggestion
 import io.github.filipbe.besave.categories.CategoriesScreen
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
@@ -165,6 +167,7 @@ fun LedgerScreens(
     today: () -> LocalDate,
 ) {
     val ledger = model.ledger
+    val suggestions by produceState(emptyMap<String, Suggestion>(), ledger, model.suggesting.answers) { value = model.findSuggestions() }
     var screens by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.Overview)) }
     val screen = screens.last()
     val states = rememberSaveableStateHolder()
@@ -304,8 +307,10 @@ fun LedgerScreens(
                     Screen.Transactions -> Refreshable(model) {
                         TransactionList(
                             ledger = ledger,
+                            suggestions = suggestions,
+                            onAccept = model::accept,
                             onReview = { open(Screen.ReviewTogether(it.id)) },
-                            onReviewOne = { open(Screen.Review(it.version, ledger.likelyDecisionAbout(it))) },
+                            onReviewOne = { open(Screen.Review(it.version, suggestions[it.id]?.decision ?: ledger.likelyDecisionAbout(it))) },
                             onOpen = { open(Screen.OneTransaction(it.id)) },
                         ) { month ->
                             MonthToReview(ledger, access, month, model.reachingBanks, model::getNames) { connection, wanted ->
@@ -378,6 +383,7 @@ fun LedgerScreens(
                                 ledger = ledger,
                                 review = review,
                                 similar = remember(reviews, review) { reviews.similarTo(review) },
+                                suggestion = suggestions[review.id],
                                 onSaveCategory = model::save,
                                 onOpen = { open(Screen.Review(it.version, ledger.likelyDecisionAbout(it), separately = true)) },
                                 onAskAlways = { names, name, known -> finish(screen) { model.save { user, now -> askAbout(names, known, user, now, name) } } },
@@ -393,6 +399,7 @@ fun LedgerScreens(
                             before = before,
                             decision = screen.decision,
                             separately = screen.separately,
+                            suggestion = suggestions[before.id].takeIf { before is BankTransaction },
                             today = today,
                             onSwitch = { switchTo(screen.copy(decision = it)) },
                             onSaveCategory = model::save,

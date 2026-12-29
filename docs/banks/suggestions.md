@@ -4,7 +4,7 @@ Most of the work in a [Review](reviewing.md) is picking a Category for a Merchan
 
 ## How it works
 
-Each new Merchant and Payer, and each Bank Transaction that is decided one by one, gets a Suggestion, worked out on the phone. If BeSave is sure, the list shows it and one tap accepts it. For a Merchant or Payer, that decides all its Bank Transactions. Otherwise the three most likely Categories are offered to pick from.
+Each new Merchant and Payer, and each Bank Transaction that is decided one by one, gets a Suggestion, worked out on the phone. The list shows it. If BeSave is sure, one tap accepts it, and for a Merchant or Payer that decides all its Bank Transactions. Otherwise the User opens it, and the Review offers the three most likely Categories first, with none of them picked.
 
 A button such as "Accept 12 suggestions" lists the ones that BeSave is sure about, with how many Bank Transactions each decides, and saves them once the User confirms.
 
@@ -17,30 +17,40 @@ BeSave goes by the name, by what the bank wrote, by the kind of shop if the bank
 
 What was bought comes from the payment's [Order](../orders/finding-orders.md). If the Order does not say it and Gmail has an email of the shop, BeSave picks out the lines there that name products. The Review shows them. If it is the right email, the User can keep them in the Order of the payment.
 
+<img src="suggestions.png" width="260" alt="Three new Merchants, of which BeSave is sure about two, and money back from Reserved that it takes for a Refund">
+<img src="suggestions-likely.png" width="260" alt="The Review of a new Merchant with the three most likely Categories">
+
 ### The model
 
 BeSave does not send anything away to work out a Suggestion. It asks Basal 2.0 Mini, a small model for decisions that knows Polish, and runs it on the phone. The model gives a probability for each possible answer and never writes text of its own.
 
-It takes 1.2 GB, so it is not part of the app. The User downloads it once from a [GitHub release](../infra/onboarding.md#13-publish-the-model). Without Wi-Fi that costs nothing extra, for example over the mobile network, BeSave first asks whether to download it anyway. A download that stops goes on later where it was, and BeSave uses the file only after checking that it is the right one.
+It takes 1.2 GB, so it is not part of the app. In the settings, the User downloads it once from a [GitHub release](../infra/onboarding.md#13-publish-the-model). Without Wi-Fi that costs nothing extra, for example over the mobile network, BeSave first asks whether to download it anyway. A download that stops goes on later where it was, and BeSave uses the file only after checking that it is the right one.
+
+BeSave asks it in the background after each import and sync, first about what decides the most Bank Transactions, and frees its memory afterwards. That takes some seconds for each Merchant. Suggestions appear in the list one by one, and what was worked out so far is kept if the User closes the app.
 
 ## Rules
 
 - A Suggestion counts for nothing until a User accepts it. Then it is that User's decision, like any other Review.
 - A Suggestion is sure only if the model was right often enough with equally sure ones when it was tried on the Users' own decisions.
 - A Refund is sure only if a [refund notice](../orders/finding-orders.md) names its Expense, or if exactly one Expense at that Merchant has the same amount and no Refund yet. Each Expense is suggested for one Refund at a time.
-- While a Review has a question to answer, whether a name is a known Merchant or whether to always ask, its Suggestion is not sure. The User has to open it.
+- An Own Transfer is sure if the Users' last decision about the same account was one, whichever way the money went then.
+- While a Review has a question to answer, its Suggestion is not sure, and the User has to open it: whether a name is a known Merchant, whether other new names belong to the same one, whether to always ask, or whether a known Merchant gets another Category.
+- Money from a Merchant that fits no Expense is never sure, because it can be a Refund of something that is not in the Ledger. Neither is anything without an amount in PLN.
+- A Suggestion that is no longer the same when the User accepts it, for example because another User has decided or another payment has arrived, is not saved. BeSave shows what it suggests now.
 - What was bought never changes the Category of a known Merchant. It is one shop, like a supermarket, whatever it sells this time.
 - A Suggestion is worked out on the phone. The only thing that leaves it is the search in the User's own Gmail.
 - What the Users have decided comes first. BeSave suggests only what [Importing](importing.md) does not recognise.
 - Only active Categories are suggested, also those that Users added. The starter Category "Inne" is not, because it says nothing about a payment.
 - A payment to a Merchant that always asks gets a Category suggested only from what was bought, because its name says nothing.
-- A payment without a name gets a Suggestion only if the bank reports the kind of shop or BeSave knows what was bought.
+- A payment without a name gets a Category suggested only if the bank reports the kind of shop or BeSave knows what was bought. If the bank's text says that it was a cash withdrawal or the like, BeSave suggests an Own Transfer.
 - If several emails of shops fit a payment, BeSave uses none of them for a Suggestion.
 - What BeSave read in a shop's own email stays on the phone whose Gmail has it, and becomes part of the Ledger only if its User keeps it.
-- Suggestions are not part of the Ledger. Each phone works out its own.
+- Suggestions are not part of the Ledger. Each phone works out its own, and does so again once the Categories change. Signing out deletes them.
+- Without the model, BeSave still suggests Refunds, and Own Transfers by their account.
 - If the phone cannot work them out, Reviews work as they do without them.
 
 ## References
 
 - [Scenarios](suggestions.feature)
+- [ADR 0010: Suggest with a small decision model on the phone](../adr/0010-suggest-with-a-small-decision-model-on-the-phone.md)
 - Code: [banks/suggesting](../../app/src/main/kotlin/io/github/filipbe/besave/banks/suggesting)

@@ -20,8 +20,9 @@ private fun wordsOf(name: String): List<String> = Normalizer.normalize(name.lowe
     .filter { word -> word.length > 1 && word.none(Char::isDigit) && word !in COMPANY_FORMS }
 
 /** Whether two names may mean one Merchant: they begin with the same word, or one has all the words of the other. */
-fun isSimilarName(one: String, other: String): Boolean {
-    val (words, others) = wordsOf(one) to wordsOf(other)
+fun isSimilarName(one: String, other: String): Boolean = areSimilar(wordsOf(one), wordsOf(other))
+
+private fun areSimilar(words: List<String>, others: List<String>): Boolean {
     if (words.isEmpty() || others.isEmpty()) return false
     return words.first() == others.first() || words.containsAll(others) || others.containsAll(words)
 }
@@ -36,4 +37,15 @@ fun Ledger.similarMerchants(name: String): List<Merchant> {
         .map { (_, merchant) -> merchant }
         .distinct()
         .take(MOST_SIMILAR)
+}
+
+/** Those of the new [names] that may belong to a Merchant that the Users know, or to the same new one as another of them. */
+fun Ledger.namesInDoubt(names: Collection<String>): Set<String> {
+    val known = merchantNames.values.map { it.name }.filter { merchantNamed(it) != null } + sortedMerchants().map { it.name }
+    // Finding the words takes longest, and a whole year of names can wait.
+    val wordsOfKnown = known.distinct().map(::wordsOf)
+    val words = names.associateWith(::wordsOf)
+    return words.filter { (name, its) ->
+        wordsOfKnown.any { areSimilar(its, it) } || words.any { (other, others) -> other != name && areSimilar(its, others) }
+    }.keys
 }

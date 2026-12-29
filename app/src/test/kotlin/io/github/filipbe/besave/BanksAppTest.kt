@@ -775,12 +775,12 @@ class BanksAppTest : WholeAppTest() {
     // @id:banks/reviewing/incoming-money
     @Test
     fun `makes a Refund of money that came back`() {
-        otherUserAdds(jacket, moneyFromZalando)
+        otherUserAdds(jacket.copy(date = yesterday), expense("90.00", today, "prezenty").copy(merchant = "Zalando"), moneyFromZalando)
         open()
         reviewMoneyFromZalando()
 
         tap("Refund")
-        tap("Pick the Expense it belongs to")
+        tap("Prezenty") // The latest one is suggested.
         tap("Ubrania")
         tap("Save")
 
@@ -813,6 +813,7 @@ class BanksAppTest : WholeAppTest() {
         open()
         reviewMoneyFromZalando()
 
+        tap("Income")
         pickCategory("Odsetki")
         tap("Save")
 
@@ -1012,15 +1013,15 @@ class BanksAppTest : WholeAppTest() {
         open()
         tap("Transactions")
         tap("+1.00 PLN")
+        tap("Income")
         see("Also decides 2 others from Zalando")
         tap("Refund")
         screen.onAllNodesWithText("Also decides", substring = true).assertCountEquals(0)
-        tap("Pick the Expense it belongs to")
-        tap("Ubrania")
         tap("Save")
         assertEquals(2, ledgerOnOtherPhone().toReview.size)
 
         tap("+2.00 PLN")
+        tap("Income")
         see("Also decides 1 other from Zalando")
         pickCategory("Odsetki")
         tap("Save")

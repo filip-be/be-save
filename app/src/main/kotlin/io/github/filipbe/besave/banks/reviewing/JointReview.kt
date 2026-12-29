@@ -14,7 +14,13 @@ import io.github.filipbe.besave.orders.Seller
 import io.github.filipbe.besave.orders.nameOf
 import io.github.filipbe.besave.orders.sellersSharing
 import io.github.filipbe.besave.transactions.Direction
+import io.github.filipbe.besave.transactions.Transaction
+import io.github.filipbe.besave.transactions.income.IncomeDraft
+import io.github.filipbe.besave.transactions.income.newIncome
+import io.github.filipbe.besave.transactions.manualentry.ExpenseDraft
+import io.github.filipbe.besave.transactions.manualentry.newExpense
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.YearMonth
 
 /** All waiting Bank Transactions of one Merchant or Payer, which a User decides at once. Several sellers can share one of them. */
@@ -37,6 +43,17 @@ fun Ledger.amountIn(review: JointReview, bankTransaction: BankTransaction): BigD
     val sellers = sellersSharing(bankTransaction)
     if (sellers.isEmpty()) return bankTransaction.amountPLN
     return sellers.filter(review::isAbout).sumOf { it.amountPLN }
+}
+
+/** What a User says that all of a [JointReview] are, in a form that begins with the [first] of them. */
+fun jointDecision(first: BankTransaction, decision: Decision, categoryId: String?, name: String, merchantId: String?, user: String, now: Instant): Transaction {
+    val amount = first.amountPLN!!.toPlainString()
+    return when (decision) {
+        Decision.Expense -> newExpense(ExpenseDraft(amount, first.date, categoryId, name, merchantId = merchantId), user, now)
+        Decision.Income -> newIncome(IncomeDraft(amount, first.date, categoryId, name), user, now)
+        Decision.OwnTransfer -> newOwnTransfer(OwnTransferDraft(amount, first.date, first.name), first.direction, user, now)
+        Decision.Refund -> error("Refunds are decided one by one")
+    }
 }
 
 /** What waits for a Review, in the order in which the Users see it. */

@@ -5,6 +5,7 @@ package io.github.filipbe.besave.merchants
 import io.github.filipbe.besave.banks.importing.nameAtTheBank
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.banks.paymentServiceIn
+import io.github.filipbe.besave.categories.Category
 import io.github.filipbe.besave.categories.byName
 import io.github.filipbe.besave.categories.isActive
 import io.github.filipbe.besave.ledger.BESAVE
@@ -115,6 +116,9 @@ fun Ledger.olderNameOf(expense: Expense): String = expense.merchant.ifBlank { na
 /** All that were not joined with another one. */
 fun Ledger.sortedMerchants(): List<Merchant> =
     merchants.values.filter { it.id !in joins }.sortedWith(compareBy(byName) { it.name })
+
+fun Ledger.merchantsIn(category: Category): List<Merchant> =
+    merchants.values.filter { it.categoryId == category.id && it.id !in joins }.sortedWith(compareBy(byName) { it.name })
 
 /** The Merchant that the Users, or else the banks, call [name]. */
 fun Ledger.merchantCalled(name: String): Merchant? =

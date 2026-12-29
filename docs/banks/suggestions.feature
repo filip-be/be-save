@@ -34,6 +34,19 @@ Feature: Suggestions
       | "ZABKA POLSKA" | whether it is "Żabka"           |
       | "Shopee"       | whether to always ask about it  |
 
+  @id:banks/suggestions/similar-new-names
+  Scenario: Two new names that may be one Merchant
+    Given payments to the new names "KINO MUZA" and "KINO MUZA BAR" wait for a Review
+    When I look at the list
+    Then neither has a Suggestion to accept with one tap, because they may belong together
+
+  @id:banks/suggestions/changed-meanwhile
+  Scenario: Another User was faster
+    Given a payment waits on my phone with a sure Suggestion
+    And another User has decided about it, which my phone receives while I look at the Suggestions
+    When I accept the Suggestions
+    Then the other User's decision stays
+
   @id:banks/suggestions/unsure-refund
   Scenario: Money back that fits no Expense exactly
     Given I spent 200.00 PLN at "Zalando" and 80.00 PLN from it wait for a Review

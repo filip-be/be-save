@@ -29,7 +29,7 @@ CI builds the debug app for every pull request. Sign in to GitHub on the phone, 
 
 ## Try the decision model on a PC
 
-[LlamaModelTest](app/src/test/kotlin/io/github/filipbe/besave/banks/suggesting/LlamaModelTest.kt) asks the real model made-up questions and compares its answers with those of llama-cpp-python. It needs CMake, Ninja, a C++ compiler and [basal-2.0-mini-Q5_K_M.gguf](https://huggingface.co/Remek/basal-2.0-mini-GGUF) (1.2 GB), and is skipped unless asked for. Run it after a change to the prompt, to `app/src/main/cpp` or to the version of llama.cpp:
+[LlamaModelTest](app/src/test/kotlin/io/github/filipbe/besave/banks/suggesting/LlamaModelTest.kt) asks the real model made-up questions, compares its answers with those of llama-cpp-python, and checks that it suggests what the scenarios say. It needs CMake, Ninja, a C++ compiler and [basal-2.0-mini-Q5_K_M.gguf](https://huggingface.co/Remek/basal-2.0-mini-GGUF) (1.2 GB), and is skipped unless asked for. Run it after a change to the prompt, to the questions in `banks/suggesting`, to `app/src/main/cpp` or to the version of llama.cpp:
 
 ```sh
 cmake -G Ninja -S app/src/main/cpp -B build/llama -DCMAKE_BUILD_TYPE=Release && cmake --build build/llama

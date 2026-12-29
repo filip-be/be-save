@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.BankTransaction
+import io.github.filipbe.besave.banks.suggesting.Suggestion
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.merchants.AlwaysAskSwitch
 import io.github.filipbe.besave.merchants.Merchant
@@ -37,26 +38,24 @@ import io.github.filipbe.besave.merchants.usualCategoryId
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.transactions.CategoryField
 import io.github.filipbe.besave.transactions.CategoryMissing
-import io.github.filipbe.besave.transactions.MerchantMissing
 import io.github.filipbe.besave.transactions.Direction
+import io.github.filipbe.besave.transactions.MerchantMissing
 import io.github.filipbe.besave.transactions.Transaction
-import io.github.filipbe.besave.transactions.income.IncomeDraft
 import io.github.filipbe.besave.transactions.income.PayerField
-import io.github.filipbe.besave.transactions.income.newIncome
 import io.github.filipbe.besave.transactions.income.usualCategoryIdOf
-import io.github.filipbe.besave.transactions.manualentry.ExpenseDraft
-import io.github.filipbe.besave.transactions.manualentry.newExpense
 import java.time.Instant
 
 /**
  * Decides all waiting Bank Transactions of a Merchant or Payer at once, and those of [similar] new names that the User
- * ticks. One that is different can be opened. [onAskAlways] gets the names of a Merchant that always asks, and its name.
+ * ticks. It begins with the [suggestion], if there is one. One that is different can be opened. [onAskAlways] gets the
+ * names of a Merchant that always asks, and its name.
  */
 @Composable
 fun JointReviewScreen(
     ledger: Ledger,
     review: JointReview,
     similar: List<JointReview>,
+    suggestion: Suggestion?,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onOpen: (BankTransaction) -> Unit,
     onAskAlways: (names: List<String>, name: String, known: Merchant?) -> Unit,
@@ -65,7 +64,7 @@ fun JointReviewScreen(
     val isFromEmail = review.bankTransactions.any { it.id in ledger.orders }
     // Each Refund belongs to its own Expense, and who sells something is not one of the Users.
     val decisions = if (isFromEmail) listOf(Decision.Expense) else decisionsAbout(review.bankTransactions.first()) - Decision.Refund
-    var decision by rememberSaveable { mutableStateOf(decisions.first()) }
+    var decision by rememberSaveable { mutableStateOf(suggestion?.decision?.takeIf { it in decisions } ?: decisions.first()) }
     val isNewMerchant = decision == Decision.Expense && review.merchant == null
     // If a new name that got money looks like known Merchants, the User first says whether it is one of them.
     var name by rememberSaveable {
@@ -74,12 +73,14 @@ fun JointReviewScreen(
     }
     var merchantId by rememberSaveable { mutableStateOf(review.merchant?.id) }
     var pickedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+    val sureCategoryId by rememberSaveable { mutableStateOf(suggestion?.sureCategoryId) } // One that arrives later changes nothing here.
     var ticked by rememberSaveable { mutableStateOf(emptySet<String>()) }
-    var alwaysAsk by rememberSaveable { mutableStateOf(false) }
+    var alwaysAsk by rememberSaveable { mutableStateOf(suggestion?.asksAlways == true) }
     var tried by rememberSaveable { mutableStateOf(false) }
 
     val isExpense = decision == Decision.Expense
-    val categoryId = pickedCategoryId ?: if (isExpense) ledger.usualCategoryId(merchantId) else ledger.usualCategoryIdOf(name)
+    val usualCategoryId = if (isExpense) ledger.usualCategoryId(merchantId) else ledger.usualCategoryIdOf(name)
+    val categoryId = pickedCategoryId ?: usualCategoryId ?: sureCategoryId
     val known = merchantId?.let(ledger::merchant)
     val asks = isNewMerchant && (known?.alwaysAsk ?: alwaysAsk)
     val reviews = listOf(review) + similar.filter { isExpense && it.id in ticked }
@@ -90,16 +91,7 @@ fun JointReviewScreen(
         CategoryMissing.takeIf { categoryId == null && !asks && decision != Decision.OwnTransfer },
     )
 
-    fun decide(user: String, now: Instant): Transaction {
-        val first = bankTransactions.first()
-        val amount = first.amountPLN!!.toPlainString()
-        return when (decision) {
-            Decision.Expense -> newExpense(ExpenseDraft(amount, first.date, categoryId, name, merchantId = merchantId), user, now)
-            Decision.Income -> newIncome(IncomeDraft(amount, first.date, categoryId, name), user, now)
-            Decision.OwnTransfer -> newOwnTransfer(OwnTransferDraft(amount, first.date, first.name), review.direction, user, now)
-            Decision.Refund -> error("Refunds are decided one by one")
-        }
-    }
+    fun decide(user: String, now: Instant) = jointDecision(bankTransactions.first(), decision, categoryId, name, merchantId, user, now)
 
     LazyColumn(Modifier.weight(1f)) {
         item {
@@ -122,6 +114,7 @@ fun JointReviewScreen(
                         pickedId = categoryId,
                         problem = CategoryMissing.takeIf { tried && it in problems },
                         onSaveCategory = onSaveCategory,
+                        likely = suggestion?.categories.orEmpty(),
                     ) { pickedCategoryId = it }
                 }
                 if (isNewMerchant) {
@@ -140,7 +133,7 @@ fun JointReviewScreen(
             Text(pluralStringResource(hint, bankTransactions.size), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
         for (one in reviews) {
-            items(one.bankTransactions, key = { one.id + it.id }) { BankTransactionRow(ledger, it, one, onOpen) }
+            items(one.bankTransactions, key = { one.id + it.id }) { BankTransactionRow(ledger, it, one, onOpen = onOpen) }
         }
     }
 

@@ -28,6 +28,7 @@ import io.github.filipbe.besave.banks.bankToken
 import io.github.filipbe.besave.banks.suggesting.BASAL_MINI
 import io.github.filipbe.besave.banks.suggesting.LlamaModel
 import io.github.filipbe.besave.banks.suggesting.ModelFile
+import io.github.filipbe.besave.banks.suggesting.Suggesting
 import io.github.filipbe.besave.banks.suggesting.clientOverWifi
 import io.github.filipbe.besave.categories.GeminiNano
 import io.github.filipbe.besave.ledger.AzureFiles
@@ -95,11 +96,12 @@ private fun beSaveViewModel(context: Context): BeSaveViewModel {
     val orderSearch = OrderSearch(context.filesDir, phone, gmail)
     val modelFile = ModelFile(File(context.filesDir, "model"), BASAL_MINI) { mayCost -> if (mayCost) OkHttpClient() else clientOverWifi(context) }
     val model = LlamaModel(modelFile.file)
+    val suggesting = Suggesting(context.filesDir, phone, modelFile, model)
     if (BuildConfig.DEBUG) {
-        return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks, gmail, orderSearch, modelFile, model, GeminiNano())
+        return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks, gmail, orderSearch, modelFile, model, suggesting, GeminiNano())
     }
     val signIn = MicrosoftSignIn(context)
-    return BeSaveViewModel(signIn, phone, AzureFiles(BuildConfig.LEDGER_URL.toHttpUrl(), signIn::storageToken), banks, gmail, orderSearch, modelFile, model, GeminiNano())
+    return BeSaveViewModel(signIn, phone, AzureFiles(BuildConfig.LEDGER_URL.toHttpUrl(), signIn::storageToken), banks, gmail, orderSearch, modelFile, model, suggesting, GeminiNano())
 }
 
 private fun banks(folder: File): Banks {

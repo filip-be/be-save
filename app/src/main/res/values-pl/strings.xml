@@ -319,6 +319,30 @@
     <string name="from_now_on_title">Od teraz?</string>
     <string name="from_now_on_question">„%2$s” będzie dotyczyć też następnych transakcji z „%1$s”. Jeśli któraś płatność jest inna, otwórz ją i zdecyduj o niej osobno.</string>
 
+    <string name="perhaps">Być może: %s</string>
+    <string name="accept">Zaakceptuj</string>
+    <string name="accept_one">Zaakceptuj: %s</string>
+    <plurals name="accept_suggestions">
+        <item quantity="one">Zaakceptuj %d sugestię</item>
+        <item quantity="few">Zaakceptuj %d sugestie</item>
+        <item quantity="many">Zaakceptuj %d sugestii</item>
+        <item quantity="other">Zaakceptuj %d sugestii</item>
+    </plurals>
+    <plurals name="accept_suggestions_title">
+        <item quantity="one">Zaakceptować tę sugestię?</item>
+        <item quantity="few">Zaakceptować te %d sugestie?</item>
+        <item quantity="many">Zaakceptować te %d sugestii?</item>
+        <item quantity="other">Zaakceptować te %d sugestii?</item>
+    </plurals>
+    <plurals name="payments">
+        <item quantity="one">%d transakcja</item>
+        <item quantity="few">%d transakcje</item>
+        <item quantity="many">%d transakcji</item>
+        <item quantity="other">%d transakcji</item>
+    </plurals>
+    <string name="refund_of_payment">Zwrot za płatność %1$s z %2$s</string>
+    <string name="likely_categories">Prawdopodobne kategorie</string>
+
     <!-- The model -->
     <string name="suggestions">Sugestie</string>
     <string name="model_why">Model na tym telefonie może podpowiadać, czym są nowe płatności, tak że wystarczy się zgodzić. Niczego nie wysyła.</string>

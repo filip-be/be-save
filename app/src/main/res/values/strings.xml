@@ -297,6 +297,25 @@
     <string name="from_now_on_title">From now on?</string>
     <string name="from_now_on_question">“%2$s” will go for the next ones with “%1$s” too. If a payment is different, open it and decide it separately.</string>
 
+    <!-- Suggestions -->
+    <string name="perhaps">Perhaps: %s</string>
+    <string name="accept">Accept</string>
+    <string name="accept_one">Accept: %s</string>
+    <plurals name="accept_suggestions">
+        <item quantity="one">Accept %d Suggestion</item>
+        <item quantity="other">Accept %d Suggestions</item>
+    </plurals>
+    <plurals name="accept_suggestions_title">
+        <item quantity="one">Accept this Suggestion?</item>
+        <item quantity="other">Accept these %d Suggestions?</item>
+    </plurals>
+    <plurals name="payments">
+        <item quantity="one">%d Bank Transaction</item>
+        <item quantity="other">%d Bank Transactions</item>
+    </plurals>
+    <string name="refund_of_payment">Refund for the payment of %1$s on %2$s</string>
+    <string name="likely_categories">Likely Categories</string>
+
     <!-- The model -->
     <string name="suggestions">Suggestions</string>
     <string name="model_why">A model on this phone can suggest what new payments are, so that you only have to agree. It sends nothing away.</string>

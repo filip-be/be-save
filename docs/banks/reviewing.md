@@ -4,7 +4,7 @@ BeSave cannot know what a payment to a new Merchant was for, and a wrong guess w
 
 ## How it works
 
-What waits for a Review is listed above the Transactions. New Merchants and Payers come first, those with the most Bank Transactions on top, so that the first decisions settle the most. Below them, by month, are the Bank Transactions that have to be decided one by one. Any User can review.
+What waits for a Review is listed above the Transactions. New Merchants and Payers come first, those with the most Bank Transactions on top, so that the first decisions settle the most. BeSave [suggests](suggestions.md) what many of them are. Below them, by month, are the Bank Transactions that have to be decided one by one. Any User can review.
 
 The Review of a Merchant shows all its payments that wait. The User picks a Category and saves, and all of them become Expenses in it. The next payments to that Merchant do so too. The Merchant is already there, unless a similar one is known, and the User can [pick or add](../merchants/managing-merchants.md) another one. A Payer is reviewed the same way, with a Category for Income. If the money only moved between the Users' accounts, they are all Own Transfers instead.
 
