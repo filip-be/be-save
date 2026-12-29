@@ -73,11 +73,23 @@ data class Ledger(
      * A Transaction made from a Bank Transaction has the same id, and so has every later decision about it.
      * Only the latest one counts, whatever its kind, so nothing is ever counted twice.
      */
-    private val counting by lazy { datedVersions.filterNot { it is Expense && isFromAnotherOrder(it) }.latest() }
+    private val counting by lazy {
+        val outdated = expensesOfOtherOrders()
+        datedVersions.filterNot { it is Expense && it in outdated }.latest()
+    }
 
-    /** Phones that are offline can find different Orders for one payment. */
-    private fun isFromAnotherOrder(expense: Expense) =
-        expense.savedBy == BESAVE && expense.orderVersion != null && expense.orderVersion != orders[expense.id]?.version
+    /**
+     * Phones that are offline can find different Orders for one payment. What BeSave made of one that no longer counts
+     * goes away, unless money came back for it and BeSave made nothing of the Order that counts.
+     */
+    private fun expensesOfOtherOrders(): Set<Expense> {
+        val (current, others) = expenseVersions.filter { it.savedBy == BESAVE && it.orderVersion != null }
+            .partition { it.orderVersion == orders[it.id]?.version }
+        if (others.isEmpty()) return emptySet()
+        val refunded = datedVersions.latest().values.filterIsInstance<Refund>().filter { !it.deleted }.map { it.expenseId }.toSet()
+        val kept = refunded - current.map { it.id }.toSet()
+        return others.filter { it.id !in kept }.toSet()
+    }
 
     /** Leaves out an Expense whose new Category has not arrived yet. */
     val expenses by lazy { counting.only<Expense>().filterValues { !it.deleted && it.shares.all { share -> share.categoryId in categories } } }

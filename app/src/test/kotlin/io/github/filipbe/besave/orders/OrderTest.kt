@@ -30,8 +30,10 @@ import io.github.filipbe.besave.merchants.askAbout
 import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.namesOf
 import io.github.filipbe.besave.merchants.takeNameOut
+import io.github.filipbe.besave.refund
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
+import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.manualentry.ExpenseDraft
 import io.github.filipbe.besave.transactions.manualentry.newExpense
 import io.github.filipbe.besave.transactions.manualentry.toDraft
@@ -314,6 +316,40 @@ class OrderTest {
         phone.add(phone.ledger.decide(before, newExpense(phone.ledger.toDraft(before).copy(note = "mine"), "Anna", NOON), NOON))
         phone.add(ledgerWith(listOf(orders[1])))
         assertEquals("Pierwsza" to "mine", phone.ledger.expenses.getValue(payment.id).run { merchant to note })
+    }
+
+    @Test
+    fun `keeps a refunded Expense whose Order no longer counts, in whichever order everything arrives`() {
+        val payment = bankTransaction("50.00", "Allegro")
+        val orders = listOf("Pierwsza", "Druga").mapIndexed { index, name -> order(payment, name to "50.00", at = NOON.plusSeconds(index.toLong())) }
+        for (isOtherKnown in listOf(false, true)) {
+            val known = if (isOtherKnown) listOf("Pierwsza", "Druga") else listOf("Pierwsza")
+            val base = known.fold(start) { all, name -> all + all.addMerchant(listOf(name), name, FOOD, "Anna", NOON) } + ledgerWith(listOf(payment))
+            val made = phoneWith(base + ledgerWith(listOf(orders[0]))).ledger.expenses.getValue(payment.id)
+            val byHand = refund("10.00", made)
+            // The bank's money back, which a User made a Refund.
+            val moneyBack = bankTransaction("10.00", "Allegro", Direction.In)
+            val imported = byHand.copy(id = moneyBack.id, replaces = moneyBack.version)
+
+            for (back in listOf(listOf(byHand), listOf(moneyBack, imported))) {
+                val news = listOf(listOf(orders[1]), listOf(made), back)
+                val orderings = listOf(listOf(0, 1, 2), listOf(0, 2, 1), listOf(1, 0, 2), listOf(1, 2, 0), listOf(2, 0, 1), listOf(2, 1, 0))
+                val phones = orderings.map { ordering -> phoneWith(base).also { phone -> for (index in ordering) phone.add(ledgerWith(news[index])) } } +
+                    phoneWith(base + ledgerWith(news.flatten()))
+                val all = phones.fold(Ledger()) { all, phone -> all + phone.ledger }
+                for (phone in phones) {
+                    phone.add(all) // As after a sync.
+                    assertEquals(all, phone.ledger)
+                    assertEquals(if (isOtherKnown) "Druga" else "Pierwsza", phone.ledger.expenses.getValue(payment.id).merchant)
+                    assertEquals(listOf("10.00"), phone.ledger.refunds.values.map { "${it.amountPLN}" })
+                    assertTrue(phone.ledger.toReview.isEmpty())
+                }
+                // Without the Refund, it waits for the seller of the Order that counts.
+                val refund = back.filterIsInstance<Refund>().single()
+                val deleted = phones[0].ledger + ledgerWith(listOf(refund.copy(version = "deleted", deleted = true, savedAt = NOON.plusSeconds(9))))
+                assertEquals(isOtherKnown, payment.id in deleted.expenses)
+            }
+        }
     }
 
     @Test
