@@ -125,7 +125,8 @@ fun Ledger.decide(
 
     val user = decision.savedBy
     val (decided, taught) = withWhatItTeaches(before, decision, onlyThis, now, names.firstOrNull())
-    val following = if (before is BankTransaction && !onlyThis) waitingLike(before, decisionIn(decision)) else emptyList()
+    // A JointReview has all of them already. What several sellers share still has the bank's name, which is none of them.
+    val following = if (before is BankTransaction && !onlyThis && names.isEmpty()) waitingLike(before, decisionIn(decision)) else emptyList()
     val decidedToo = (alike + following).distinct().mapNotNull {
         it.decidedLike(decided, user, datedVersions.nextSavedAt(it.id, now))
     }

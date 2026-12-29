@@ -27,6 +27,7 @@ import io.github.filipbe.besave.ledger.toJson
 import io.github.filipbe.besave.ledgerOf
 import io.github.filipbe.besave.merchants.addMerchant
 import io.github.filipbe.besave.merchants.askAbout
+import io.github.filipbe.besave.merchants.editMerchant
 import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.namesOf
 import io.github.filipbe.besave.merchants.takeNameOut
@@ -212,6 +213,26 @@ class OrderTest {
         assertEquals(soap.id, (phone.ledger + phone.ledger.decide(before, moved, NOON)).merchantNamed("MYDLARNIA SP. Z O.O.")?.id)
         val fromNowOn = phone.ledger + phone.ledger.decide(before, moved, NOON, partsFromNowOn = mapOf(question.partId!! to emptySet()))
         assertEquals("Zdrowa Spiżarnia", fromNowOn.merchantNamed("MYDLARNIA SP. Z O.O.")?.name)
+    }
+
+    /** They have the bank's name, like the shared one, but nobody knows who got them. */
+    @Test
+    fun `decides about a seller and not about others with the same name at the bank`() {
+        val payments = listOf("100.00", "7.00", "8.00").map { bankTransaction(it, "Allegro") }
+        val start = ledgerOf(*payments.toTypedArray(), order(payments[0], "Mydlarnia" to "60.00", "Spiżarnia" to "40.00"))
+        val allegro = start.merchantNamed("Allegro")!!
+        val changes = listOf(
+            start.editMerchant(allegro, "Allegro", categoryId = null, alwaysAsk = false, "Anna", NOON),
+            start.takeNameOut("Allegro", "Anna", NOON),
+        )
+        for (ledger in changes.map { start + it }) {
+            val review = ledger.findReviews().joint.single { it.name == "Mydlarnia" }
+            val decided = ledger + ledger.decideAll(review, expense("60.00", categoryId = "kosmetyki").copy(merchant = "Mydlarnia"))
+
+            assertEquals("kosmetyki", decided.merchantNamed("Mydlarnia")?.categoryId)
+            assertTrue(decided.expenses.isEmpty())
+            assertEquals(payments.map { it.id }.toSet(), decided.toReview.keys)
+        }
     }
 
     @Test
