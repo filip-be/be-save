@@ -11,6 +11,7 @@ The app keeps every saved version of a Transaction. Opening a Transaction shows 
 ## Rules
 
 - Versions are never changed or removed. An edit that lost to a later one is still in the History.
+- The kind of shop that a bank reports is not shown, so it is not in the History either when it [came later](../banks/importing.md).
 - A change is always shown against the version its User was looking at, also when several Users edited it offline.
 
 ## Out of scope
