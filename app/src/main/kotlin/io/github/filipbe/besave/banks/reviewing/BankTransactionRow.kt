@@ -43,7 +43,7 @@ fun BankTransactionRow(ledger: Ledger, bankTransaction: BankTransaction, review:
         ledger.bankAccounts[bankTransaction.bankAccountId]?.name,
         if (amount == whole) null else stringResource(R.string.share_of, whole),
     )
-    val sellers = ledger.orders[bankTransaction.id]?.sellers.orEmpty().filter { review == null || it.name in review.names }
+    val sellers = ledger.orders[bankTransaction.id]?.sellers.orEmpty().filter { review == null || review.isAbout(it) }
     ListItem(
         modifier = Modifier.clickable { onOpen(bankTransaction) },
         supportingContent = {

@@ -27,6 +27,13 @@ import java.time.Instant
 
 /** What BeSave makes of a new [bankTransaction] by itself, or null if it has to wait for a Review. */
 fun Ledger.recognise(bankTransaction: BankTransaction): Transaction? {
+    val recognised = recogniseContent(bankTransaction)
+    val order = orders[bankTransaction.id]
+    if (recognised !is Expense || order == null) return recognised
+    return recognised.copy(version = idFrom(recognised.version, order.version), orderVersion = order.version)
+}
+
+private fun Ledger.recogniseContent(bankTransaction: BankTransaction): Transaction? {
     val savedAt = bankTransaction.savedAt.plusMillis(1)
     val isBetweenBankAccounts = bankTransaction.otherAccount != null &&
         bankAccounts.values.any { it.number == bankTransaction.otherAccount }

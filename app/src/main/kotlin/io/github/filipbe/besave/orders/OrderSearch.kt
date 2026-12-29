@@ -103,20 +103,21 @@ class OrderSearch(folder: File, private val phone: PhoneLedger, private val gmai
         val fitting = contents.filter { (_, _, content) -> content?.fits(bankTransaction) == true }
         val unreadable = contents.filter { (_, _, content) -> content == null }
 
-        val (_, email, content) = fitting.firstOrNull() ?: return Searched(now, unreadable.map { it.first }, isUnreadable = unreadable.isNotEmpty())
-        // Several that say the same leave no doubt.
-        val isSure = fitting.all { it.third == content } && save(content!!, email, bankTransaction, sender, now)
+        val content = fitting.firstOrNull()?.third ?: return Searched(now, unreadable.map { it.first }, isUnreadable = unreadable.isNotEmpty())
+        // Several that say the same leave no doubt, and all belong to this payment.
+        val isSure = fitting.all { it.third == content } && save(content, fitting.map { it.second }, bankTransaction, sender, now)
         return Searched(now, if (isSure) emptyList() else fitting.map { it.first })
     }
 
-    /** Whether it was saved. A User or another phone may know better by now, or the email may be about another payment. */
-    private fun save(content: PaymentEmail, email: Email, bankTransaction: BankTransaction, sender: Sender, now: Instant): Boolean {
+    /** Whether it was saved. A User or another phone may know better by now, or the [emails] may be about another payment. */
+    private fun save(content: PaymentEmail, emails: List<Email>, bankTransaction: BankTransaction, sender: Sender, now: Instant): Boolean {
+        val sources = emails.map { it.source }.toSet()
         var isSaved = false
         phone.change { ledger ->
             val waiting = ledger.toReview[bankTransaction.id]
             isSaved = waiting != null && sender in ledger.sendersAbout(waiting) &&
-                email.source !in ledger.usedSources && !ledger.fitsAnother(content, waiting, sender, email.arrivedOn)
-            if (isSaved) ledgerWith(listOf(ledger.orderFrom(content, email.source, bankTransaction, BESAVE, now))) else Ledger()
+                sources.none { it in ledger.usedSources } && emails.none { ledger.fitsAnother(content, waiting, sender, it.arrivedOn) }
+            if (isSaved) ledgerWith(listOf(ledger.orderFrom(content, sources, bankTransaction, BESAVE, now))) else Ledger()
         }
         return isSaved
     }

@@ -277,6 +277,46 @@ class OrderTest {
     }
 
     @Test
+    fun `follows the Order that a User picked, not a later one that another phone found by itself`() = runTest {
+        val known = start + start.addMerchant(listOf("Druga"), "Druga", FOOD, "Anna", NOON)
+        for (isPickedKnown in listOf(false, true)) for (pickedFirst in listOf(false, true)) {
+            val payment = bankTransaction("20.00", "Allegro")
+            val merchants = if (isPickedKnown) known + known.addMerchant(listOf("Mydlarnia"), "Mydlarnia", COSMETICS, "Anna", NOON) else known
+            val remote = LocalFolder(folder.newFolder())
+            val phones = List(2) { phoneWith(merchants + ledgerWith(listOf(payment))) }
+            phones[0].add(ledgerWith(listOf(order(payment, "Mydlarnia" to "20.00").copy(savedBy = "Anna"))))
+            phones[1].add(ledgerWith(listOf(order(payment, "Druga" to "20.00", at = NOON.plusSeconds(1)))))
+            val order = if (pickedFirst) phones else phones.reversed()
+            for (phone in order + order + order) sync(phone, remote)
+
+            assertEquals(phones[0].ledger, phones[1].ledger)
+            val ledger = phones[0].ledger
+            assertEquals("Mydlarnia", ledger.nameOf(payment))
+            assertEquals(if (isPickedKnown) "Mydlarnia" else null, ledger.expenses[payment.id]?.merchant)
+            assertEquals(if (isPickedKnown) emptyList() else listOf("Mydlarnia"), ledger.findReviews().joint.map { it.name })
+        }
+    }
+
+    @Test
+    fun `shows the Expense of the Order that counts, also between two that BeSave found`() = runTest {
+        val payment = bankTransaction("20.00", "Allegro")
+        val sellers = listOf("Pierwsza", "Druga")
+        val merchants = sellers.fold(start) { all, name -> all + all.addMerchant(listOf(name), name, FOOD, "Anna", NOON) }
+        val orders = sellers.mapIndexed { index, name -> order(payment, name to "20.00", at = NOON.plusSeconds(index.toLong())) }
+        for (order in listOf(orders, orders.reversed())) {
+            val phone = phoneWith(merchants + ledgerWith(listOf(payment)))
+            for (one in order) phone.add(ledgerWith(listOf(one)))
+            assertEquals("Druga", phone.ledger.expenses.getValue(payment.id).merchant)
+        }
+        // What a User made of it stays, whatever Order they saw.
+        val phone = phoneWith(merchants + ledgerWith(listOf(payment, orders[0])))
+        val before = phone.ledger.expenses.getValue(payment.id)
+        phone.add(phone.ledger.decide(before, newExpense(phone.ledger.toDraft(before).copy(note = "mine"), "Anna", NOON), NOON))
+        phone.add(ledgerWith(listOf(orders[1])))
+        assertEquals("Pierwsza" to "mine", phone.ledger.expenses.getValue(payment.id).run { merchant to note })
+    }
+
+    @Test
     fun `is in the file of its Bank Transaction, and survives it`() {
         val payment = bankTransaction("100.00", "Allegro")
         val refund = bankTransaction("5.00", "PayU", Direction.In)

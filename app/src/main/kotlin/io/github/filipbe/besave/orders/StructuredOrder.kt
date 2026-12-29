@@ -65,7 +65,7 @@ private fun ordersIn(json: String): List<JsonObject> {
 }
 
 private fun sellerIn(order: JsonObject): Seller? {
-    val name = (order["seller"] as? JsonObject)?.text("name")?.let(::nameFrom).orEmpty()
+    val name = (order["seller"] as? JsonObject)?.text("name")?.let { withoutContacts(nameFrom(it)) }.orEmpty()
     val price = order.price()
     val items = order["acceptedOffer"].each().map { itemIn(it) ?: return null }
     return if (name.isEmpty() || price == null || items.isEmpty() || items.size > MOST_ITEMS) null else Seller(name, price, items)

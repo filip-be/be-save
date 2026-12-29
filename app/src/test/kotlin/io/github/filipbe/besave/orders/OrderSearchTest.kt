@@ -223,6 +223,28 @@ class OrderSearchTest {
         assertTrue(mine.offers(second).isEmpty())
     }
 
+    @Test
+    fun `does not give a copy of a used notice to the next payment, whenever the copy came`() = runTest {
+        for (isLate in listOf(false, true)) for (isPicked in listOf(false, true)) {
+            val user = User()
+            val (first, second) = bankTransaction("45.00", if (isPicked) "" else "PayU") to bankTransaction("45.00", "PayU", day = PAID_ON.plusDays(1))
+            val notice = payUNotice("45,00", "Kino Muza", PAID_ON)
+            val copy = notice.copy(messageId = "<copy>")
+            user.gmail.emails += notice
+            if (!isLate) user.gmail.emails += copy
+            user.imports(first)
+            user.look()
+            if (isPicked) user.pick(user.orderOffers(first).first(), first)
+            assertEquals(listOf("Kino Muza"), user.sellersOf(first))
+
+            if (isLate) user.gmail.emails += copy
+            user.imports(second)
+            user.look(NOW.plusSeconds(1))
+            assertNull(user.sellersOf(second))
+            user.gmail.close()
+        }
+    }
+
     // @id:orders/finding-orders/nameless-payment
     @Test
     fun `only offers an Order for a payment without a name`() = runTest {
@@ -423,5 +445,5 @@ class OrderSearchTest {
     }
 
     private fun User.pick(email: FoundEmail.OfPayment, payment: BankTransaction) =
-        phone.change { ledger: Ledger -> ledgerWith(listOf(ledger.orderFrom(email.order, email.source, payment, "Anna", NOW))) }
+        phone.change { ledger: Ledger -> ledgerWith(listOf(ledger.orderFrom(email.order, setOf(email.source), payment, "Anna", NOW))) }
 }

@@ -67,6 +67,19 @@ class OrdersAppTest : WholeAppTest() {
         assertEquals(List(2) { "Zdrowa Spiżarnia" to "zakupy-spozywcze" }, expensesOnOtherPhone().map { it.merchant to it.categoryId })
     }
 
+    @Test
+    fun `shows what was bought however the emails spell the seller`() {
+        otherUserAdds(payment("20.00", "PayU"), payment("30.00", "Allegro"))
+        gmail.emails += payUNotice("20,00", "MYDLARNIA", paidOn, description = "Szampon")
+        gmail.emails += allegroEmail("30.00", basket("Mydlarnia", "30.00", "Mydło"), day = paidOn)
+        openWithGmail()
+
+        tap("Transactions")
+        tap("2 Bank Transactions · ${paidOn.format()}")
+        see("Szampon")
+        see("Mydło")
+    }
+
     // @id:orders/finding-orders/several-sellers
     @Test
     fun `reviews one seller of a shared payment`() {

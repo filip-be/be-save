@@ -54,6 +54,8 @@ data class Expense(
     override val onlyThis: Boolean = false,
     /** Empty unless it is divided. They add up to [amountPLN]. */
     val parts: List<Part> = emptyList(),
+    /** The version of the Order that BeSave made it from by itself, or null. It counts only as long as that Order does. */
+    val orderVersion: String? = null,
 ) : Transaction {
     override val direction get() = Direction.Out
 }

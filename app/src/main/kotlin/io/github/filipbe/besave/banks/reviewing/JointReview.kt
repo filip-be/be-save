@@ -2,6 +2,7 @@ package io.github.filipbe.besave.banks.reviewing
 
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.importing.merchantToPay
+import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.idFrom
 import io.github.filipbe.besave.merchants.Merchant
@@ -9,6 +10,7 @@ import io.github.filipbe.besave.merchants.alwaysAsks
 import io.github.filipbe.besave.merchants.isSimilarName
 import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.nameId
+import io.github.filipbe.besave.orders.Seller
 import io.github.filipbe.besave.orders.nameOf
 import io.github.filipbe.besave.orders.sellersSharing
 import io.github.filipbe.besave.transactions.Direction
@@ -28,12 +30,13 @@ data class JointReview(
     val names: List<String>,
 )
 
+fun JointReview.isAbout(seller: Seller) = names.any { isSameName(it, seller.name) }
+
 /** How much of a [bankTransaction] the Merchant or Payer got or sent. Null if there is no amount in PLN. */
 fun Ledger.amountIn(review: JointReview, bankTransaction: BankTransaction): BigDecimal? {
     val sellers = sellersSharing(bankTransaction)
     if (sellers.isEmpty()) return bankTransaction.amountPLN
-    val names = review.names.map(::nameId)
-    return sellers.filter { nameId(it.name) in names }.sumOf { it.amountPLN }
+    return sellers.filter(review::isAbout).sumOf { it.amountPLN }
 }
 
 /** What waits for a Review, in the order in which the Users see it. */

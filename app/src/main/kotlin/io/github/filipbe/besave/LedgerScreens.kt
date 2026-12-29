@@ -222,7 +222,7 @@ fun LedgerScreens(
     /** Makes what an email says the Order of a payment, and goes on with what is left to review. */
     fun useEmail(form: Screen.Review, bankTransaction: BankTransaction, email: FoundEmail.OfPayment) {
         if (screens.last() != form) return
-        model.save { user, now -> ledgerWith(listOf(orderFrom(email.order, email.source, bankTransaction, user, now))) }
+        model.save { user, now -> ledgerWith(listOf(orderFrom(email.order, setOf(email.source), bankTransaction, user, now))) }
         val joint = model.ledger.findReviews().joint.find { bankTransaction in it.bankTransactions }
         when {
             bankTransaction.id !in model.ledger.toReview -> close()

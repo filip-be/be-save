@@ -8,8 +8,13 @@ const val ALLEGRO = "Allegro"
 
 private const val LONGEST_NAME = 200
 private val AMOUNT = Regex("""(\d{1,3}(?:[ .,]\d{3})+|\d{1,9})[.,](\d{2}) ?(?:PLN|zł)""")
-private val EMAIL_ADDRESS = Regex("""\S+@\S+""")
-private val LONG_NUMBER = Regex("""\+?\d(?:[ -]?\d){8,}""")
+private const val LABEL = """(?:\b(?:tel|telefon|kom|phone|mail|e-mail)\b[.:]* ?)?"""
+
+/** An email address, or a number with at least nine digits, however they are grouped. */
+private val CONTACT = Regex("""(?i)$LABEL(?:\S+@\S+|[+(]*\d(?:[ .()/-]{0,2}\d){8,})""")
+
+/** A street or a postcode, and what follows. */
+private val ADDRESS = Regex("""(?i)[ ,]*\b(?:ul\.|ulica |\d{2}-\d{3} \p{L}).*""")
 
 /** What an email of Allegro or a Payment Service says about one payment. */
 data class PaymentEmail(val amountPLN: BigDecimal, val sellers: List<Seller>, val refundOf: OriginalPayment? = null)
@@ -71,8 +76,8 @@ private fun readAutopay(lines: List<String>) = notice(lines.after("Łączna kwot
 
 private fun notice(amount: String?, fee: String?, payee: String?, description: String?): PaymentEmail? {
     val paid = (amountIn(amount) ?: return null) + (amountIn(fee) ?: BigDecimal("0.00"))
-    val items = listOfNotNull(description?.let(::withoutContacts)?.takeIf { it.any(Char::isLetter) }?.let { Item(it) })
-    return PaymentEmail(paid, listOf(Seller((payee ?: return null).take(LONGEST_NAME).trim(), paid, items)))
+    val items = listOfNotNull(description?.let { withoutContacts(it).replace(ADDRESS, "") }?.takeIf { it.any(Char::isLetter) }?.let { Item(it) })
+    return PaymentEmail(paid, listOf(Seller(withoutContacts(payee ?: return null), paid, items)))
 }
 
 /**
@@ -91,8 +96,7 @@ fun amountIn(text: String?): BigDecimal? {
     return BigDecimal(whole.filter(Char::isDigit) + "." + decimals)
 }
 
-/** A shop can put an email address or a phone number into a description, and those have no place in the Ledger. */
-private fun withoutContacts(description: String) =
-    cleanLine(description.take(LONGEST_NAME).replace(EMAIL_ADDRESS, "").replace(LONG_NUMBER, ""))
+/** An email address or a phone number in a [text] has no place in the Ledger. BeSave leaves out those that it recognises. */
+fun withoutContacts(text: String) = cleanLine(text.take(LONGEST_NAME).replace(CONTACT, " "))
 
 fun nameFrom(text: String) = cleanLine(withoutEntities(text)).take(LONGEST_NAME).trim()

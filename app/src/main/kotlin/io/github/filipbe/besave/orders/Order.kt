@@ -5,6 +5,7 @@ package io.github.filipbe.besave.orders
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.paymentServiceIn
 import io.github.filipbe.besave.ledger.AmountAsNumber
+import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.InstantAsText
 import io.github.filipbe.besave.ledger.Ledger
@@ -57,9 +58,9 @@ val Order.saysWhatWasBought get() = sellers.any { seller -> seller.items.any { i
 /** Whether it says no more than that Allegro got the money. Allegro's own email says who really did. */
 val Order.namesOnlyAllegro get() = !saysWhatWasBought && sellers.size == 1 && paymentServiceIn(sellers.single().name) == ALLEGRO
 
-/** The Order of each Bank Transaction. One that says more than Allegro's name wins, and otherwise the latest. */
+/** The Order of each Bank Transaction. One that says more than Allegro's name wins, then one that a User picked, and then the latest. */
 fun Ledger.latestOrders(): Map<String, Order> = orderVersions.groupBy { it.id }
-    .mapValues { (_, versions) -> versions.maxWith(compareBy<Order> { !it.namesOnlyAllegro }.then(latestLast)) }
+    .mapValues { (_, versions) -> versions.maxWith(compareBy<Order>({ !it.namesOnlyAllegro }, { it.savedBy != BESAVE }).then(latestLast)) }
 
 /** Who got or sent the money: the only seller in its Order, or else whom the bank names. */
 fun Ledger.nameOf(bankTransaction: BankTransaction): String =

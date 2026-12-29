@@ -47,14 +47,17 @@ fun PaymentEmail.fits(bankTransaction: BankTransaction) =
 
 /**
  * Whether what [sender] wrote on [day] can also be about another payment than [bankTransaction], also about one that a
- * User has decided without it. For some payments, the bank names the Merchant and not the Payment Service.
+ * User has decided without it, or one whose Order says the same, because services can write twice. For some payments,
+ * the bank names the Merchant and not the Payment Service.
  */
 fun Ledger.fitsAnother(email: PaymentEmail, bankTransaction: BankTransaction, sender: Sender, day: LocalDate): Boolean {
     fun isAtItsSeller(it: BankTransaction) = it.id !in orders && email.sellers.any { seller -> isSimilarName(it.name, seller.name) }
 
+    fun isSaidOf(it: BankTransaction) = orderVersions.any { order -> order.id == it.id && order.sellers == email.sellers && order.refundOf == email.refundOf }
+
     return bankTransactions.values.any {
         it.id != bankTransaction.id && it.direction == bankTransaction.direction && it.amount.compareTo(bankTransaction.amount) == 0 &&
-            day in it.noticeDays && (mayBeAbout(it, sender) || isAtItsSeller(it))
+            day in it.noticeDays && (mayBeAbout(it, sender) || isAtItsSeller(it) || isSaidOf(it))
     }
 }
 
@@ -67,8 +70,8 @@ fun Ledger.mayBeAbout(bankTransaction: BankTransaction, sender: Sender): Boolean
 /** The emails that already belong to a payment. */
 val Ledger.usedSources: Set<String> get() = orders.values.flatMap { it.sources }.toSet()
 
-/** What an [email] says about a [bankTransaction], as its next Order. It keeps the notice that led to Allegro among its sources. */
-fun Ledger.orderFrom(email: PaymentEmail, source: String, bankTransaction: BankTransaction, user: String, now: Instant): Order {
+/** What the emails with these [sources] say about a [bankTransaction], as its next Order. It keeps the notice that led to Allegro among its sources. */
+fun Ledger.orderFrom(email: PaymentEmail, sources: Set<String>, bankTransaction: BankTransaction, user: String, now: Instant): Order {
     val before = orders[bankTransaction.id]
     return Order(
         id = bankTransaction.id,
@@ -77,7 +80,7 @@ fun Ledger.orderFrom(email: PaymentEmail, source: String, bankTransaction: BankT
         addedAt = bankTransaction.addedAt,
         sellers = email.sellers,
         refundOf = email.refundOf,
-        sources = before?.sources.orEmpty() + source,
+        sources = before?.sources.orEmpty() + sources,
         savedBy = user,
         savedAt = if (before == null) now.truncatedTo(ChronoUnit.MILLIS) else listOf<Dated>(before).nextSavedAt(before.id, now),
     )

@@ -179,12 +179,29 @@ class PaymentEmailTest {
 
     @Test
     fun `keeps no contacts from a description`() {
+        fun payeeOf(name: String) = read(payUNotice("45,00", name, TODAY))!!.sellers.single().name
         fun itemsOf(description: String) = read(payUNotice("45,00", "Kino Muza", TODAY, description))!!.sellers.single().items.map { it.name }
 
         assertEquals(listOf("Bilet dla"), itemsOf("Bilet dla jan.zmyslony@poczta.example +48 500 000 000"))
-        assertEquals(listOf("tel."), itemsOf("tel. 500-000-000"))
+        val phones = listOf(
+            "500-000-000", "500000000", "500.000.000", "+48.500.000.000", "+48 500 000 000", "0048500000000", "500/000/000",
+            "(22) 500-00-00", "22 500 00 00", "+48 (22) 500 00 00",
+        )
+        for (phone in phones) for (label in listOf("", "tel. ", "Telefon: ", "kom.")) {
+            assertEquals(phone, listOf("Bilet dla Jana"), itemsOf("Bilet dla Jana $label$phone"))
+            assertEquals(phone, "Jan Zmyślony", payeeOf("Jan Zmyślony $label$phone"))
+        }
+        assertEquals("Jan Zmyślony", payeeOf("Jan Zmyślony e-mail: jan@poczta.example"))
+        assertNull(read(payUNotice("45,00", "jan@poczta.example", TODAY)))
+        assertEquals(listOf("Bilet dla Jana"), itemsOf("Bilet dla Jana ul. Wymyślona 5/3 00-000 Nigdzie"))
+        assertEquals(listOf("Bilet dla Jana"), itemsOf("Bilet dla Jana, 00-000 Nigdzie"))
         assertEquals(emptyList<String>(), itemsOf("2026/123"))
         assertEquals(200, itemsOf("a".repeat(5_000)).single().length)
+        for (shop in listOf("5.10.15.", "4F", "Sklep 24/7", "Apteka 2000 (1) Sp. z o.o.", "ABC-1 S.A.", "Telefony Nowak", "Mail Boxes", "Tel-Kom Sp. z o.o.", "Kino 12-34-56")) {
+            assertEquals(shop, payeeOf(shop))
+        }
+        val seller = basket("Jan Zmyślony tel. 500 000 000", "45.00", "Mydło 5900000000000")
+        assertEquals("Jan Zmyślony" to "Mydło 5900000000000", read(allegroEmail("45.00", seller, day = TODAY))!!.sellers.single().run { name to items.single().name })
     }
 
     // ---- What the tests need
