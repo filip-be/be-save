@@ -253,7 +253,7 @@ It is not a version of the app: `--latest=false` leaves the newest app as the la
 
 #### 14. Try the model
 
-In a [release](#10-release) on each phone, open Settings in BeSave and download the model. Then tap Try the model, keep BeSave open, and read off the numbers. Do the same with the drafts on a phone that has Gemini Nano.
+In a [release](#10-release) on each phone, open Settings in BeSave and download the model. Then tap Try the model, keep BeSave open, and read off the numbers. Do the same with the drafts on a phone that has Gemini Nano, and with the products in the emails of shops where Gmail is connected.
 
 ### If a User gets a code by email instead of Google
 

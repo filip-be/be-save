@@ -22,4 +22,12 @@
     <string name="model_trial_drafts">Szkice tego, co należy do kategorii</string>
     <string name="model_trial_draft">Niech pisze Gemini Nano</string>
     <string name="model_trial_no_drafts">Ten telefon nie ma Gemini Nano.</string>
+    <string name="model_trial_bought">Kategorie tego, co kupiono</string>
+    <string name="model_trial_emails">Produkty w e-mailach sklepów</string>
+    <string name="model_trial_emails_why">Model czyta w Twoim Gmailu e-maile o płatnościach dla nowych kontrahentów, które czekają na przejrzenie, najwyżej dla tylu: %d. Tylko ten telefon pokazuje, co znalazł, i nic nie jest zapisywane.</string>
+    <string name="model_trial_read_emails">Znajdź produkty</string>
+    <string name="model_trial_email">%1$s, e-mail „%2$s”. Sprawdzone wiersze: %3$d, w %4$s s</string>
+    <string name="model_trial_no_products">Nie znaleziono produktów</string>
+    <string name="model_trial_email_says">E-mail podaje programom: %s</string>
+    <string name="model_trial_no_emails">Żaden nowy kontrahent nie ma dokładnie jednego pasującego e-maila sklepu.</string>
 </resources>

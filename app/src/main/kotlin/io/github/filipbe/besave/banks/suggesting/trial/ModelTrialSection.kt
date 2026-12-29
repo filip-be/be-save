@@ -86,6 +86,7 @@ fun Heading(text: String) = Text(text, Modifier.padding(top = 8.dp), style = Mat
 private fun titleOf(topic: Topic) = when (topic) {
     Topic.Kind -> R.string.model_trial_kind
     Topic.ExpenseCategory -> R.string.model_trial_expenses
+    Topic.BoughtCategory -> R.string.model_trial_bought
     Topic.IncomeCategory -> R.string.model_trial_incomes
 }
 
@@ -98,4 +99,4 @@ private fun labelOf(answer: Any?): String = when (answer) {
 
 private fun percent(probability: Double) = "${(probability * 100).roundToInt()}%"
 
-private fun seconds(time: Duration) = "%.1f".format(time.toDouble(DurationUnit.SECONDS))
+fun seconds(time: Duration) = "%.1f".format(time.toDouble(DurationUnit.SECONDS))

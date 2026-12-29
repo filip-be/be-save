@@ -9,6 +9,7 @@ import io.github.filipbe.besave.categories.pickableCategories
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.merchants.Merchant
 import io.github.filipbe.besave.merchants.sortedMerchants
+import io.github.filipbe.besave.orders.Item
 import io.github.filipbe.besave.transactions.Direction
 
 // What BeSave asks the model. The wording was measured with made-up payments, so any change needs a new check.
@@ -80,6 +81,13 @@ fun Ledger.categoryOf(bankTransaction: BankTransaction, except: Merchant? = null
         options = meanings(forIncome = true, except),
     )
 }
+
+/** The Category of what was bought. It does not say who sold it, because the name of a seller can mislead. */
+fun Ledger.categoryOf(items: List<Item>, except: Merchant? = null): Question<Category> = Question(
+    state = items.singleOrNull()?.let { "Kupiony przedmiot: ${it.name}" } ?: items.joinToString("\n", "Kupione przedmioty: ") { "- ${it.name}" },
+    text = if (items.size == 1) "Do której kategorii wydatków należy ten przedmiot?" else "Do której kategorii wydatków należą te przedmioty?",
+    options = meanings(forIncome = false, except),
+)
 
 /** Without a text, a Category is known by the Merchants in it. The starter one for all the rest would only draw answers away. */
 private fun Ledger.meanings(forIncome: Boolean, except: Merchant?): List<Pair<Category, String>> =

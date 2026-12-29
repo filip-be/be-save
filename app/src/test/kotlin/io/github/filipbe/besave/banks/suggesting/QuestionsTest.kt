@@ -11,6 +11,7 @@ import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledgerOf
 import io.github.filipbe.besave.merchants.addMerchant
 import io.github.filipbe.besave.merchants.merchantNamed
+import io.github.filipbe.besave.orders.Item
 import io.github.filipbe.besave.transactions.Direction
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -50,6 +51,16 @@ class QuestionsTest {
             assertEquals(setOf("Wynagrodzenie", "Odsetki", "Inne przychody"), options.map { it.first.name }.toSet())
         }
         assertEquals("Przychód: wynagrodzenie, odsetki, sprzedaż albo pieniądze od innej osoby", isSpentOrIncome(salary).options.last().second)
+    }
+
+    @Test
+    fun `asks about what was bought, and not who sold it`() {
+        fun question(vararg names: String) = ledger.categoryOf(names.map { Item(it) })
+
+        assertEquals("Kupiony przedmiot: Kasza gryczana", question("Kasza gryczana").state)
+        assertEquals("Do której kategorii wydatków należy ten przedmiot?", question("Kasza gryczana").text)
+        assertEquals("Kupione przedmioty: - Kasza\n- Mydło", question("Kasza", "Mydło").state)
+        assertEquals("Do której kategorii wydatków należą te przedmioty?", question("Kasza", "Mydło").text)
     }
 
     @Test

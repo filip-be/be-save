@@ -10,9 +10,13 @@ import io.github.filipbe.besave.banks.suggesting.isSpentOrIncome
 import io.github.filipbe.besave.categories.Category
 import io.github.filipbe.besave.categories.isActive
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.merchants.Merchant
 import io.github.filipbe.besave.merchants.alwaysAsks
+import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.merchantOf
 import io.github.filipbe.besave.merchants.nameId
+import io.github.filipbe.besave.orders.Item
+import io.github.filipbe.besave.orders.nameOf
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
@@ -24,7 +28,7 @@ import kotlin.time.Duration
 import kotlin.time.measureTimedValue
 
 /** What the model is asked about. */
-enum class Topic { Kind, ExpenseCategory, IncomeCategory }
+enum class Topic { Kind, ExpenseCategory, BoughtCategory, IncomeCategory }
 
 /** Something that the Users have decided, and that the model has to find out. */
 class Case<T>(val topic: Topic, private val what: String, private val question: Question<T>, private val right: T) {
@@ -50,7 +54,7 @@ class Result(
 /** One case for each Merchant, Payer and Own Transfer that the banks reported. */
 fun Ledger.findCases(): List<Case<*>> {
     val decided = (expenses.values + incomes.values + ownTransfers.values + refunds.values).newestFirst()
-        .mapNotNull { transaction -> bankTransactions[transaction.id]?.let { it to transaction } }
+        .mapNotNull { transaction -> bankTransactions[transaction.id]?.let { it.copy(name = nameOf(it)) to transaction } }
     return kindsOf(decided) + expenseCategories(decided) + incomeCategories(decided)
 }
 
@@ -62,13 +66,33 @@ private fun Ledger.kindsOf(decided: List<Pair<BankTransaction, Transaction>>): L
         .map { (payment, transaction) -> Case(Topic.Kind, labelOf(payment), isSpentOrIncome(payment), transaction !is OwnTransfer) }
 }
 
+/** What was bought says more than a name, so each Merchant is asked about by that if it is known. */
 private fun Ledger.expenseCategories(decided: List<Pair<BankTransaction, Transaction>>): List<Case<*>> = decided
-    .mapNotNull { (payment, expense) ->
-        val merchant = (expense as? Expense)?.takeIf { !it.isDivided && !alwaysAsks(payment.name) }?.let(::merchantOf)
-        merchant?.categoryId?.takeIf(::isActive)?.let { Triple(payment, merchant, categories.getValue(it)) }
+    .flatMap { (payment, expense) -> if (expense is Expense) paidIn(payment, expense) else emptyList() }
+    .sortedByDescending { it.items.isNotEmpty() }
+    .distinctBy { it.merchant.id }
+    .map { (payment, merchant, category, items) ->
+        if (items.isEmpty()) {
+            Case(Topic.ExpenseCategory, labelOf(payment), categoryOf(payment, except = merchant), category)
+        } else {
+            Case(Topic.BoughtCategory, "${labelOf(payment)} (${items.joinToString { it.name }})", categoryOf(items, except = merchant), category)
+        }
     }
-    .distinctBy { (_, merchant) -> merchant.id }
-    .map { (payment, merchant, category) -> Case(Topic.ExpenseCategory, labelOf(payment), categoryOf(payment, except = merchant), category) }
+
+private data class Paid(val payment: BankTransaction, val merchant: Merchant, val category: Category, val items: List<Item>)
+
+/** Each seller of an Order is a Merchant of its own. */
+private fun Ledger.paidIn(payment: BankTransaction, expense: Expense): List<Paid> {
+    val sellers = orders[payment.id]?.sellers.orEmpty()
+    val merchants = when {
+        sellers.isNotEmpty() -> sellers.map { seller -> Triple(seller.name, merchantNamed(seller.name), seller.items.filter { it.amountPLN != null }) }
+        expense.isDivided || alwaysAsks(payment.name) -> emptyList()
+        else -> listOf(Triple(payment.name, merchantOf(expense), emptyList()))
+    }
+    return merchants.mapNotNull { (name, merchant, items) ->
+        merchant?.categoryId?.takeIf(::isActive)?.let { Paid(payment.copy(name = name), merchant, categories.getValue(it), items) }
+    }
+}
 
 private fun Ledger.incomeCategories(decided: List<Pair<BankTransaction, Transaction>>): List<Case<*>> = decided
     .mapNotNull { (payment, income) -> (income as? Income)?.takeIf { isActive(it.categoryId) }?.let { payment to categories.getValue(it.categoryId) } }

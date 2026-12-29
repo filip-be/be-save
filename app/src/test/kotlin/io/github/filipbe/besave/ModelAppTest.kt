@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.categories.description
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.orders.shopEmail
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -95,6 +96,27 @@ class ModelAppTest : WholeAppTest() {
         see("Kot: karma, żwirek")
         see("The trial stopped: No more today")
         assertTrue(ledgerOnOtherPhone().categories.values.none { it.name == "Kot" })
+    }
+
+    @Test
+    fun `finds products in the email of a shop, and keeps them on this phone`() {
+        otherUserAdds(bankTransaction("129.00", "ABC SP. Z O.O.", day = today.minusDays(2)))
+        gmail.emails += shopEmail("129,00", "Buty trekkingowe", today.minusDays(2))
+        haveModel()
+        decisionModel.likely = { state, _ -> mapOf((if ("Buty" in state) "Tak: konkretny towar" else "Nie: dostawa, suma, rabat, płatność, ilość, nagłówek lub informacja") to 0.9) }
+        open()
+        openSettings()
+        screen.onNodeWithText("Find the products").assertDoesNotExist()
+        tap("Connect Gmail")
+        goBack()
+        openSettings()
+        tap("Find the products")
+
+        see("• Buty trekkingowe")
+        screen.onNodeWithText("• Razem").assertDoesNotExist()
+        seePart("ABC SP. Z O.O., email “Twoje zamówienie”. Lines asked about: 3")
+        assertFalse("Buty" in ledgerOnOtherPhone().toString())
+        assertFalse(decisionModel.isLoaded)
     }
 
     @Test

@@ -60,6 +60,8 @@ import io.github.filipbe.besave.banks.reviewing.findReviews
 import io.github.filipbe.besave.banks.reviewing.likelyDecisionAbout
 import io.github.filipbe.besave.banks.reviewing.questionsAbout
 import io.github.filipbe.besave.banks.reviewing.similarTo
+import io.github.filipbe.besave.banks.suggesting.ModelState
+import io.github.filipbe.besave.banks.suggesting.trial.EmailTrialSection
 import io.github.filipbe.besave.banks.suggesting.trial.ModelTrialSection
 import io.github.filipbe.besave.categories.CategoriesScreen
 import io.github.filipbe.besave.ledger.Dated
@@ -450,6 +452,9 @@ fun LedgerScreens(
                             onDisconnect = model::disconnectGmail,
                         )
                         ModelTrialSection(model.modelFile, model::downloadModel, model.decisionModel, model.textWriter, ledger)
+                        if (model.gmail.state != GmailState.NotConnected) {
+                            EmailTrialSection(model.modelFile.state == ModelState.Ready, model.decisionModel, ledger, model::emailsAbout)
+                        }
                     }
 
                     is Screen.EditIncome -> {

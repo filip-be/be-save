@@ -5,18 +5,27 @@ import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.bankAccount
 import io.github.filipbe.besave.bankTransaction
 import io.github.filipbe.besave.banks.BankTransaction
+import io.github.filipbe.besave.banks.importing.recogniseWaiting
 import io.github.filipbe.besave.banks.reviewing.OwnTransferDraft
 import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.banks.reviewing.newOwnTransfer
 import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.income
+import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.ledger.ledgerWith
+import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledgerOf
+import io.github.filipbe.besave.merchants.addMerchant
+import io.github.filipbe.besave.orders.Item
+import io.github.filipbe.besave.orders.Order
+import io.github.filipbe.besave.orders.Seller
 import io.github.filipbe.besave.transactions.Direction
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CasesTest {
@@ -53,6 +62,29 @@ class CasesTest {
         assertEquals(mapOf("orlen" to true), about(Topic.ExpenseCategory))
         assertEquals(mapOf("acme" to false), about(Topic.IncomeCategory))
         assertEquals(6, results.size)
+    }
+
+    @Test
+    fun `asks about the sellers of an Order by what was bought there`() = runTest {
+        val shared = bankTransaction("50.00", "Allegro")
+        val single = bankTransaction("20.00", "PayU")
+        fun order(payment: BankTransaction, vararg sellers: Seller) =
+            Order(payment.id, newId(), null, payment.addedAt, sellers.asList(), refundOf = null, sources = setOf(newId()), savedBy = BESAVE, savedAt = NOON)
+
+        val known = listOf("Spiżarnia" to "zakupy-spozywcze", "Mydlarnia" to "kosmetyki", "Kino" to "wyjscia")
+            .fold(ledgerOf()) { all, (name, category) -> all + all.addMerchant(listOf(name), name, category, "Anna", NOON) }
+        val received = known + ledgerWith(
+            listOf(
+                shared, order(shared, Seller("Spiżarnia", "30.00".toBigDecimal(), listOf(Item("Kasza", 1, "30.00".toBigDecimal()))), Seller("Mydlarnia", "20.00".toBigDecimal(), listOf(Item("Mydło", 1, "20.00".toBigDecimal())))),
+                single, order(single, Seller("Kino", "20.00".toBigDecimal(), listOf(Item("Zamówienie 123")))), // Only what PayU says.
+            )
+        )
+        val model = FakeModel()
+        val results = (received + ledgerWith(received.recogniseWaiting())).findCases().map { it.askTo(model) }
+
+        assertEquals(setOf("Spiżarnia (Kasza)", "Mydlarnia (Mydło)"), results.filter { it.topic == Topic.BoughtCategory }.map { it.what }.toSet())
+        assertEquals(listOf("Kino"), results.filter { it.topic == Topic.ExpenseCategory }.map { it.what })
+        assertTrue("Płatność kartą, odbiorca: kino" in model.asked.map { it.first })
     }
 
     @Test

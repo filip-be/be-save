@@ -19,8 +19,11 @@ import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.latestLast
 import io.github.filipbe.besave.ledger.ledgerWith
+import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledgerOf
 import io.github.filipbe.besave.merchants.addMerchant
+import io.github.filipbe.besave.orders.Order
+import io.github.filipbe.besave.orders.Seller
 import io.github.filipbe.besave.transactions.manualentry.deleteExpense
 import java.io.File
 import java.time.Instant
@@ -139,13 +142,14 @@ class KindsForOlderOnesTest {
             var now = NOON
 
             fun Ledger.received(versions: Ledger) = (this + versions).let { it + ledgerWith(it.recogniseWaiting()) }
-            fun Ledger.change(payment: BankTransaction): Ledger = when (random.nextInt(8)) {
-                0 -> addMerchant(listOf(listOf("Kiosk", "Allegro").random(random)), "Sklep", FOOD, "Anna", now)
+            fun Ledger.change(payment: BankTransaction): Ledger = when (random.nextInt(9)) {
+                0 -> addMerchant(listOf(listOf("Kiosk", "Allegro", "Sprzedawca").random(random)), "Sklep", FOOD, "Anna", now)
                 1 -> Ledger(bankAccountVersions = setOf(bankAccount("Oszczędności", number = "123")))
                 2 -> toReview[payment.id]?.takeIf { it.name.isEmpty() }?.let { ledgerWith(listOf(it.named("Kiosk"))) } ?: Ledger()
                 3 -> toReview[payment.id]?.let { decide(it, expense("20.00", by = "Anna"), now, onlyThis = random.nextBoolean()) } ?: Ledger()
                 4 -> toReview[payment.id]?.let { dismiss(it, "Anna", now) } ?: Ledger()
                 5 -> expenses[payment.id]?.let { deleteExpense(it, "Anna", now) } ?: Ledger()
+                6 -> ledgerWith(listOf(order(payment, now)))
                 else -> ledgerWith(withKindsOfShops("account", payments.map { it.reported("5994") })).also { filled ->
                     val after = received(filled)
                     assertEquals("$seed", listOf(expenses, ownTransfers, toReview.keys), listOf(after.expenses, after.ownTransfers, after.toReview.keys))
@@ -171,6 +175,18 @@ class KindsForOlderOnesTest {
 
     private fun BankTransaction.reported(code: String?) =
         Reported(reference, direction, amount, currency, bookedOn, date, name, otherAccount, description, merchantCategoryCode = code)
+
+    private fun order(payment: BankTransaction, at: Instant) = Order(
+        id = payment.id,
+        version = newId(),
+        replaces = null,
+        addedAt = payment.addedAt,
+        sellers = listOf(Seller("Sprzedawca", payment.amount, emptyList())),
+        refundOf = null,
+        sources = setOf(newId()),
+        savedBy = BESAVE,
+        savedAt = at,
+    )
 
     /** A phone that imported everything while BeSave did not keep the kinds of shops. */
     private suspend fun phoneFromBefore(user: String): Phone {
