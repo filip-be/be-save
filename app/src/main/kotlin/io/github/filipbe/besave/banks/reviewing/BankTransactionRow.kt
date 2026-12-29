@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.orders.Item
 import io.github.filipbe.besave.orders.describe
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.format
@@ -38,12 +39,16 @@ fun JointReviewRow(ledger: Ledger, review: JointReview, suggestion: @Composable 
     }
 }
 
-/** A Bank Transaction that waits for a Review, maybe in the one for all of [review]. Then it shows only what that Merchant got. */
+/**
+ * A Bank Transaction that waits for a Review, maybe in the one for all of [review]. Then it shows only what that Merchant
+ * got. [shopItems] are the products in the email of a shop, which only this phone knows.
+ */
 @Composable
 fun BankTransactionRow(
     ledger: Ledger,
     bankTransaction: BankTransaction,
     review: JointReview? = null,
+    shopItems: List<Item> = emptyList(),
     suggestion: @Composable () -> Unit = {},
     onOpen: (BankTransaction) -> Unit,
 ) {
@@ -62,6 +67,8 @@ fun BankTransactionRow(
                 Text(details.joinToString(" · "))
                 val items = sellers.flatMap { it.items }
                 if (items.isNotEmpty()) Text(items.joinToString { it.describe() }, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                val onlyHere = shopItems.filter { shopItem -> items.none { it.name == shopItem.name } }
+                if (onlyHere.isNotEmpty()) Text(stringResource(R.string.only_in_your_email, onlyHere.joinToString { it.describe() }), maxLines = 4, overflow = TextOverflow.Ellipsis)
                 suggestion()
             }
         },

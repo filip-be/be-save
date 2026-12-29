@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.merchants.addMerchant
 import io.github.filipbe.besave.merchants.alwaysAsks
+import io.github.filipbe.besave.orders.shopEmail
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.format
 import org.junit.Assert.assertEquals
@@ -189,6 +190,58 @@ class SuggestionsAppTest : WholeAppTest() {
 
         tap("Accept: Prezenty")
         assertEquals("prezenty" to "Anna", expensesOnOtherPhone().single().let { it.categoryId to it.savedBy })
+    }
+
+    // @id:banks/suggestions/shop-email
+    @Test
+    fun `shows what a new shop sells, to others only once the User keeps it`() {
+        otherUserAdds(payment("129.00", "ABC SP. Z O.O."))
+        gmail.emails += shopEmail("129,00", "Buty trekkingowe", today.minusDays(2))
+        decisionModel.knows("buty" to "Ubrania")
+        val knows = decisionModel.likely
+        decisionModel.likely = { state, options ->
+            if (options.any { it.startsWith("Tak: konkretny") }) mapOf(options.first { it.startsWith(if ("Buty" in state) "Tak" else "Nie") } to 0.9) else knows(state, options)
+        }
+        haveModel()
+        open()
+        openSettings()
+        tap("Connect Gmail")
+        goBack()
+        tap("Transactions")
+        see("Perhaps: Ubrania")
+
+        tap("ABC SP. Z O.O.")
+        see("Only in your Gmail: Buty trekkingowe")
+        tap("129.00 PLN")
+        see("Buty trekkingowe")
+        assertFalse("Buty" in ledgerOnOtherPhone().toString())
+
+        tap("Yes, keep it for everyone")
+        assertEquals("Buty trekkingowe", ledgerOnOtherPhone().orders.values.single().sellers.single().items.single().name)
+        screen.onNodeWithText("Yes, keep it for everyone").assertDoesNotExist()
+        see("Buty trekkingowe")
+        goBack()
+        screen.onNodeWithText("Only in your Gmail", substring = true).assertDoesNotExist()
+        see("Buty trekkingowe")
+        tap("Ubrania")
+        tap("Save")
+        assertEquals("ubrania", expensesOnOtherPhone().single().categoryId)
+    }
+
+    @Test
+    fun `forgets what emails say when Gmail is disconnected`() {
+        otherUserAdds(payment("129.00", "ABC SP. Z O.O."))
+        gmail.emails += shopEmail("129,00", "Buty trekkingowe", today.minusDays(2))
+        decisionModel.likely = { _, options -> mapOf(options.first() to 0.95) }
+        haveModel()
+        open()
+        openSettings()
+        tap("Connect Gmail")
+        assertTrue("Buty" in File(phoneFolder, "shop-products.json").readText())
+
+        tap("Disconnect Gmail")
+        assertFalse(File(phoneFolder, "shop-products.json").exists())
+        assertFalse(decisionModel.isLoaded)
     }
 
     private fun payment(amount: String, name: String, direction: Direction = Direction.Out): BankTransaction =

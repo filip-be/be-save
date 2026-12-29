@@ -75,22 +75,25 @@ class LlamaModelTest {
             bankTransaction("6000.00", "ACME SP. Z O.O.", Direction.In, otherAccount = "123", description = "Pensja") to "Wynagrodzenie",
             bankTransaction("200.00", description = "Wypłata z bankomatu") to "OwnTransfer",
             bankTransaction("20.00", "Shopee") to "always asks",
+            bankTransaction("129.00", "ABC SP. Z O.O.") to "Ubrania",
         )
         val toOnlineSeller = bankTransaction("30.00", "ALLEGRO")
         val seller = Seller("Telefony Nowak", "30.00".toBigDecimal(), listOf(Item("Papier toaletowy", 1, "30.00".toBigDecimal())))
         val order = Order(toOnlineSeller.id, newId(), null, NOON, listOf(seller), refundOf = null, sources = setOf("made up"), BESAVE, NOON)
         val ledger = ledgerOf(*waiting.keys.toTypedArray(), toOnlineSeller, order)
+        val shopItems = mapOf(waiting.keys.last().id to listOf(Item("Buty trekkingowe")))
         var answers = Answers()
-        for (questions in ledger.findWaiting().map(ledger::questionsFor)) {
+        for (questions in ledger.findWaiting(shopItems).map(ledger::questionsFor)) {
             while (!questions.areIn(answers)) answers = answers.withNext(questions, model)!!
         }
 
-        val suggested = ledger.findSuggestions(answers).values.associate { suggestion ->
+        val suggestions = ledger.findSuggestions(answers, shopItems).values
+        val suggested = suggestions.associate { suggestion ->
             val what = if (suggestion.asksAlways) "always asks" else suggestion.categories.firstOrNull()?.name ?: suggestion.decision.name
             suggestion.waiting.first to what
         }
         assertEquals(waiting + (toOnlineSeller to "Zakupy spożywcze"), suggested)
-        assertTrue(ledger.findSuggestions(answers).values.first { "Pizzeria" in it.waiting.name }.isSure)
+        assertTrue(suggestions.first { "Pizzeria" in it.waiting.name }.isSure)
     }
 
     /** Also from llama-cpp-python. If the state could end its part of the prompt, the first option would get 0.40. */

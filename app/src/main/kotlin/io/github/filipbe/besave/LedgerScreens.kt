@@ -78,7 +78,10 @@ import io.github.filipbe.besave.orders.GmailBanner
 import io.github.filipbe.besave.orders.GmailSettings
 import io.github.filipbe.besave.orders.GmailState
 import io.github.filipbe.besave.orders.orderFrom
+import io.github.filipbe.besave.orders.orderWith
+import io.github.filipbe.besave.orders.saysWhatWasBought
 import io.github.filipbe.besave.orders.sellersSharing
+import io.github.filipbe.besave.orders.usedSources
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.overview.OverviewScreen
 import io.github.filipbe.besave.overview.RefundsCountSetting
@@ -167,7 +170,7 @@ fun LedgerScreens(
     today: () -> LocalDate,
 ) {
     val ledger = model.ledger
-    val suggestions by produceState(emptyMap<String, Suggestion>(), ledger, model.suggesting.answers) { value = model.findSuggestions() }
+    val suggestions by produceState(emptyMap<String, Suggestion>(), ledger, model.suggesting.answers, model.shopProducts.found) { value = model.findSuggestions() }
     var screens by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.Overview)) }
     val screen = screens.last()
     val states = rememberSaveableStateHolder()
@@ -384,6 +387,7 @@ fun LedgerScreens(
                                 review = review,
                                 similar = remember(reviews, review) { reviews.similarTo(review) },
                                 suggestion = suggestions[review.id],
+                                shopItems = remember(ledger, model.shopProducts.found) { model.shopProducts.items() },
                                 onSaveCategory = model::save,
                                 onOpen = { open(Screen.Review(it.version, ledger.likelyDecisionAbout(it), separately = true)) },
                                 onAskAlways = { names, name, known -> finish(screen) { model.save { user, now -> askAbout(names, known, user, now, name) } } },
@@ -408,7 +412,15 @@ fun LedgerScreens(
                             onClose = { finish(screen) {} },
                             emails = {
                                 if (before is BankTransaction && model.gmail.state != GmailState.NotConnected) {
-                                    EmailsAbout(before, model::emailsAbout) { picked -> useEmail(screen, before, picked) }
+                                    EmailsAbout(
+                                        bankTransaction = before,
+                                        used = ledger.usedSources,
+                                        read = model::emailsAbout,
+                                        // An Order that names the products already is worth more.
+                                        productsIn = { email -> if (ledger.orders[before.id]?.saysWhatWasBought == true) emptyList() else model.shopProducts.productsIn(email, before) },
+                                        onPick = { useEmail(screen, before, it) },
+                                        onKeep = { email, items -> model.save { user, now -> ledgerWith(listOf(orderWith(items, email.source, before, user, now))) } },
+                                    )
                                 }
                             },
                         )

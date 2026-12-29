@@ -19,17 +19,18 @@ data class LikelyCategory(val id: String, val probability: Double)
 class Questions(
     val isSpentOrIncome: Question<Boolean>? = null,
     val isPaymentService: Question<Boolean>? = null,
-    val category: Question<Category>? = null,
+    /** Several ways to ask about the Category. The first one counts, and BeSave is sure only if the others agree. */
+    val categories: List<Question<Category>> = emptyList(),
 ) {
     val yesOrNo = listOfNotNull(isSpentOrIncome, isPaymentService)
 
     /** Whether nothing is left to ask. */
-    fun areIn(answers: Answers) = yesOrNo.all { it.id in answers.yes } && (category == null || category.id in answers.categories)
+    fun areIn(answers: Answers) = yesOrNo.all { it.id in answers.yes } && categories.all { it.id in answers.categories }
 }
 
 /** Without those to other questions, such as from before a Category changed. */
 fun Answers.only(questions: List<Questions>): Answers {
-    val ids = questions.flatMap { one -> (one.yesOrNo + listOfNotNull(one.category)).map { it.id } }.toSet()
+    val ids = questions.flatMap { one -> (one.yesOrNo + one.categories).map { it.id } }.toSet()
     return Answers(yes.filterKeys { it in ids }, categories.filterKeys { it in ids })
 }
 
@@ -39,7 +40,7 @@ suspend fun Answers.withNext(questions: Questions, model: DecisionModel): Answer
         val answers = model.answerOrNull(question)
         return copy(yes = yes + (question.id to (answers?.filter { it.first }?.sumOf { it.second } ?: 0.5)))
     }
-    val question = questions.category?.takeIf { it.id !in categories } ?: return null
+    val question = questions.categories.find { it.id !in categories } ?: return null
     val likely = model.answerOrNull(question).orEmpty().take(3).map { (category, probability) -> LikelyCategory(category.id, probability) }
     return copy(categories = categories + (question.id to likely))
 }

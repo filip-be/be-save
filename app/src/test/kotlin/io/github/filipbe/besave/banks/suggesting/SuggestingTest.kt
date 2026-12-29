@@ -1,5 +1,6 @@
 package io.github.filipbe.besave.banks.suggesting
 
+import io.github.filipbe.besave.FakeGmail
 import io.github.filipbe.besave.FakeModel
 import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.bankTransaction
@@ -8,6 +9,8 @@ import io.github.filipbe.besave.categories.retireCategory
 import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.ledgerWith
+import io.github.filipbe.besave.orders.OrderSearch
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,7 +35,12 @@ class SuggestingTest {
     private val phone by lazy { PhoneLedger(phoneFolder) }
     private val modelFile by lazy { ModelFile(File(phoneFolder, "model"), BASAL_MINI) { null } }
     private val model = FakeModel().apply { knows("a" to "Hobby") }
+    private val gmail = FakeGmail()
+    private val products by lazy { ShopProducts(phoneFolder, phone, OrderSearch(phoneFolder, phone, gmail.on(phoneFolder)), model) }
     private val file by lazy { File(phoneFolder, "suggestions.json") }
+
+    @After
+    fun stop() = gmail.close()
 
     @Test
     fun `asks once about each Merchant, those with the most payments first, and frees the model`() = runTest {
@@ -101,7 +109,7 @@ class SuggestingTest {
                 return model.probabilities(state, question, options).also { if (model.asked.size == 4) stopped.complete(Unit) }
             }
         }
-        val run = launch { Suggesting(phoneFolder, phone, modelFile, slow).run() }
+        val run = launch { Suggesting(phoneFolder, phone, modelFile, slow, products).run() }
         stopped.await()
         run.cancelAndJoin()
         assertFalse(model.isLoaded)
@@ -172,7 +180,7 @@ class SuggestingTest {
     }
 
     /** As if the app had just started. */
-    private fun start() = Suggesting(phoneFolder, phone, modelFile, model).also { it.open() }
+    private fun start() = Suggesting(phoneFolder, phone, modelFile, model, products).also { it.open() }
 
     private fun haveModel() {
         modelFile.file.parentFile!!.mkdirs()

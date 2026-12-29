@@ -41,8 +41,8 @@ sealed interface FoundEmail {
     /** From Allegro or a Payment Service. Its [order] becomes the one of the payment if the User says so. */
     data class OfPayment(val service: String, val arrivedOn: LocalDate, val order: PaymentEmail, val source: String) : FoundEmail
 
-    /** From anyone else, so it stays on this phone. [items] are empty unless it lists them for programs. */
-    class OfShop(val from: String, val subject: String, val arrivedOn: LocalDate, val items: List<Item>, val text: String) : FoundEmail
+    /** From anyone else, so it stays on this phone. [items] are empty unless it lists them for programs. [source] is that of the [Email]. */
+    class OfShop(val from: String, val subject: String, val arrivedOn: LocalDate, val items: List<Item>, val text: String, val source: String) : FoundEmail
 }
 
 /** Finds out in this phone's mailbox what waiting payments were for. What it has searched for never becomes part of the Ledger. */
@@ -142,14 +142,12 @@ class OrderSearch(folder: File, private val phone: PhoneLedger, private val gmai
         searches = changed
     }
 
-    /** How many emails [emailsAbout] would read. */
-    fun countEmailsAbout(bankTransaction: BankTransaction) = idsAbout(bankTransaction).size
-
-    private fun idsAbout(bankTransaction: BankTransaction) = searches[bankTransaction.id].orEmpty().values.flatMap { it.emails }.distinct()
+    /** What Gmail calls the emails that [emailsAbout] reads. */
+    fun emailIdsAbout(bankTransaction: BankTransaction) = searches[bankTransaction.id].orEmpty().values.flatMap { it.emails }.distinct()
 
     /** Reads the emails that may be about a waiting [bankTransaction], one after the other. */
     fun emailsAbout(bankTransaction: BankTransaction): Flow<FoundEmail> = flow {
-        for (id in idsAbout(bankTransaction)) {
+        for (id in emailIdsAbout(bankTransaction)) {
             gmail.read(id)?.let { phone.ledger.describe(it, bankTransaction) }?.let { emit(it) }
         }
     }
@@ -168,6 +166,7 @@ private fun Ledger.describe(email: Email, bankTransaction: BankTransaction): Fou
         arrivedOn = email.arrivedOn,
         items = structuredSellersIn(email).orEmpty().flatMap { it.items },
         text = readableText(email),
+        source = email.source,
     )
 }
 

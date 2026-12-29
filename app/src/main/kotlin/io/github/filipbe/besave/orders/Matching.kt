@@ -86,6 +86,12 @@ fun Ledger.orderFrom(email: PaymentEmail, sources: Set<String>, bankTransaction:
     )
 }
 
+/** The next Order of a [bankTransaction] after a User has said that the [items] in the email of a shop, with this [source], were bought with it. */
+fun Ledger.orderWith(items: List<Item>, source: String, bankTransaction: BankTransaction, user: String, now: Instant): Order {
+    val seller = orders[bankTransaction.id]?.sellers?.singleOrNull() ?: Seller(nameOf(bankTransaction), bankTransaction.amount, emptyList())
+    return orderFrom(PaymentEmail(bankTransaction.amount, listOf(seller.copy(items = items))), setOf(source), bankTransaction, user, now)
+}
+
 /**
  * The Expense that this money came back from, as an email says. Null if there is none, or more than one. The bank can
  * date a payment a few days later than the Payment Service.

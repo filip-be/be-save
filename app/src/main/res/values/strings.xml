@@ -294,6 +294,8 @@
     <string name="money_back_from">Money back from a payment of %1$s on %2$s</string>
     <string name="is_it_this_order">Was it for this? An email from %1$s of %2$s says:</string>
     <string name="yes_this_order">Yes, it was</string>
+    <string name="keep_products">Yes, keep it for everyone</string>
+    <string name="only_in_your_email">Only in your Gmail: %s</string>
     <string name="email_from">Email from %s</string>
     <string name="email_only_here">Only this phone shows it, and BeSave does not save it.</string>
     <string name="emails_not_read">The emails about it could not be read: %s</string>

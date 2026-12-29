@@ -15,7 +15,7 @@ In the first Review of a new Merchant, "Always ask me" is already switched on if
 
 BeSave goes by the name, by what the bank wrote, by the kind of shop if the bank reports it for a card payment, and by what was bought. It compares them with what each Category is for, see [Managing categories](../categories/managing-categories.md).
 
-What was bought comes from the payment's [Order](../orders/finding-orders.md). If the Order does not say it and Gmail has an email of the shop, BeSave picks out the lines there that name products. The Review shows them. If it is the right email, the User can keep them in the Order of the payment.
+What was bought comes from the payment's [Order](../orders/finding-orders.md). If the Order does not say it and Gmail has an email of the shop, BeSave picks out the lines there that name products. The Review shows them, only on that phone. If it is the right email, the User opens the payment and keeps them in its Order, for everyone.
 
 <img src="suggestions.png" width="260" alt="Three new Merchants, of which BeSave is sure about two, and money back from Reserved that it takes for a Refund">
 <img src="suggestions-likely.png" width="260" alt="The Review of a new Merchant with the three most likely Categories">
@@ -45,8 +45,10 @@ BeSave asks it in the background after each import and sync, first about what de
 - A payment without a name gets a Category suggested only if the bank reports the kind of shop or BeSave knows what was bought. If the bank's text says that it was a cash withdrawal or the like, BeSave suggests an Own Transfer.
 - What a [Payment Notice](../orders/finding-orders.md) says that the payment was for counts as what was bought only at a marketplace such as OLX. Elsewhere, it is often just the number of an order.
 - A payment to several sellers gets a Suggestion for each new one. It becomes an Expense once all of them have a Category.
-- If several emails of shops fit a payment, BeSave uses none of them for a Suggestion.
-- What BeSave read in a shop's own email stays on the phone whose Gmail has it, and becomes part of the Ledger only if its User keeps it.
+- If several emails of shops fit a payment, or one fits payments to different names, BeSave uses none of them for a Suggestion.
+- An email of a shop can have the same amount only by chance. So a Suggestion that goes by it is sure only if the name alone says the same.
+- BeSave looks for products only in emails that it found for a payment anyway, at most three for each payment, and stops at a Merchant once it knows what is sold there or three payments said nothing. It asks the model about at most 40 lines of an email, those with a price or shortly before one. If the shop lists its products for programs, it takes them from there.
+- What BeSave read in a shop's own email stays on the phone whose Gmail has it, and becomes part of the Ledger only if its User keeps it. The phone forgets it once the payment is decided, and when Gmail is disconnected.
 - Suggestions are not part of the Ledger. Each phone works out its own, and does so again once the Categories change. Signing out deletes them.
 - Without the model, BeSave still suggests Refunds, and Own Transfers by their account.
 - If the phone cannot work them out, Reviews work as they do without them.

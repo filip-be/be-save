@@ -29,9 +29,19 @@ import io.github.filipbe.besave.transactions.format
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 
-/** The emails in this phone's mailbox that may be about [bankTransaction]. Nothing of them is saved unless the User picks one. */
+/**
+ * The emails in this phone's mailbox that may be about [bankTransaction], without the [used] ones that belong to a payment
+ * already. Nothing of them becomes part of the Ledger unless the User picks one, or keeps the [productsIn] one of a shop.
+ */
 @Composable
-fun EmailsAbout(bankTransaction: BankTransaction, read: (BankTransaction) -> Flow<FoundEmail>, onPick: (FoundEmail.OfPayment) -> Unit) {
+fun EmailsAbout(
+    bankTransaction: BankTransaction,
+    used: Set<String>,
+    read: (BankTransaction) -> Flow<FoundEmail>,
+    productsIn: (FoundEmail.OfShop) -> List<Item>,
+    onPick: (FoundEmail.OfPayment) -> Unit,
+    onKeep: (FoundEmail.OfShop, List<Item>) -> Unit,
+) {
     var emails by remember { mutableStateOf(emptyList<FoundEmail>()) }
     var problem by remember { mutableStateOf<IOException?>(null) }
     var opened by remember { mutableStateOf<FoundEmail.OfShop?>(null) }
@@ -51,9 +61,16 @@ fun EmailsAbout(bankTransaction: BankTransaction, read: (BankTransaction) -> Flo
                 Button({ onPick(email) }) { Text(stringResource(R.string.yes_this_order)) }
             }
 
-            is FoundEmail.OfShop -> Column(Modifier.fillMaxWidth().clickable { opened = email }.padding(vertical = 8.dp)) {
-                Text(stringResource(R.string.email_from, email.from), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(email.subject, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            is FoundEmail.OfShop -> if (email.source !in used) {
+                Column(Modifier.fillMaxWidth().clickable { opened = email }.padding(vertical = 8.dp)) {
+                    Text(stringResource(R.string.email_from, email.from), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(email.subject, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                }
+                val products = productsIn(email)
+                if (products.isNotEmpty()) {
+                    Items(products)
+                    Button({ onKeep(email, products) }) { Text(stringResource(R.string.keep_products)) }
+                }
             }
         }
     }

@@ -26,6 +26,7 @@ import io.github.filipbe.besave.banks.startOn
 import io.github.filipbe.besave.banks.suggesting.DecisionModel
 import io.github.filipbe.besave.banks.suggesting.ModelFile
 import io.github.filipbe.besave.banks.suggesting.ModelState
+import io.github.filipbe.besave.banks.suggesting.ShopProducts
 import io.github.filipbe.besave.banks.suggesting.Suggesting
 import io.github.filipbe.besave.banks.suggesting.Suggestion
 import io.github.filipbe.besave.banks.suggesting.accept
@@ -77,6 +78,7 @@ class BeSaveViewModel(
     val orderSearch: OrderSearch,
     val modelFile: ModelFile,
     private val decisionModel: DecisionModel,
+    val shopProducts: ShopProducts,
     val suggesting: Suggesting,
     val textWriter: TextWriter,
     private val io: CoroutineDispatcher = Dispatchers.IO,
@@ -144,6 +146,7 @@ class BeSaveViewModel(
                 gmail.open()
                 orderSearch.open()
                 modelFile.open()
+                shopProducts.open()
                 suggesting.open()
             }
             enterAs { signIn.currentUser() }
@@ -179,6 +182,7 @@ class BeSaveViewModel(
                     phone.clear()
                     banks.disconnect()
                     orderSearch.clear()
+                    shopProducts.clear()
                     suggesting.clear()
                 }
                 try {
@@ -348,9 +352,13 @@ class BeSaveViewModel(
         try {
             gmail.disconnect()
         } finally {
-            searchScope.stopAll()
+            for (scope in listOf(searchScope, suggestScope)) scope.stopAll()
             searchProblem = null
-            withContext(io) { orderSearch.clear() }
+            withContext(io) {
+                orderSearch.clear()
+                shopProducts.clear()
+            }
+            suggest() // About the names alone.
         }
     }
 
@@ -420,13 +428,13 @@ class BeSaveViewModel(
     }
 
     /** What BeSave suggests about what waits now, by the ids of the Reviews. */
-    suspend fun findSuggestions(): Map<String, Suggestion> = withContext(io) { ledger.findSuggestions(suggesting.answers) }
+    suspend fun findSuggestions(): Map<String, Suggestion> = withContext(io) { ledger.findSuggestions(suggesting.answers, shopProducts.items()) }
 
     /** Saves the Suggestions that a User has [seen] and agreed to. Many of them take a moment. */
     fun accept(seen: List<Suggestion>) {
         val user = (signInState as SignInState.SignedIn).user
         viewModelScope.launch {
-            withContext(io) { phone.change { it.accept(seen, suggesting.answers, user, Instant.now()) } }
+            withContext(io) { phone.change { it.accept(seen, suggesting.answers, user, Instant.now(), shopProducts.items()) } }
             sync()
         }
     }

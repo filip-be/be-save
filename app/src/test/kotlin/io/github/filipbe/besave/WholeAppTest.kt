@@ -27,6 +27,7 @@ import io.github.filipbe.besave.access.applock.UserCheck
 import io.github.filipbe.besave.access.signin.SignIn
 import io.github.filipbe.besave.banks.suggesting.BASAL_MINI
 import io.github.filipbe.besave.banks.suggesting.ModelFile
+import io.github.filipbe.besave.banks.suggesting.ShopProducts
 import io.github.filipbe.besave.banks.suggesting.Suggesting
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
@@ -107,8 +108,9 @@ abstract class WholeAppTest {
                     val mailbox = gmail.on(phoneFolder)
                     val orderSearch = OrderSearch(phoneFolder, phone, mailbox)
                     val modelFile = ModelFile(File(phoneFolder, "model"), BASAL_MINI, Dispatchers.Unconfined) { mayCost -> mobileNetwork.takeIf { mayCost } }
-                    val suggesting = Suggesting(phoneFolder, phone, modelFile, decisionModel)
-                    BeSaveViewModel(signIn, phone, remote, banks.on(phoneFolder), mailbox, orderSearch, modelFile, decisionModel, suggesting, textWriter, Dispatchers.Unconfined).also { model = it }
+                    val shopProducts = ShopProducts(phoneFolder, phone, orderSearch, decisionModel)
+                    val suggesting = Suggesting(phoneFolder, phone, modelFile, decisionModel, shopProducts)
+                    BeSaveViewModel(signIn, phone, remote, banks.on(phoneFolder), mailbox, orderSearch, modelFile, decisionModel, shopProducts, suggesting, textWriter, Dispatchers.Unconfined).also { model = it }
                 }
                 BeSaveTheme {
                     // Android animates ripples in real time, which would make each screenshot different.

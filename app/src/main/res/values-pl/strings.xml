@@ -316,6 +316,8 @@
     <string name="money_back_from">Zwrot z płatności %1$s z dnia %2$s</string>
     <string name="is_it_this_order">Czy to było za to? E-mail od %1$s z dnia %2$s mówi:</string>
     <string name="yes_this_order">Tak, za to</string>
+    <string name="keep_products">Tak, zapisz dla wszystkich</string>
+    <string name="only_in_your_email">Tylko w Twoim Gmailu: %s</string>
     <string name="email_from">E-mail od %s</string>
     <string name="email_only_here">Pokazuje go tylko ten telefon, a BeSave go nie zapisuje.</string>
     <string name="emails_not_read">Nie udało się przeczytać e-maili o tym: %s</string>

@@ -35,6 +35,7 @@ import io.github.filipbe.besave.merchants.MerchantField
 import io.github.filipbe.besave.merchants.merchant
 import io.github.filipbe.besave.merchants.similarMerchants
 import io.github.filipbe.besave.merchants.usualCategoryId
+import io.github.filipbe.besave.orders.Item
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.transactions.CategoryField
 import io.github.filipbe.besave.transactions.CategoryMissing
@@ -48,7 +49,8 @@ import java.time.Instant
 /**
  * Decides all waiting Bank Transactions of a Merchant or Payer at once, and those of [similar] new names that the User
  * ticks. It begins with the [suggestion], if there is one. One that is different can be opened. [onAskAlways] gets the
- * names of a Merchant that always asks, and its name.
+ * names of a Merchant that always asks, and its name. [shopItems] are what emails of shops say, by the ids of the Bank
+ * Transactions.
  */
 @Composable
 fun JointReviewScreen(
@@ -56,6 +58,7 @@ fun JointReviewScreen(
     review: JointReview,
     similar: List<JointReview>,
     suggestion: Suggestion?,
+    shopItems: Map<String, List<Item>>,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onOpen: (BankTransaction) -> Unit,
     onAskAlways: (names: List<String>, name: String, known: Merchant?) -> Unit,
@@ -133,7 +136,7 @@ fun JointReviewScreen(
             Text(pluralStringResource(hint, bankTransactions.size), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
         for (one in reviews) {
-            items(one.bankTransactions, key = { one.id + it.id }) { BankTransactionRow(ledger, it, one, onOpen = onOpen) }
+            items(one.bankTransactions, key = { one.id + it.id }) { BankTransactionRow(ledger, it, one, shopItems[it.id].orEmpty(), onOpen = onOpen) }
         }
     }
 

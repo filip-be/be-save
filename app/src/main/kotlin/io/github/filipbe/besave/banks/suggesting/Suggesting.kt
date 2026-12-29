@@ -10,7 +10,13 @@ import java.io.IOException
 import kotlinx.serialization.json.Json
 
 /** Asks the model about what waits, and keeps its [answers] in a file on this phone. They never become part of the Ledger. */
-class Suggesting(folder: File, private val phone: PhoneLedger, private val modelFile: ModelFile, private val model: DecisionModel) {
+class Suggesting(
+    folder: File,
+    private val phone: PhoneLedger,
+    private val modelFile: ModelFile,
+    private val model: DecisionModel,
+    private val products: ShopProducts,
+) {
     private val file = File(folder, "suggestions.json")
 
     var answers by mutableStateOf(Answers())
@@ -34,12 +40,13 @@ class Suggesting(folder: File, private val phone: PhoneLedger, private val model
 
     /** Asks until nothing is left to ask, what decides the most first. Each answer is kept at once, so a stopped run goes on later. */
     suspend fun run() {
-        change(answers.only(questions().toList()))
-        if (nextQuestions() == null) return
+        products.begin()
+        change(answers.only(phone.ledger.run { findWaiting(products.items()).map(::questionsFor) }))
+        var step = nextStep() ?: return
         try {
             while (true) {
-                val questions = nextQuestions() ?: break // What waits can have changed in the meantime.
-                answers.withNext(questions, model)?.let(::change)
+                step()
+                step = nextStep() ?: break // What waits can have changed in the meantime.
             }
         } catch (_: IOException) {
             // The model does not work here. The Users decide without it.
@@ -48,9 +55,18 @@ class Suggesting(folder: File, private val phone: PhoneLedger, private val model
         }
     }
 
-    private fun nextQuestions() = if (modelFile.state == ModelState.Ready) questions().find { !it.areIn(answers) } else null
-
-    private fun questions(): Sequence<Questions> = phone.ledger.run { findWaiting().asSequence().map(::questionsFor) }
+    /** Finds out what was bought before it asks what that means. Null if nothing is left to do. */
+    private fun nextStep(): (suspend () -> Unit)? {
+        if (modelFile.state != ModelState.Ready) return null
+        val ledger = phone.ledger
+        val emails = products.clearEmails()
+        for (waiting in ledger.findWaiting(products.items())) {
+            products.unreadIn(waiting.bankTransactions, emails)?.let { return { products.lookInto(it) } }
+            val questions = ledger.questionsFor(waiting)
+            if (!questions.areIn(answers)) return { answers.withNext(questions, model)?.let(::change) }
+        }
+        return null
+    }
 
     private fun change(changed: Answers) {
         if (changed == answers) return
