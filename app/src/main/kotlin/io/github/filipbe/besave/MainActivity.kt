@@ -29,6 +29,7 @@ import io.github.filipbe.besave.banks.suggesting.BASAL_MINI
 import io.github.filipbe.besave.banks.suggesting.LlamaModel
 import io.github.filipbe.besave.banks.suggesting.ModelFile
 import io.github.filipbe.besave.banks.suggesting.clientOverWifi
+import io.github.filipbe.besave.categories.GeminiNano
 import io.github.filipbe.besave.ledger.AzureFiles
 import io.github.filipbe.besave.ledger.LocalFolder
 import io.github.filipbe.besave.ledger.PhoneLedger
@@ -94,10 +95,10 @@ private fun beSaveViewModel(context: Context): BeSaveViewModel {
     val modelFile = ModelFile(File(context.filesDir, "model"), BASAL_MINI) { clientOverWifi(context) }
     val model = LlamaModel(modelFile.file)
     if (BuildConfig.DEBUG) {
-        return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks, gmail, orderSearch, modelFile, model)
+        return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks, gmail, orderSearch, modelFile, model, GeminiNano())
     }
     val signIn = MicrosoftSignIn(context)
-    return BeSaveViewModel(signIn, phone, AzureFiles(BuildConfig.LEDGER_URL.toHttpUrl(), signIn::storageToken), banks, gmail, orderSearch, modelFile, model)
+    return BeSaveViewModel(signIn, phone, AzureFiles(BuildConfig.LEDGER_URL.toHttpUrl(), signIn::storageToken), banks, gmail, orderSearch, modelFile, model, GeminiNano())
 }
 
 private fun banks(folder: File): Banks {

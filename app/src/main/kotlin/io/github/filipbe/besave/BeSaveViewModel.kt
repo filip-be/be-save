@@ -27,6 +27,7 @@ import io.github.filipbe.besave.banks.suggesting.DecisionModel
 import io.github.filipbe.besave.banks.suggesting.ModelFile
 import io.github.filipbe.besave.banks.suggesting.ModelState
 import io.github.filipbe.besave.banks.suggesting.kindsOfShopsFor
+import io.github.filipbe.besave.categories.TextWriter
 import io.github.filipbe.besave.ledger.AccessRefusedException
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
@@ -72,6 +73,7 @@ class BeSaveViewModel(
     val orderSearch: OrderSearch,
     val modelFile: ModelFile,
     val decisionModel: DecisionModel,
+    val textWriter: TextWriter,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 

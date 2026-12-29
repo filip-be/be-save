@@ -20,4 +20,7 @@
     <string name="model_trial_not_moved">Expense or Income</string>
     <string name="model_trial_kinds">Payments with a kind of shop, of those without an account number, which are mostly by card</string>
     <string name="model_trial_kinds_of">%1$s: %2$d of %3$d</string>
+    <string name="model_trial_drafts">Drafts of what belongs in a Category</string>
+    <string name="model_trial_draft">Let Gemini Nano write</string>
+    <string name="model_trial_no_drafts">This phone has no Gemini Nano.</string>
 </resources>

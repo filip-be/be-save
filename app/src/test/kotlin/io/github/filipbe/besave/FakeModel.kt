@@ -1,6 +1,7 @@
 package io.github.filipbe.besave
 
 import io.github.filipbe.besave.banks.suggesting.DecisionModel
+import io.github.filipbe.besave.categories.TextWriter
 
 /** Stands in for the real model, and says what a test tells it to. */
 class FakeModel : DecisionModel {
@@ -25,4 +26,12 @@ class FakeModel : DecisionModel {
     override suspend fun close() {
         isLoaded = false
     }
+}
+
+/** Stands in for Gemini Nano, which most phones do not have. */
+class FakeTextWriter : TextWriter {
+    var writes: ((prompt: String) -> String)? = null
+
+    override suspend fun isAvailable() = writes != null
+    override suspend fun write(prompt: String) = writes!!(prompt)
 }

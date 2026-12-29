@@ -74,6 +74,7 @@ abstract class WholeAppTest {
     protected val banks = FakeBanks()
     protected val gmail = FakeGmail()
     protected val decisionModel = FakeModel()
+    protected val textWriter = FakeTextWriter()
     protected lateinit var model: BeSaveViewModel
 
     /** The page that the app opened last. */
@@ -101,7 +102,7 @@ abstract class WholeAppTest {
                     val mailbox = gmail.on(phoneFolder)
                     val orderSearch = OrderSearch(phoneFolder, phone, mailbox)
                     val modelFile = ModelFile(File(phoneFolder, "model"), BASAL_MINI, Dispatchers.Unconfined) { null }
-                    BeSaveViewModel(signIn, phone, remote, banks.on(phoneFolder), mailbox, orderSearch, modelFile, decisionModel, Dispatchers.Unconfined).also { model = it }
+                    BeSaveViewModel(signIn, phone, remote, banks.on(phoneFolder), mailbox, orderSearch, modelFile, decisionModel, textWriter, Dispatchers.Unconfined).also { model = it }
                 }
                 BeSaveTheme {
                     // Android animates ripples in real time, which would make each screenshot different.

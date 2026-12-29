@@ -83,6 +83,7 @@ dependencies {
     }
     implementation(libs.okhttp)
     implementation(libs.play.services.auth)
+    implementation(libs.mlkit.genai.prompt)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)

@@ -18,6 +18,7 @@ import io.github.filipbe.besave.banks.suggesting.ModelDownload
 import io.github.filipbe.besave.banks.suggesting.ModelFile
 import io.github.filipbe.besave.banks.suggesting.ModelState
 import io.github.filipbe.besave.categories.Category
+import io.github.filipbe.besave.categories.TextWriter
 import io.github.filipbe.besave.ledger.Ledger
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -29,7 +30,7 @@ private const val MOST_WRONG = 0.05
 
 /** Shows how well the model works on this phone with what the Users have decided. */
 @Composable
-fun ModelTrialSection(file: ModelFile, onDownload: () -> Unit, model: DecisionModel, ledger: Ledger) {
+fun ModelTrialSection(file: ModelFile, onDownload: () -> Unit, model: DecisionModel, writer: TextWriter, ledger: Ledger) {
     val trial = viewModel { ModelTrial(model) }
 
     Text(stringResource(R.string.model_trial), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.labelLarge)
@@ -47,6 +48,7 @@ fun ModelTrialSection(file: ModelFile, onDownload: () -> Unit, model: DecisionMo
     val byBank = remember(ledger) { ledger.kindsByBank() }
     if (byBank.isNotEmpty()) Heading(stringResource(R.string.model_trial_kinds))
     for ((bank, counts) in byBank) Text(stringResource(R.string.model_trial_kinds_of, bank, counts.second, counts.first))
+    DraftTrial(writer)
 }
 
 @Composable
@@ -79,7 +81,7 @@ private fun Results(trial: ModelTrial) {
 }
 
 @Composable
-private fun Heading(text: String) = Text(text, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
+fun Heading(text: String) = Text(text, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
 
 private fun titleOf(topic: Topic) = when (topic) {
     Topic.Kind -> R.string.model_trial_kind

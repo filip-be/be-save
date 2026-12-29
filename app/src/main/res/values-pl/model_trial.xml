@@ -19,4 +19,7 @@
     <string name="model_trial_not_moved">Wydatek lub przychód</string>
     <string name="model_trial_kinds">Płatności z rodzajem sklepu, spośród tych bez numeru konta, głównie kartą</string>
     <string name="model_trial_kinds_of">%1$s: %2$d z %3$d</string>
+    <string name="model_trial_drafts">Szkice tego, co należy do kategorii</string>
+    <string name="model_trial_draft">Niech pisze Gemini Nano</string>
+    <string name="model_trial_no_drafts">Ten telefon nie ma Gemini Nano.</string>
 </resources>

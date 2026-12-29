@@ -449,7 +449,7 @@ fun LedgerScreens(
                             onBack = model::finishConnectingGmail,
                             onDisconnect = model::disconnectGmail,
                         )
-                        ModelTrialSection(model.modelFile, model::downloadModel, model.decisionModel, ledger)
+                        ModelTrialSection(model.modelFile, model::downloadModel, model.decisionModel, model.textWriter, ledger)
                     }
 
                     is Screen.EditIncome -> {

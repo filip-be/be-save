@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.categories.description
 import io.github.filipbe.besave.ledger.Ledger
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -82,6 +83,18 @@ class ModelAppTest : WholeAppTest() {
         see("Never sure enough for one wrong answer in twenty")
         assertFalse(decisionModel.isLoaded)
         assertEquals(before, ledgerOnOtherPhone())
+    }
+
+    @Test
+    fun `lets a phone that can write draft what belongs in Categories`() {
+        textWriter.writes = { prompt -> if ("budżecie: Kot" in prompt) "karma, żwirek" else throw IOException("No more today") }
+        open()
+        openSettings()
+        tap("Let Gemini Nano write")
+
+        see("Kot: karma, żwirek")
+        see("The trial stopped: No more today")
+        assertTrue(ledgerOnOtherPhone().categories.values.none { it.name == "Kot" })
     }
 
     @Test

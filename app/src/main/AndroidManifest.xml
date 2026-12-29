@@ -48,5 +48,10 @@
                     android:scheme="msauth" />
             </intent-filter>
         </activity>
+
+        <!-- ML Kit, which Gemini Nano needs, would send statistics to Google through this service. Without it, they are dropped. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
     </application>
 </manifest>
