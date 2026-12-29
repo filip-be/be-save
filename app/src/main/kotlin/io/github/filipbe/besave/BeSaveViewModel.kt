@@ -23,6 +23,10 @@ import io.github.filipbe.besave.banks.bankaccounts.nameBankAccount
 import io.github.filipbe.besave.banks.hasImports
 import io.github.filipbe.besave.banks.isImportDue
 import io.github.filipbe.besave.banks.startOn
+import io.github.filipbe.besave.banks.suggesting.DecisionModel
+import io.github.filipbe.besave.banks.suggesting.ModelFile
+import io.github.filipbe.besave.banks.suggesting.ModelState
+import io.github.filipbe.besave.banks.suggesting.kindsOfShopsFor
 import io.github.filipbe.besave.ledger.AccessRefusedException
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
@@ -47,7 +51,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
@@ -55,7 +62,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Connects the sign-in, the Ledger on this phone, the remote files, the banks and Gmail. */
+/** Connects the sign-in, the Ledger on this phone, the remote files, the banks, Gmail and the model. */
 class BeSaveViewModel(
     private val signIn: SignIn,
     private val phone: PhoneLedger,
@@ -63,6 +70,8 @@ class BeSaveViewModel(
     val banks: Banks,
     val gmail: Gmail,
     val orderSearch: OrderSearch,
+    val modelFile: ModelFile,
+    val decisionModel: DecisionModel,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
@@ -123,6 +132,7 @@ class BeSaveViewModel(
                 banks.open()
                 gmail.open()
                 orderSearch.open()
+                modelFile.open()
             }
             enterAs { signIn.currentUser() }
         }
@@ -372,6 +382,20 @@ class BeSaveViewModel(
                 }
             }
         }
+    }
+
+    // ---- The model
+
+    fun downloadModel() {
+        viewModelScope.launch { modelFile.download() }
+    }
+
+    /** Kinds of shops that may belong in a new [category], see [kindsOfShopsFor]. None as long as the model is not here. */
+    fun kindsOfShopsFor(category: String): Flow<List<String>> {
+        if (modelFile.state != ModelState.Ready) return emptyFlow()
+        return decisionModel.kindsOfShopsFor(category)
+            .catch { if (it !is IOException) throw it } // Without them, the User still says it in their own words.
+            .onCompletion { decisionModel.close() }
     }
 }
 

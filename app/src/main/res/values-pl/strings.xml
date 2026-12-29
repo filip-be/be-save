@@ -101,6 +101,9 @@
     <string name="edit_category">Edytuj: %s</string>
     <string name="name">Nazwa</string>
     <string name="category_group">Grupa kategorii</string>
+    <string name="what_belongs">Co tu należy</string>
+    <string name="what_belongs_example">karma, żwirek, weterynarz</string>
+    <string name="tap_what_belongs">Dotknij tego, co tu należy</string>
     <string name="retire">Wycofaj</string>
     <string name="bring_back">Przywróć</string>
     <string name="name_missing_category">Kategoria musi mieć nazwę</string>
@@ -315,4 +318,16 @@
     <string name="emails_not_read">Nie udało się przeczytać e-maili o tym: %s</string>
     <string name="from_now_on_title">Od teraz?</string>
     <string name="from_now_on_question">„%2$s” będzie dotyczyć też następnych transakcji z „%1$s”. Jeśli któraś płatność jest inna, otwórz ją i zdecyduj o niej osobno.</string>
+
+    <!-- The model -->
+    <string name="download_model">Pobierz model (%s)</string>
+    <string name="download_model_rest">Pobierz resztę (%s)</string>
+    <string name="delete_model">Usuń model</string>
+    <string name="model_loading">Pobieranie: %1$s z %2$s. Nie zamykaj BeSave.</string>
+    <string name="model_checking">Sprawdzanie pliku…</string>
+    <string name="model_ready">Model jest na tym telefonie (%s).</string>
+    <string name="model_needs_wifi">BeSave pobiera model tylko przez Wi-Fi bez dodatkowych opłat.</string>
+    <string name="model_needs_space">Na tym telefonie brakuje miejsca. Model zajmuje %s.</string>
+    <string name="model_wrong_file">Pobrany plik był niewłaściwy, więc BeSave go usunął. Spróbuj ponownie.</string>
+    <string name="model_not_loaded">Pobieranie zostało przerwane: %s</string>
 </resources>

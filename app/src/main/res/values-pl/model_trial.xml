@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model_trial">Próba modelu</string>
+    <string name="model_trial_why">BeSave pyta model na tym telefonie o to, co już zostało ustalone, i liczy, jak często ma on rację. Niczego nie zmienia i niczego nie wysyła. Przy wielu kontrahentach może to potrwać godzinę. Nie zamykaj BeSave albo zatrzymaj próbę w dowolnej chwili i odczytaj dotychczasowe liczby.</string>
+    <string name="model_trial_run">Wypróbuj model</string>
+    <string name="model_trial_stop">Zatrzymaj</string>
+    <string name="model_trial_stopped">Próba została przerwana: %s</string>
+    <string name="model_trial_asked">Zadane pytania: %1$d z %2$d. Nowy kontrahent to dwa pytania.</string>
+    <string name="model_trial_time">Sekundy na pytanie: %1$s pośrodku, najwyżej %2$s. Pierwsze, z wczytaniem modelu: %3$s</string>
+    <string name="model_trial_memory">Pamięć całej aplikacji: do %d MB</string>
+    <string name="model_trial_kind">Wydatek lub przychód czy przelew własny</string>
+    <string name="model_trial_expenses">Kategorie wydatków</string>
+    <string name="model_trial_incomes">Kategorie przychodów</string>
+    <string name="model_trial_right">Dobrze: %1$d z %2$d. Wśród pierwszych trzech: %3$d</string>
+    <string name="model_trial_sure">Pewne od %1$s: %2$d, w tym błędne: %3$d</string>
+    <string name="model_trial_lowest">Najwyżej 5%% błędnych od %1$s: %2$d</string>
+    <string name="model_trial_never_sure">Zawsze więcej niż jedna błędna odpowiedź na dwadzieścia</string>
+    <string name="model_trial_wrong">%1$s: %2$s, a nie %3$s (%4$s)</string>
+    <string name="model_trial_not_moved">Wydatek lub przychód</string>
+    <string name="model_trial_kinds">Płatności z rodzajem sklepu, spośród tych bez numeru konta, głównie kartą</string>
+    <string name="model_trial_kinds_of">%1$s: %2$d z %3$d</string>
+</resources>

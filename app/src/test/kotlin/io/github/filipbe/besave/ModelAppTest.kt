@@ -1,0 +1,109 @@
+package io.github.filipbe.besave
+
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
+import io.github.filipbe.besave.banks.reviewing.decide
+import io.github.filipbe.besave.categories.description
+import io.github.filipbe.besave.ledger.Ledger
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.annotation.Config
+
+/** What a User sees of the model, with a stand-in for it. */
+@Config(qualifiers = "w411dp-h3000dp")
+class ModelAppTest : WholeAppTest() {
+
+    // @id:categories/managing-categories/says-what-belongs
+    @Test
+    fun `offers kinds of shops for a new Category, and lets the User change the text later`() {
+        haveModel()
+        decisionModel.likely = { state, _ -> if (state == "Kategoria wydatków: Kot") mapOf("sklepy zoologiczne" to 0.7) else mapOf("taksówki" to 0.9) }
+        open()
+        tap("Categories")
+        tap("Add a Category to Rozrywka")
+        fill("Name", "K")
+        fill("Name", "Kot")
+        waitForPause()
+        see("Tap what belongs here")
+        screen.onNodeWithText("taksówki").assertDoesNotExist()
+        assertFalse(decisionModel.isLoaded)
+
+        tap("sklepy zoologiczne")
+        screen.onNodeWithText("Tap what belongs here").assertDoesNotExist()
+        fill("What belongs here", "sklepy zoologiczne", "sklepy zoologiczne, żwirek")
+        tap("Save")
+        assertEquals("sklepy zoologiczne, żwirek", textOnOtherPhone("Kot"))
+
+        tap("Kot")
+        fill("What belongs here", "sklepy zoologiczne, żwirek", "karma")
+        tap("Save")
+        assertEquals("karma", textOnOtherPhone("Kot"))
+    }
+
+    // @id:categories/managing-categories/says-what-belongs
+    @Test
+    fun `changes the text of a starter Category, also without the model`() {
+        open()
+        tap("Categories")
+        tap("Add a Category to Rozrywka")
+        fill("Name", "Kot")
+        waitForPause()
+        fill("What belongs here", "karma")
+        tap("Save")
+        tap("Paliwo")
+        fill("What belongs here", "stacje paliw", "")
+        tap("Save")
+
+        assertTrue(decisionModel.asked.isEmpty())
+        assertEquals("karma" to "", textOnOtherPhone("Kot") to textOnOtherPhone("Paliwo"))
+    }
+
+    @Test
+    fun `tries the model on what is decided, and changes nothing`() {
+        val orlen = bankTransaction("200.00", "Orlen")
+        otherUserAdds(ledgerOf(orlen).let { it + it.decide(orlen, expense("200.00", categoryId = "paliwo"), NOON) } + Ledger(bankAccountVersions = setOf(bankAccount("Codzienne", id = "account"))))
+        haveModel()
+        decisionModel.likely = { _, options -> mapOf(options.first { "Hobby" in it || "Wydatek" in it } to 0.95) }
+        open()
+        val before = ledgerOnOtherPhone()
+        openSettings()
+        seePart("The model is on this phone")
+        see("ING: 0 of 1")
+
+        tap("Try the model")
+        screen.waitUntil { screen.onAllNodes(hasText("Questions so far: 2 of 2", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        see("Right: 1 of 1. Among the first three: 1")
+        see("Orlen: Paliwo, not Hobby (95%)")
+        see("Sure from 90% on: 1, of which wrong: 1")
+        see("Never sure enough for one wrong answer in twenty")
+        assertFalse(decisionModel.isLoaded)
+        assertEquals(before, ledgerOnOtherPhone())
+    }
+
+    @Test
+    fun `downloads the model only over Wi-Fi, and deletes it when asked`() {
+        open()
+        openSettings()
+        screen.onNodeWithText("Download the model", substring = true).performScrollTo().performClick()
+        see("BeSave downloads the model only over Wi-Fi that costs nothing extra.")
+
+        haveModel()
+        openAgain()
+        openSettings()
+        tap("Delete the model")
+        seePart("Download the model")
+    }
+
+    /** BeSave looks for kinds of shops once the User stops typing. */
+    private fun waitForPause() {
+        screen.waitForIdle()
+        screen.mainClock.advanceTimeBy(2_000)
+        screen.waitForIdle()
+    }
+
+    private fun textOnOtherPhone(category: String) = ledgerOnOtherPhone().categories.values.single { it.name == category }.description
+}

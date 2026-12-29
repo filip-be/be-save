@@ -33,8 +33,8 @@ class LlamaModel(private val file: File) : DecisionModel {
         }
     }
 
-    /** Frees the memory. Another question would load the model again. */
-    suspend fun close() = withContext(NonCancellable + background) {
+    /** Another question would load the model again. */
+    override suspend fun close() = withContext(NonCancellable + background) {
         if (model != 0L) free(model)
         model = 0L
     }

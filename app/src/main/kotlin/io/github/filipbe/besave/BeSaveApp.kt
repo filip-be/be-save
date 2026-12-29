@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.platform.LocalContext
@@ -18,6 +19,7 @@ import io.github.filipbe.besave.access.applock.LockScreen
 import io.github.filipbe.besave.access.applock.UserCheck
 import io.github.filipbe.besave.access.signin.SignInScreen
 import io.github.filipbe.besave.access.signin.SignInState
+import io.github.filipbe.besave.categories.LocalKindsOfShops
 import io.github.filipbe.besave.ledger.syncing.connections
 import io.github.filipbe.besave.overview.RefundsCountSetting
 import java.time.LocalDate
@@ -55,7 +57,9 @@ fun BeSaveApp(
         lock.locked -> LockScreen(check, lock::unlock)
 
         else -> states.SaveableStateProvider("ledger") {
-            LedgerScreens(model, signedIn.user, refundsCount, onSignIn, today)
+            CompositionLocalProvider(LocalKindsOfShops provides model::kindsOfShopsFor) {
+                LedgerScreens(model, signedIn.user, refundsCount, onSignIn, today)
+            }
         }
     }
 }
