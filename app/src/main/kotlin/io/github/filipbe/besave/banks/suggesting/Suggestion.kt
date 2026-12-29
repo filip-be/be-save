@@ -7,6 +7,7 @@ import io.github.filipbe.besave.banks.reviewing.JointReview
 import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.banks.reviewing.decisionsAbout
 import io.github.filipbe.besave.banks.reviewing.findReviews
+import io.github.filipbe.besave.banks.reviewing.isAbout
 import io.github.filipbe.besave.banks.reviewing.jointDecision
 import io.github.filipbe.besave.banks.reviewing.questionsAbout
 import io.github.filipbe.besave.banks.reviewing.waitingLike
@@ -15,7 +16,10 @@ import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.latestLast
 import io.github.filipbe.besave.merchants.alwaysAsks
 import io.github.filipbe.besave.merchants.namesInDoubt
+import io.github.filipbe.besave.orders.Item
+import io.github.filipbe.besave.orders.Seller
 import io.github.filipbe.besave.orders.nameOf
+import io.github.filipbe.besave.orders.sellersSharing
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.OwnTransfer
 import io.github.filipbe.besave.transactions.Transaction
@@ -57,6 +61,10 @@ data class Waiting(
     val names: List<String>?,
     /** Whether it is a [JointReview] about payments to a Merchant that BeSave does not know. */
     val isNewMerchant: Boolean,
+    /** Whether an email says who got the money. Then it was spent there. */
+    val isFromEmail: Boolean = false,
+    /** What was bought there, if an email says that. */
+    val items: List<Item> = emptyList(),
     /** What the rules found, so that BeSave need not ask the model. */
     val refundOf: Refundable? = null,
     val isOwnTransfer: Boolean = false,
@@ -71,13 +79,22 @@ fun Ledger.findWaiting(): List<Waiting> {
     val refunds = findRefunds(single)
     return reviews.joint.map {
         val isNew = it.direction == Direction.Out && it.merchant == null
-        Waiting(it.id, it.name, it.bankTransactions, it.names, isNew, isOwnTransfer = it.bankTransactions.all(::isWithOwnAccount))
-    } + single.map { Waiting(it.id, nameOf(it), listOf(it), names = null, isNewMerchant = false, refunds[it.id], isWithOwnAccount(it)) }
+        val sellers = it.bankTransactions.flatMap(::sellersOf).filter(it::isAbout)
+        Waiting(it.id, it.name, it.bankTransactions, it.names, isNew, sellers.isNotEmpty(), sellers.flatMap(::itemsFrom), isOwnTransfer = it.bankTransactions.all(::isWithOwnAccount))
+    } + single.map {
+        val sellers = sellersOf(it)
+        Waiting(it.id, nameOf(it), listOf(it), names = null, isNewMerchant = false, sellers.isNotEmpty(), sellers.flatMap(::itemsFrom), refunds[it.id], isWithOwnAccount(it))
+    }
 }
 
-/** Whether the Users' last decision about money to or from the same account was that it stayed theirs, whichever way it went. */
+private fun Ledger.sellersOf(bankTransaction: BankTransaction) = orders[bankTransaction.id]?.sellers.orEmpty()
+
+/** The products. A Payment Notice may give no more than the number of an order, but one for a marketplace names the product. */
+private fun Ledger.itemsFrom(seller: Seller) = seller.items.filter { it.amountPLN != null || alwaysAsks(seller.name) }
+
+/** Whether the Users' last decision about money to or from the same account was that it stayed theirs, whichever way it went. An email knows better. */
 private fun Ledger.isWithOwnAccount(bankTransaction: BankTransaction) =
-    bankTransaction.otherAccount != null && decisionsByAccount[bankTransaction.otherAccount]?.maxWithOrNull(latestLast) is OwnTransfer
+    bankTransaction.otherAccount != null && bankTransaction.id !in orders && decisionsByAccount[bankTransaction.otherAccount]?.maxWithOrNull(latestLast) is OwnTransfer
 
 /** What the model has to say about it. */
 fun Ledger.questionsFor(waiting: Waiting): Questions {
@@ -85,10 +102,15 @@ fun Ledger.questionsFor(waiting: Waiting): Questions {
     // One of them stands for all, always the same one, so that BeSave need not ask again when the next one arrives.
     val payment = waiting.bankTransactions.minWith(compareBy({ kindOfShop(it.merchantCategoryCode) == null }, { it.date }, { it.id })).copy(name = waiting.name)
     val isUnknown = payment.name.isBlank() && kindOfShop(payment.merchantCategoryCode) == null
+    val isSpent = if (waiting.isFromEmail) null else isSpentOrIncome(payment)
+    val isService = if (waiting.isNewMerchant) isPaymentService(payment) else null
     return when {
+        // One Category does not fit what several sellers got.
+        waiting.names == null && sellersSharing(waiting.first).isNotEmpty() -> Questions()
+        waiting.items.isNotEmpty() -> Questions(isSpent, isService, categoryOf(waiting.items.distinctBy { it.name }))
         alwaysAsks(payment.name) || isUnknown && payment.description.isBlank() -> Questions()
-        isUnknown && payment.direction == Direction.Out -> Questions(isSpentOrIncome(payment))
-        else -> Questions(isSpentOrIncome(payment), if (waiting.isNewMerchant) isPaymentService(payment) else null, categoryOf(payment))
+        isUnknown && payment.direction == Direction.Out -> Questions(isSpent)
+        else -> Questions(isSpent, isService, categoryOf(payment))
     }
 }
 
@@ -108,7 +130,7 @@ private fun Ledger.suggestionAbout(waiting: Waiting, answers: Answers): Suggesti
 
     val questions = questionsFor(waiting)
     if (!questions.areIn(answers)) return null
-    val kind = questions.isSpentOrIncome?.let { answers.yes.getValue(it.id) } ?: return null
+    val kind = questions.isSpentOrIncome?.let { answers.yes.getValue(it.id) } ?: 1.0
     val likely = questions.category?.let { answers.categories.getValue(it.id) }.orEmpty()
     val categories = likely.map { this.categories.getValue(it.id) }
     if (kind < 0.5) return Suggestion(waiting, Decision.OwnTransfer, categories, isSure = 1 - kind >= SURE_KIND)

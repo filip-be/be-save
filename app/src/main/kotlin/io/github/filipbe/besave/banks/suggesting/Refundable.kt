@@ -5,6 +5,7 @@ import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.merchantOf
 import io.github.filipbe.besave.orders.nameOf
+import io.github.filipbe.besave.orders.refundedExpense
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.newestFirst
@@ -28,13 +29,15 @@ data class Refundable(
 }
 
 /**
- * What the money in [bankTransactions] that comes from a Merchant was spent on, by their ids: the latest Expense there
- * with the same amount, or else the latest that is large enough. Each Expense is found for only one of them.
+ * What the money in [bankTransactions] that comes from a Merchant was spent on, by their ids: what an email says, or else
+ * the latest Expense there with the same amount, or else the latest that is large enough. Each Expense is found for only
+ * one of them.
  */
 fun Ledger.findRefunds(bankTransactions: List<BankTransaction>): Map<String, Refundable> {
-    val fromMerchants = bankTransactions.filter { it.direction == Direction.In && it.amountPLN != null }.sortedBy { it.date }
-        .mapNotNull { money -> merchantNamed(nameOf(money))?.let { money to it.id } }
-    if (fromMerchants.isEmpty()) return emptyMap()
+    val moneyIn = bankTransactions.filter { it.direction == Direction.In && it.amountPLN != null }.sortedBy { it.date }
+    if (moneyIn.isEmpty()) return emptyMap()
+    val (withEmail, others) = moneyIn.partition { orders[it.id]?.refundOf != null }
+    val fromMerchants = others.mapNotNull { money -> merchantNamed(nameOf(money))?.let { money to it.id } }
 
     val byMerchant = expenses.values.newestFirst().filterIsInstance<Expense>().flatMap(::refundablesIn).groupBy({ it.first }, { it.second })
     val found = mutableMapOf<String, Refundable>()
@@ -43,6 +46,10 @@ fun Ledger.findRefunds(bankTransactions: List<BankTransaction>): Map<String, Ref
         if (money.id !in found && left != null) found[money.id] = left.copy(isSure = isSure)
     }
 
+    for (money in withEmail) {
+        val refunded = refundedExpense(money)?.let { Refundable(it, partId = null) }
+        find(money, listOfNotNull(refunded).filter { fits(money, it) }, isSure = true)
+    }
     val fitting = fromMerchants.map { (money, merchantId) -> money to byMerchant[merchantId].orEmpty().filter { fits(money, it) } }
     for ((money, all) in fitting) {
         val same = all.filter { it.amountPLN.compareTo(money.amountPLN) == 0 && !hasRefund(it) }

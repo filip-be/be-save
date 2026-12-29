@@ -4,6 +4,7 @@ import io.github.filipbe.besave.FakeModel
 import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.TODAY
 import io.github.filipbe.besave.bankTransaction
+import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.importing.recognise
 import io.github.filipbe.besave.banks.importing.recogniseWaiting
 import io.github.filipbe.besave.banks.reviewing.Decision
@@ -20,14 +21,21 @@ import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.latestLast
 import io.github.filipbe.besave.ledger.ledgerWith
+import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledgerOf
 import io.github.filipbe.besave.merchants.addMerchant
+import io.github.filipbe.besave.merchants.alwaysAsks
 import io.github.filipbe.besave.merchants.askAbout
 import io.github.filipbe.besave.merchants.editMerchant
 import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.namesInDoubt
 import io.github.filipbe.besave.merchants.similarMerchants
 import io.github.filipbe.besave.merchants.takeNameOut
+import io.github.filipbe.besave.orders.Item
+import io.github.filipbe.besave.orders.Order
+import io.github.filipbe.besave.orders.OriginalPayment
+import io.github.filipbe.besave.orders.Seller
+import io.github.filipbe.besave.orders.sellersSharing
 import io.github.filipbe.besave.overview.Period
 import io.github.filipbe.besave.overview.RefundsCount
 import io.github.filipbe.besave.overview.overview
@@ -36,12 +44,15 @@ import io.github.filipbe.besave.refund
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.OwnTransfer
+import io.github.filipbe.besave.transactions.splitting.divide
 import io.github.filipbe.besave.transactions.transactions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.math.BigDecimal
+import java.time.Instant
 import java.time.YearMonth
 import kotlin.random.Random
 import kotlinx.coroutines.runBlocking
@@ -253,6 +264,99 @@ class SuggestionTest {
         assertEquals(soap.id, waiting.received(waiting.accept(listOf(suggestion), answers, "Anna", NOON)).refunds.values.single().partId)
     }
 
+    // ---- What emails say
+
+    // @id:banks/suggestions/uses-what-was-bought
+    @Test
+    fun `goes by what was bought and not by the name of the seller`() {
+        model.knows("papier" to "Zakupy", "telefony" to "Internet")
+        val payment = bankTransaction("30.00", "ALLEGRO")
+        val ledger = ledgerOf(payment, order(payment, seller("Telefony Nowak", "30.00", item("Papier toaletowy", "30.00"))))
+
+        val suggestion = ledger.suggestions().single()
+        assertEquals(Triple("Telefony Nowak", "Zakupy spożywcze", true), Triple(suggestion.waiting.name, suggestion.categories.first().name, suggestion.isSure))
+        assertEquals("It is spent, whoever got it", 2, model.asked.size)
+        assertEquals(FOOD, ledger.received(ledger.accept(listOf(suggestion), answers, "Anna", NOON)).expenses.values.single().categoryId)
+    }
+
+    // @id:banks/suggestions/known-merchant-keeps-its-category
+    @Test
+    fun `asks nothing about a known seller, whatever it sells`() {
+        val payment = bankTransaction("30.00", "ALLEGRO")
+        val start = ledgerOf(payment)
+        val ledger = start.received(start.addMerchant(listOf("Telefony Nowak"), "Telefony Nowak", FOOD, "Anna", NOON) + ledgerWith(listOf(order(payment, seller("Telefony Nowak", "30.00", item("Etui na telefon", "30.00"))))))
+
+        assertEquals("Telefony Nowak" to FOOD, ledger.expenses.values.single().let { it.merchant to it.categoryId })
+        assertTrue(ledger.suggestions().isEmpty() && model.asked.isEmpty())
+    }
+
+    @Test
+    fun `takes the text of a Payment Notice for a product only at a marketplace`() {
+        model.knows("rower" to "Hobby", "sklep" to "Ubrania")
+        val (bicycle, shop) = List(2) { bankTransaction("30.00", "PayU") }
+        val ledger = ledgerOf(
+            bicycle, order(bicycle, seller("GRUPA OLX SP. Z O.O.", "30.00", item("Rower dziecięcy"))),
+            shop, order(shop, seller("Sklep Internetowy", "30.00", item("Zamówienie 12/3"))),
+        )
+        assertEquals(mapOf(shop.id to "Ubrania", bicycle.id to "Hobby"), ledger.suggestions().associate { it.waiting.first.id to it.categories.first().name })
+        assertTrue(model.asked.none { (state) -> "Zamówienie" in state })
+        val accepted = ledger.received(ledger.accept(ledger.suggestions(), answers, "Anna", NOON))
+        assertTrue("OLX goes on asking", accepted.alwaysAsks("OLX") && accepted.toReview.isEmpty())
+    }
+
+    @Test
+    fun `makes one Expense of a payment to several sellers once all of them are accepted`() {
+        model.knows("mydło" to "Kosmetyki", "kasza" to "Zakupy", "ryż" to "Zakupy")
+        val (both, one) = listOf(bankTransaction("50.00", "ALLEGRO"), bankTransaction("10.00", "ALLEGRO"))
+        val ledger = ledgerOf(
+            both, order(both, seller("Mydlarnia", "20.00", item("Mydło", "20.00")), seller("Spiżarnia", "30.00", item("Kasza", "30.00"))),
+            one, order(one, seller("Spiżarnia", "10.00", item("Ryż", "10.00"))),
+        )
+        val (pantry, soap) = ledger.suggestions()
+        assertEquals(listOf("Spiżarnia" to 2, "Mydlarnia" to 1), listOf(pantry, soap).map { it.waiting.name to it.waiting.bankTransactions.size })
+
+        val half = ledger.received(ledger.accept(listOf(pantry), answers, "Anna", NOON))
+        assertEquals(setOf(both.id), half.toReview.keys)
+        for (accepted in listOf(half.received(half.accept(half.suggestions(), answers, "Ben", NOON)), ledger.received(ledger.accept(listOf(pantry, soap), answers, "Anna", NOON)))) {
+            assertTrue(accepted.toReview.isEmpty())
+            assertEquals(setOf("kosmetyki", FOOD), accepted.expenses.getValue(both.id).parts.map { it.categoryId }.toSet())
+        }
+    }
+
+    @Test
+    fun `suggests nothing for a payment that several sellers share if one of them always asks`() {
+        model.knows("a" to "Hobby", "o" to "Hobby")
+        val payment = bankTransaction("50.00", "ALLEGRO")
+        val start = ledgerOf(payment, order(payment, seller("Bazar", "20.00", item("Lampa", "20.00")), seller("Spiżarnia", "30.00", item("Kasza", "30.00"))))
+        assertTrue((start + start.askAbout(listOf("Bazar"), null, "Anna", NOON)).suggestions().isEmpty())
+    }
+
+    @Test
+    fun `is sure about the Refund that an email names`() {
+        val service = expense("90.00", TODAY.minusDays(9)).copy(merchant = "Kino Muza")
+        val other = expense("30.00", TODAY.minusDays(8)).copy(merchant = "PayU")
+        val back = bankTransaction("30.00", "PayU", Direction.In)
+        val notice = order(back).copy(refundOf = OriginalPayment("90.00".toBigDecimal(), service.date))
+        val suggestion = ledgerOf(service, other, back, notice).suggestions().single()
+        assertEquals(service.id to true, suggestion.refundOf?.expense?.id to suggestion.isSure)
+
+        assertTrue("The Expense that it names is not there", ledgerOf(other, back, notice).suggestions().isEmpty())
+    }
+
+    @Test
+    fun `follows an Order that arrives later`() {
+        model.knows("papier" to "Zakupy", "abc" to "Hobby")
+        val payment = bankTransaction("30.00", "ABC SP. Z O.O.")
+        val ledger = ledgerOf(payment)
+        val seen = ledger.suggestions()
+        assertEquals("Hobby", seen.single().categories.first().name)
+
+        val later = ledger + ledgerWith(listOf(order(payment, seller("ABC SP. Z O.O.", "30.00", item("Papier", "30.00")))))
+        assertEquals("Not known yet", 0, later.findSuggestions(answers).size)
+        assertEquals("Zakupy spożywcze", later.suggestions().single().categories.first().name)
+        assertEquals(Ledger(), later.accept(seen, answers, "Anna", NOON))
+    }
+
     // ---- What has changed since the User saw it
 
     // @id:banks/suggestions/changed-meanwhile
@@ -287,9 +391,10 @@ class SuggestionTest {
             }
             val phones = MutableList(2) { ledgerOf(*payments.take(10).toTypedArray(), expense("80.00", TODAY.minusDays(12)).copy(id = "older", version = "older", merchant = "Zalando")) }
             val seen = MutableList(2) { emptyList<Suggestion>() }
+            val sellers = listOf("Alfa", "Barka", "Fabryka")
             var now = NOON
 
-            fun Ledger.change(index: Int, user: String): Ledger = when (random.nextInt(9)) {
+            fun Ledger.change(index: Int, user: String): Ledger = when (random.nextInt(10)) {
                 0 -> findReviews().joint.randomOrNull(random)?.let { review ->
                     val category = if (review.direction == Direction.In) "odsetki" else "prezenty"
                     val decision = if (random.nextInt(3) == 0) Decision.OwnTransfer else if (review.direction == Direction.In) Decision.Income else Decision.Expense
@@ -300,6 +405,11 @@ class SuggestionTest {
                 3 -> merchantNamed("Alfa")?.let { takeNameOut("Alfa", user, now) } ?: Ledger()
                 4 -> merchantNamed("Barka")?.let { editMerchant(it, "Barka", "podroze", false, user, now) } ?: Ledger()
                 5 -> ledgerWith(listOf(payments.random(random)).filter { it.id !in bankTransactions })
+                6 -> toReview.values.filter { it.direction == Direction.Out && it.id !in orders }.randomOrNull(random)?.let { payment ->
+                    val got = sellers.shuffled(random).take(random.nextInt(1, 3))
+                    val amounts = divide(payment.amount, got.map { BigDecimal.ONE })
+                    ledgerWith(listOf(order(payment, *got.zip(amounts) { name, amount -> seller(name, "$amount", item("Leki od $name", "$amount")) }.toTypedArray(), at = now)))
+                } ?: Ledger()
                 else -> {
                     // Sometimes what the User sees is older than the Ledger.
                     if (seen[index].isEmpty() || random.nextInt(3) > 0) seen[index] = suggestions()
@@ -307,7 +417,8 @@ class SuggestionTest {
                     val accepted = seen[index].filter { it.isSure && current[it.id] == it && random.nextBoolean() }
                     val changes = accept(accepted, answers, user, now)
                     val saved = changes.datedVersions.map { it.id }
-                    assertEquals("$seed", accepted.flatMap { one -> one.waiting.bankTransactions.map { it.id } }.sorted(), saved.sorted())
+                    val settled = accepted.flatMap { it.waiting.bankTransactions }.filter { sellersSharing(it).isEmpty() }
+                    assertEquals("$seed", settled.map { it.id }.sorted(), saved.sorted())
                     if (accepted.isNotEmpty()) assertTrue("$seed", received(changes).toReview.keys.none { it in saved })
                     accepts += accepted.size
                     changes
@@ -352,6 +463,13 @@ class SuggestionTest {
         val expenses = amounts.map { (amount, days) -> expense(amount, TODAY.minusDays(days.toLong())).copy(merchant = "Zalando", merchantId = shop.merchantNamed("Zalando")!!.id) }
         return shop + ledgerWith(expenses) to expenses
     }
+
+    private fun order(payment: BankTransaction, vararg sellers: Seller, at: Instant = NOON) =
+        Order(payment.id, newId(), null, payment.addedAt, sellers.asList(), refundOf = null, setOf(newId()), BESAVE, at)
+
+    private fun seller(name: String, amount: String, vararg items: Item) = Seller(name, amount.toBigDecimal(), items.asList())
+
+    private fun item(name: String, amount: String? = null) = Item(name, amountPLN = amount?.toBigDecimal())
 
     private fun Ledger.received(versions: Ledger) = (this + versions).let { it + ledgerWith(it.recogniseWaiting()) }
 

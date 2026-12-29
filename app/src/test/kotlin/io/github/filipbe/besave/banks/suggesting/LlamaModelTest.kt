@@ -1,7 +1,13 @@
 package io.github.filipbe.besave.banks.suggesting
 
+import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.bankTransaction
+import io.github.filipbe.besave.ledger.BESAVE
+import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledgerOf
+import io.github.filipbe.besave.orders.Item
+import io.github.filipbe.besave.orders.Order
+import io.github.filipbe.besave.orders.Seller
 import io.github.filipbe.besave.transactions.Direction
 import org.junit.Assert.assertTrue
 import java.io.File
@@ -70,7 +76,10 @@ class LlamaModelTest {
             bankTransaction("200.00", description = "Wypłata z bankomatu") to "OwnTransfer",
             bankTransaction("20.00", "Shopee") to "always asks",
         )
-        val ledger = ledgerOf(*waiting.keys.toTypedArray())
+        val toOnlineSeller = bankTransaction("30.00", "ALLEGRO")
+        val seller = Seller("Telefony Nowak", "30.00".toBigDecimal(), listOf(Item("Papier toaletowy", 1, "30.00".toBigDecimal())))
+        val order = Order(toOnlineSeller.id, newId(), null, NOON, listOf(seller), refundOf = null, sources = setOf("made up"), BESAVE, NOON)
+        val ledger = ledgerOf(*waiting.keys.toTypedArray(), toOnlineSeller, order)
         var answers = Answers()
         for (questions in ledger.findWaiting().map(ledger::questionsFor)) {
             while (!questions.areIn(answers)) answers = answers.withNext(questions, model)!!
@@ -80,7 +89,7 @@ class LlamaModelTest {
             val what = if (suggestion.asksAlways) "always asks" else suggestion.categories.firstOrNull()?.name ?: suggestion.decision.name
             suggestion.waiting.first to what
         }
-        assertEquals(waiting, suggested)
+        assertEquals(waiting + (toOnlineSeller to "Zakupy spożywcze"), suggested)
         assertTrue(ledger.findSuggestions(answers).values.first { "Pizzeria" in it.waiting.name }.isSure)
     }
 

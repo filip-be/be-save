@@ -13,11 +13,11 @@ class FakeModel : DecisionModel {
     /** Knows who belongs in which Category by a part of what it is asked about, and which are Payment Services or accounts of the Users. */
     fun knows(vararg categories: Pair<String, String>, services: Set<String> = emptySet(), own: Set<String> = emptySet(), chance: Double = 0.95) {
         likely = { state, options ->
-            fun isAny(of: Set<String>) = of.any { it in state }
+            fun isAny(of: Set<String>) = of.any { state.contains(it, ignoreCase = true) }
             val answer = when {
                 options.any { it.startsWith("Przeniesienie") } -> if (isAny(own)) "Przeniesienie" else options.last()
                 options.any { it.startsWith("Platforma") } -> if (isAny(services)) "Platforma" else "Sklep"
-                else -> categories.find { (part) -> part in state }?.second
+                else -> categories.find { (part) -> state.contains(part, ignoreCase = true) }?.second
             }
             options.filter { answer != null && it.startsWith(answer) }.associateWith { chance }
         }
