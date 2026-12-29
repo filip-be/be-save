@@ -80,6 +80,8 @@ data class ConnectedAccount(
     /** The ids of those Bank Transactions whose names the bank does not know either. */
     val unknownNames: Set<String> = emptySet(),
     val nameRequests: NameRequests = NameRequests.Welcome,
+    /** Whether everything was read since BeSave keeps the kinds of shops, see [BankTransaction.merchantCategoryCode]. */
+    val hasKindsOfShops: Boolean = false,
 )
 
 /** How the bank reacts when BeSave asks about single payments. */

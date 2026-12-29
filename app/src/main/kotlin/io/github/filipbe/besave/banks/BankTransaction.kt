@@ -39,6 +39,8 @@ data class BankTransaction(
     val dismissed: Boolean,
     override val savedBy: String,
     override val savedAt: Instant,
+    /** What card payments call the kind of the shop, see [kindOfShop]. Null if the bank does not say. */
+    val merchantCategoryCode: String? = null,
 ) : Dated
 
 /** Whether two names mean the same Merchant or Payer. No name is never the same as another. */

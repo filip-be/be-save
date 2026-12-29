@@ -37,6 +37,8 @@ data class Payment(
     val address: List<String>? = null,
     /** Who the bank names only when asked about this one, or null if it cannot be asked. */
     val nameInDetails: String? = null,
+    /** The code for it, such as 5411. */
+    val kindOfShop: String? = null,
 )
 
 class FakeAccount(
@@ -249,6 +251,7 @@ private fun Payment.detailsId(session: String) = "$session/$reference"
 private fun Payment.toJson(session: String) = buildJsonObject {
     if (nameInDetails != null) put("transaction_id", detailsId(session))
     put("entry_reference", reference)
+    put("merchant_category_code", kindOfShop)
     putJsonObject("transaction_amount") {
         put("currency", currency)
         put("amount", amount)

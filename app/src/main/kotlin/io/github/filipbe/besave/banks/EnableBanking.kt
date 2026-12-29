@@ -31,6 +31,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 /** The page docs/banks/login.html, which leads back to the app. Enable Banking accepts only web addresses. */
 const val BANK_REDIRECT = "https://filip-be.github.io/be-save/banks/login.html"
 
+/** Codes such as 5411. */
+private val CATEGORY_CODE = Regex("""\d{4}""")
+
 private const val COUNTRY = "PL"
 
 /** What Enable Banking gives in place of a currency if the bank reports none, or if the account has several. */
@@ -303,6 +306,7 @@ private data class TransactionAnswer(
     val debtorAccount: AccountIdAnswer? = null,
     val remittanceInformation: List<String>? = null,
     val transactionId: String? = null,
+    val merchantCategoryCode: String? = null,
 ) {
     /** Null if it has no day. */
     fun toReported(): Reported? {
@@ -326,6 +330,7 @@ private data class TransactionAnswer(
             name = party?.label() ?: card?.shop.orEmpty(),
             otherAccount = account?.number(),
             description = text.joinToString("\n"),
+            merchantCategoryCode = merchantCategoryCode?.trim()?.takeIf(CATEGORY_CODE::matches),
             detailsId = transactionId?.takeIf { it.isNotBlank() },
         )
     }

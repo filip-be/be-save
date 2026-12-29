@@ -85,7 +85,7 @@ class Import(
         val rates = ratesFor(new, now)
         val bankTransactions = toBankTransactions(new, account.id, stored.map { it.id }.toSet()) { it.amountInPLN(rates) }
 
-        phone.add(ledgerWith(bankTransactions))
+        phone.change { ledger -> ledgerWith(bankTransactions + ledger.withKindsOfShops(account.id, report.transactions)) }
         // Without a new date of the last import, the next one looks at the same days again.
         if (report.hasUndated) throw UndatedException()
         // Later, some banks leave them out without an error.
@@ -98,9 +98,27 @@ class Import(
                     readSince = startsOn,
                     mayLackOlder = mayLackOlder,
                     detailsIds = phone.ledger.detailsIds(it, report),
+                    hasKindsOfShops = it.hasKindsOfShops || readsAll,
                 )
             }
         }
+        if (!account.hasKindsOfShops && !readsAll) readKindsOfShops(account, startsOn, today, userAddress)
+    }
+
+    /**
+     * Reads everything again for the kinds of shops, which BeSave did not keep at first. The import itself has worked,
+     * so if this does not, BeSave says nothing and tries again with the next one.
+     */
+    private suspend fun readKindsOfShops(account: ConnectedAccount, startsOn: LocalDate, today: LocalDate, userAddress: String?) {
+        val report = try {
+            bank.transactions(account.uid, startsOn, mayBeTooLongAgo = startsOn < today.minusDays(DAYS_ALWAYS_OPEN), userAddress)
+        } catch (e: SessionEndedException) {
+            throw e
+        } catch (_: IOException) {
+            return
+        }
+        phone.change { ledger -> ledgerWith(ledger.withKindsOfShops(account.id, report.transactions)) }
+        connections.change { access -> access.withAccount(account.id) { it.copy(hasKindsOfShops = true) } }
     }
 
     private suspend fun ratesFor(new: List<Reported>, now: Instant): Map<Pair<LocalDate, String>, BigDecimal?> = new

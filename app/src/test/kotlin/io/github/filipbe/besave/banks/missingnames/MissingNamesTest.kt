@@ -39,7 +39,7 @@ class MissingNamesTest {
         val named = bankTransaction("1.00", "Kiosk", reference = "named")
         val account = ConnectedAccount("account", "uid", name = "", number = null, detailsIds = mapOf(known.id to "a", renamed.id to "old", "decided" to "x"))
         val reported = listOf("1" to "new", "2" to "b", "2" to "c", "3" to null, "named" to "d").map { (reference, detailsId) ->
-            Reported(reference, Direction.Out, "1.00".toBigDecimal(), "PLN", TODAY, TODAY, "", null, "", detailsId)
+            Reported(reference, Direction.Out, "1.00".toBigDecimal(), "PLN", TODAY, TODAY, "", null, "", detailsId = detailsId)
         }
 
         val ids = ledgerOf(known, renamed, ambiguous, unknown, named).detailsIds(account, Report(reported, TODAY))

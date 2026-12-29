@@ -20,6 +20,8 @@ data class Reported(
     val name: String,
     val otherAccount: String?,
     val description: String,
+    /** See [BankTransaction.merchantCategoryCode]. */
+    val merchantCategoryCode: String? = null,
     /** What the bank calls it when asked for more, or null if it cannot be asked. It may change, so it stays the last one here. */
     val detailsId: String? = null,
 )
@@ -55,10 +57,10 @@ fun newBankTransactions(stored: Collection<BankTransaction>, report: Report, sin
         .unlessStored { old, new -> old.bookedOn == new.bookedOn }
 }
 
-private fun BankTransaction.isLike(new: Reported) =
+fun BankTransaction.isLike(new: Reported) =
     amount.compareTo(new.amount) == 0 && currency == new.currency && direction == new.direction
 
-private fun BankTransaction.hasReferenceOf(new: Reported) = reference != null && reference == new.reference
+fun BankTransaction.hasReferenceOf(new: Reported) = reference != null && reference == new.reference
 
 private fun BankTransaction.hasDetailsOf(new: Reported) =
     name == new.name && otherAccount == new.otherAccount && description == new.description && date == new.paidOn
@@ -96,6 +98,7 @@ fun toBankTransactions(
             dismissed = false,
             savedBy = BESAVE,
             savedAt = start,
+            merchantCategoryCode = reported.merchantCategoryCode,
         )
         content.copy(version = idFrom(content))
     }
