@@ -28,7 +28,7 @@ class QuestionsTest {
         ledger.categoryOf(card).run {
             assertEquals("Płatność kartą, odbiorca: zabka z1234 k.1\nRodzaj sklepu: supermarkety i sklepy spożywcze", state)
             assertEquals("Co najpewniej sprzedaje ten odbiorca? Wybierz kategorię wydatku.", text)
-            assertEquals(18, options.size)
+            assertEquals(25, options.size)
             assertEquals(listOf("Czynsz: wspólnota, spółdzielnia, wynajem", "Internet i telefon: operatorzy, abonament"), options.take(2).map { it.second })
         }
 
@@ -83,6 +83,19 @@ class QuestionsTest {
 
         assertEquals(listOf(40, 3), answer.take(2).map { it.first })
         assertEquals(listOf("state" to texts), model.asked)
+    }
+
+    @Test
+    fun `cuts nothing off the texts of the starter Categories, also if Users add their own`() = runTest {
+        var ledger = ledger
+        repeat(5) { own ->
+            val question = ledger.categoryOf(bankTransaction("1.00", "Kiosk"))
+            val model = FakeModel()
+            model.answer(question)
+
+            assertEquals(question.options.map { it.second }.toSet(), model.asked.flatMap { it.second }.toSet())
+            ledger += addCategory(CategoryDraft("Kot $own", ledger.groups.getValue("dom")), "Anna", NOON)
+        }
     }
 
     @Test

@@ -179,10 +179,10 @@ class SplittingAppTest : WholeAppTest() {
         tap("Transactions")
         tap("Lidl")
         tap("100.00 PLN")
-        divide("Zakupy spożywcze", "Ubrania")
+        divide("Zakupy spożywcze", "Ubrania i obuwie")
 
         assertEquals(setOf("20.00", "30.00"), ledgerOnOtherPhone().toReview.values.map { it.amount.toString() }.toSet())
-        assertEquals(listOf("zakupy-spozywcze", "ubrania"), expensesOnOtherPhone().single().parts.map { it.categoryId })
+        assertEquals(listOf("zakupy-spozywcze", "ubrania-i-obuwie"), expensesOnOtherPhone().single().parts.map { it.categoryId })
         see("Lidl")
     }
 
@@ -200,7 +200,7 @@ class SplittingAppTest : WholeAppTest() {
         tap("Join the Parts")
         see("Also decides 1 other from Lidl")
 
-        divide("Zakupy spożywcze", "Ubrania")
+        divide("Zakupy spożywcze", "Ubrania i obuwie")
         assertEquals(listOf("20.00"), ledgerOnOtherPhone().toReview.values.map { it.amount.toString() })
         assertEquals(payment.id, expensesOnOtherPhone().single().id)
     }

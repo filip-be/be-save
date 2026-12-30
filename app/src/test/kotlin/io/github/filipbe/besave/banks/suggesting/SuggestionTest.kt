@@ -205,8 +205,8 @@ class SuggestionTest {
 
     @Test
     fun `is not sure without an amount in PLN, or about money from a Merchant`() {
-        model.knows("a" to "Inne przychody", "hotel" to "Podróże")
-        val shop = ledgerOf().let { it + it.addMerchant(listOf("Zalando"), "Zalando", "ubrania", "Anna", NOON) }
+        model.knows("a" to "Inne przychody", "hotel" to "Wakacje i podróże")
+        val shop = ledgerOf().let { it + it.addMerchant(listOf("Zalando"), "Zalando", "ubrania-i-obuwie", "Anna", NOON) }
         val waiting = listOf(bankTransaction("10.00", "Hotel", currency = "XYZ", amountPLN = null), bankTransaction("10.00", "Zalando", Direction.In))
 
         val suggestions = (shop + ledgerWith(waiting)).suggestions()
@@ -217,7 +217,7 @@ class SuggestionTest {
     @Test
     fun `is not sure about an Income that may be money back from a shop`() {
         model.knows("decathlon" to "Inne przychody", "" to "Wynagrodzenie")
-        val shop = ledgerOf().let { it + it.addMerchant(listOf("Zalando"), "Zalando", "ubrania", "Anna", NOON) }
+        val shop = ledgerOf().let { it + it.addMerchant(listOf("Zalando"), "Zalando", "ubrania-i-obuwie", "Anna", NOON) }
         fun from(name: String, vararg others: BankTransaction) = (shop + ledgerWith(others.asList() + bankTransaction("80.00", name, Direction.In, description = "Refund order 10203")))
             .suggestions().single { it.waiting.first.direction == Direction.In }.let { it.categories.first().name to it.isSure }
 
@@ -283,14 +283,14 @@ class SuggestionTest {
     // @id:banks/suggestions/uses-what-was-bought
     @Test
     fun `goes by what was bought and not by the name of the seller`() {
-        model.knows("papier" to "Zakupy", "telefony" to "Internet")
+        model.knows("papier" to "Sprzątanie", "telefony" to "Internet")
         val payment = bankTransaction("30.00", "ALLEGRO")
         val ledger = ledgerOf(payment, order(payment, seller("Telefony Nowak", "30.00", item("Papier toaletowy", "30.00"))))
 
         val suggestion = ledger.suggestions().single()
-        assertEquals(Triple("Telefony Nowak", "Zakupy spożywcze", true), Triple(suggestion.waiting.name, suggestion.categories.first().name, suggestion.isSure))
+        assertEquals(Triple("Telefony Nowak", "Sprzątanie", true), Triple(suggestion.waiting.name, suggestion.categories.first().name, suggestion.isSure))
         assertEquals("It is spent, whoever got it", 2, model.asked.size)
-        assertEquals(FOOD, ledger.received(ledger.accept(listOf(suggestion), answers, "Anna", NOON)).expenses.values.single().categoryId)
+        assertEquals("sprzatanie", ledger.received(ledger.accept(listOf(suggestion), answers, "Anna", NOON)).expenses.values.single().categoryId)
     }
 
     // @id:banks/suggestions/known-merchant-keeps-its-category
@@ -306,13 +306,13 @@ class SuggestionTest {
 
     @Test
     fun `takes the text of a Payment Notice for a product only at a marketplace`() {
-        model.knows("rower" to "Hobby", "sklep" to "Ubrania")
+        model.knows("rower" to "Hobby", "sklep" to "Ubrania i obuwie")
         val (bicycle, shop) = List(2) { bankTransaction("30.00", "PayU") }
         val ledger = ledgerOf(
             bicycle, order(bicycle, seller("GRUPA OLX SP. Z O.O.", "30.00", item("Rower dziecięcy"))),
             shop, order(shop, seller("Sklep Internetowy", "30.00", item("Zamówienie 12/3"))),
         )
-        assertEquals(mapOf(shop.id to "Ubrania", bicycle.id to "Hobby"), ledger.suggestions().associate { it.waiting.first.id to it.categories.first().name })
+        assertEquals(mapOf(shop.id to "Ubrania i obuwie", bicycle.id to "Hobby"), ledger.suggestions().associate { it.waiting.first.id to it.categories.first().name })
         assertTrue(model.asked.none { (state) -> "Zamówienie" in state })
         val accepted = ledger.received(ledger.accept(ledger.suggestions(), answers, "Anna", NOON))
         assertTrue("OLX goes on asking", accepted.alwaysAsks("OLX") && accepted.toReview.isEmpty())
@@ -393,7 +393,7 @@ class SuggestionTest {
     @Test
     fun `two phones end up with the same, whatever one accepts while the other one decides`() {
         val shops = listOf("Alfa", "Barka", "Cukiernia", "Dywany", "Euforia", "Shopee", "Allegro", "Zalando", "KINO MUZA", "KINO BAR")
-        model.knows("alfa" to "Leki", "barka" to "Hobby", "cukiernia" to "Restauracje", "zalando" to "Ubrania", "kino" to "Wyjścia", "euforia" to "Odsetki", services = setOf("shopee"), own = setOf("dywany"))
+        model.knows("alfa" to "Leki", "barka" to "Hobby", "cukiernia" to "Restauracje", "zalando" to "Ubrania i obuwie", "kino" to "Wyjścia", "euforia" to "Odsetki", services = setOf("shopee"), own = setOf("dywany"))
         var accepts = 0
         repeat(600) { seed ->
             val random = Random(seed)
@@ -417,7 +417,7 @@ class SuggestionTest {
                 1 -> toReview.values.randomOrNull(random)?.let { dismiss(it, user, now) } ?: Ledger()
                 2 -> findReviews().joint.filter { it.direction == Direction.Out && it.merchant == null }.randomOrNull(random)?.let { askAbout(it.names, null, user, now) } ?: Ledger()
                 3 -> merchantNamed("Alfa")?.let { takeNameOut("Alfa", user, now) } ?: Ledger()
-                4 -> merchantNamed("Barka")?.let { editMerchant(it, "Barka", "podroze", false, user, now) } ?: Ledger()
+                4 -> merchantNamed("Barka")?.let { editMerchant(it, "Barka", "wakacje-i-podroze", false, user, now) } ?: Ledger()
                 5 -> ledgerWith(listOf(payments.random(random)).filter { it.id !in bankTransactions })
                 6 -> toReview.values.filter { it.direction == Direction.Out && it.id !in orders }.randomOrNull(random)?.let { payment ->
                     val got = sellers.shuffled(random).take(random.nextInt(1, 3))
@@ -473,7 +473,7 @@ class SuggestionTest {
 
     /** An Expense at Zalando for each amount, so many days ago. */
     private fun shopping(vararg amounts: Pair<String, Int>): Pair<Ledger, List<Expense>> {
-        val shop = ledgerOf().let { it + it.addMerchant(listOf("Zalando"), "Zalando", "ubrania", "Anna", NOON) }
+        val shop = ledgerOf().let { it + it.addMerchant(listOf("Zalando"), "Zalando", "ubrania-i-obuwie", "Anna", NOON) }
         val expenses = amounts.map { (amount, days) -> expense(amount, TODAY.minusDays(days.toLong())).copy(merchant = "Zalando", merchantId = shop.merchantNamed("Zalando")!!.id) }
         return shop + ledgerWith(expenses) to expenses
     }

@@ -97,11 +97,11 @@ class TrialLogTest : WholeAppTest() {
         assertDecided("merchant=1 payments=2 decided=2 way=out suggested=expense sure=yes basis=name kind=0.990 first=wyjscia:0.950", "is-service=0.010 saved=expense:wyjscia answer=same via=one-tap")
         assertTrue(lines("accepted").single().endsWith("accepted listed=1 accepted=1"))
 
-        for ((name, category, answer) in listOf(Triple("Zakątek", "Hobby", "second"), Triple("Kram", "Leki", "third"), Triple("Bez niczego", "Ubrania", "other-category"))) {
+        for ((name, category, answer) in listOf(Triple("Zakątek", "Hobby", "second"), Triple("Kram", "Leki", "third"), Triple("Bez niczego", "Ubrania i obuwie", "other-category"))) {
             tap(name)
-            if (category == "Ubrania") pickCategory(category) else tap(category)
+            if (category == "Ubrania i obuwie") pickCategory(category) else tap(category)
             tap("Save")
-            assertDecided("payments=1 decided=1 way=out suggested=expense sure=no basis=name kind=0.990 first=prezenty:0.500 second=hobby:0.300 third=leki:0.100", "saved=expense:${category.lowercase()} answer=$answer via=review")
+            assertDecided("payments=1 decided=1 way=out suggested=expense sure=no basis=name kind=0.990 first=prezenty:0.500 second=hobby:0.300 third=leki:0.100", "saved=expense:${category.lowercase().replace(" ", "-")} answer=$answer via=review")
         }
         tap("Oszczędności")
         tap("Own Transfer")

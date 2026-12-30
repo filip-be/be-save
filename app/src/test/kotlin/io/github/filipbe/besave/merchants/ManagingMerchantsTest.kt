@@ -271,7 +271,7 @@ class ManagingMerchantsTest {
         assertNull(once.recognised("Decathlon"))
         assertTrue(once.saved().isEmpty())
         // Not even if it is corrected later.
-        assertNull(once.decided(once.expenses.getValue(payment.id), paid("Decathlon", "ubrania")).recognised("Decathlon"))
+        assertNull(once.decided(once.expenses.getValue(payment.id), paid("Decathlon", "ubrania-i-obuwie")).recognised("Decathlon"))
     }
 
     // ---- The list of Merchants
@@ -549,9 +549,9 @@ class ManagingMerchantsTest {
         val start = ledgerOf().paidTo("Orlen", "paliwo").let { it + it.giveName("ORLEN PACZKA", it.called("Orlen").id, "Anna", NOON) }
         val payment = start.expenses.values.single()
 
-        offline(start, { takeNameOut("ORLEN PACZKA", "Anna", it) }, { decide(payment, paid("Orlen", "podroze"), it) }) { ledger, _ ->
+        offline(start, { takeNameOut("ORLEN PACZKA", "Anna", it) }, { decide(payment, paid("Orlen", "wakacje-i-podroze"), it) }) { ledger, _ ->
             assertTrue(ledger.isNewName("ORLEN PACZKA"))
-            assertEquals("Orlen" to "podroze", ledger.next("Orlen"))
+            assertEquals("Orlen" to "wakacje-i-podroze", ledger.next("Orlen"))
         }
     }
 
@@ -572,9 +572,9 @@ class ManagingMerchantsTest {
         val start = ledgerOf(older, other)
 
         // Whoever is first, the User who says "from now on" is the only one to say anything about the next ones.
-        offline(start, { decide(older, paid("Decathlon", "prezenty"), it) }, { decide(other, paid("Decathlon", "ubrania"), it, onlyThis = true) }) { ledger, _ ->
+        offline(start, { decide(older, paid("Decathlon", "prezenty"), it) }, { decide(other, paid("Decathlon", "ubrania-i-obuwie"), it, onlyThis = true) }) { ledger, _ ->
             assertEquals("Decathlon" to "prezenty", ledger.next("Decathlon"))
-            assertEquals("ubrania", ledger.expenses.getValue(other.id).categoryId)
+            assertEquals("ubrania-i-obuwie", ledger.expenses.getValue(other.id).categoryId)
         }
         // Another Category for its Merchant does not give a name back.
         offline(start, { decide(older, paid("Decathlon", "prezenty"), it) }, { takeNameOut("Decathlon", "Ben", it) }) { ledger, _ ->

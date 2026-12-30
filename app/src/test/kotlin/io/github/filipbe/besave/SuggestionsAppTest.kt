@@ -310,7 +310,7 @@ class SuggestionsAppTest : WholeAppTest() {
     fun `shows what a new shop sells, to others only once the User keeps it`() {
         otherUserAdds(payment("129.00", "ABC SP. Z O.O."))
         gmail.emails += shopEmail("129,00", "Buty trekkingowe", today.minusDays(2))
-        decisionModel.knows("buty" to "Ubrania")
+        decisionModel.knows("buty" to "Ubrania i obuwie")
         val knows = decisionModel.likely
         decisionModel.likely = { state, options ->
             if (options.any { it.startsWith("Tak: konkretny") }) mapOf(options.first { it.startsWith(if ("Buty" in state) "Tak" else "Nie") } to 0.9) else knows(state, options)
@@ -321,7 +321,7 @@ class SuggestionsAppTest : WholeAppTest() {
         tap("Connect Gmail")
         goBack()
         tap("Transactions")
-        see("Perhaps: Ubrania")
+        see("Perhaps: Ubrania i obuwie")
 
         tap("ABC SP. Z O.O.")
         see("Only in your Gmail: Buty trekkingowe")
@@ -336,9 +336,9 @@ class SuggestionsAppTest : WholeAppTest() {
         goBack()
         screen.onNodeWithText("Only in your Gmail", substring = true).assertDoesNotExist()
         see("Buty trekkingowe")
-        tap("Ubrania")
+        tap("Ubrania i obuwie")
         tap("Save")
-        assertEquals("ubrania", expensesOnOtherPhone().single().categoryId)
+        assertEquals("ubrania-i-obuwie", expensesOnOtherPhone().single().categoryId)
     }
 
     @Test

@@ -245,7 +245,7 @@ class BeSaveAppTest : WholeAppTest() {
     // @id:transactions/refunds/refunds-an-expense-in-steps
     @Test
     fun `refunds an Expense in steps`() {
-        otherUserAdds(expense("300.00", today.minusMonths(1), "ubrania"))
+        otherUserAdds(expense("300.00", today.minusMonths(1), "ubrania-i-obuwie"))
         open()
 
         tap("Transactions")
@@ -254,7 +254,7 @@ class BeSaveAppTest : WholeAppTest() {
         fill("Amount in PLN", "100")
         tap("Save")
         see("100.00 PLN of 300.00 PLN came back")
-        see("Refund: Ubrania")
+        see("Refund: Ubrania i obuwie")
         see(today.format())
 
         tap("Add Refund")

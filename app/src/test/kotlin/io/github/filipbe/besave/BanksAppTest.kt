@@ -571,10 +571,10 @@ class BanksAppTest : WholeAppTest() {
         tap("85.00 PLN")
         see("20.00 EUR")
         goBack()
-        pickCategory("Podróże")
+        pickCategory("Wakacje i podróże")
         tap("Save")
 
-        tap("Podróże")
+        tap("Wakacje i podróże")
         see("85.00 PLN")
         see("20.00 EUR")
     }
@@ -586,7 +586,7 @@ class BanksAppTest : WholeAppTest() {
         open()
         tap("Transactions")
         tap("20.00 XYZ")
-        pickCategory("Podróże")
+        pickCategory("Wakacje i podróże")
         tap("Save")
         see("Enter an amount, such as 42.50")
         fill("Amount in PLN", "31.40")
@@ -781,7 +781,7 @@ class BanksAppTest : WholeAppTest() {
 
         tap("Refund")
         tap("Prezenty") // The latest one is suggested.
-        tap("Ubrania")
+        tap("Ubrania i obuwie")
         tap("Save")
 
         tap("200.00 PLN")
@@ -799,7 +799,7 @@ class BanksAppTest : WholeAppTest() {
         tap("+80.00 PLN")
         tap("Refund")
         tap("Pick the Expense it belongs to")
-        tap("Ubrania")
+        tap("Ubrania i obuwie")
         tap("Save")
 
         assertEquals(1, refundsOnOtherPhone().size)
@@ -1054,7 +1054,7 @@ class BanksAppTest : WholeAppTest() {
         tap("Transactions")
         tap("7.00 PLN")
         tap("Decathlon")
-        giveHobbyAndChangeOnlyUbrania(before = "Category: Ubrania")
+        giveHobbyAndChangeOnlyUbrania(before = "Category: Ubrania i obuwie")
     }
 
     // @id:banks/reviewing/changes-others-if-asked
@@ -1072,7 +1072,7 @@ class BanksAppTest : WholeAppTest() {
     @Test
     fun `leaves the others alone if only this one is different, and asks only about a new Category`() {
         val (payment, imported, typedIn) = decathlon
-        otherUserAdds(payment, imported, (typedIn as Expense).copy(categoryId = "ubrania"))
+        otherUserAdds(payment, imported, (typedIn as Expense).copy(categoryId = "ubrania-i-obuwie"))
         open()
         tap("Transactions")
         tap("20.00 PLN")
@@ -1082,13 +1082,13 @@ class BanksAppTest : WholeAppTest() {
         screen.onNodeWithText("Only this one?").assertDoesNotExist()
 
         tap("Edit")
-        tap("Category: Ubrania")
+        tap("Category: Ubrania i obuwie")
         tap("Hobby")
         tap("Save")
         see("Only this one?")
         tap("Only this one")
-        assertEquals(mapOf("10.00" to "ubrania", "21.00" to "hobby"), categoriesOnOtherPhone())
-        assertEquals("ubrania", (ledgerOnOtherPhone().recognise(bankTransaction("5.00", "Decathlon")) as Expense).categoryId)
+        assertEquals(mapOf("10.00" to "ubrania-i-obuwie", "21.00" to "hobby"), categoriesOnOtherPhone())
+        assertEquals("ubrania-i-obuwie", (ledgerOnOtherPhone().recognise(bankTransaction("5.00", "Decathlon")) as Expense).categoryId)
     }
 
     // @id:banks/reviewing/dismisses-what-is-already-there
@@ -1231,7 +1231,7 @@ class BanksAppTest : WholeAppTest() {
 
     // ---- What a User does
 
-    private val jacket = expense("200.00", today, "ubrania").copy(merchant = "Zalando")
+    private val jacket = expense("200.00", today, "ubrania-i-obuwie").copy(merchant = "Zalando")
     private val moneyFromZalando = bankTransaction("80.00", "Zalando", Direction.In, day = today)
 
     private fun threeTo(name: String, direction: Direction = Direction.Out) =
@@ -1241,7 +1241,7 @@ class BanksAppTest : WholeAppTest() {
     private val decathlon = bankTransaction("10.00", "Decathlon", day = yesterday).let {
         arrayOf(
             it,
-            expense("10.00", yesterday, "ubrania", id = it.id).copy(merchant = "Decathlon", replaces = it.version, savedAt = Instant.now().minusSeconds(60)),
+            expense("10.00", yesterday, "ubrania-i-obuwie", id = it.id).copy(merchant = "Decathlon", replaces = it.version, savedAt = Instant.now().minusSeconds(60)),
             expense("20.00", yesterday, "prezenty").copy(merchant = "Decathlon"),
         )
     }
@@ -1251,14 +1251,14 @@ class BanksAppTest : WholeAppTest() {
         tap("Hobby")
         tap("Save")
         see("Prezenty (1)")
-        tap("Ubrania (1)")
+        tap("Ubrania i obuwie (1)")
         tap("From now on")
 
         assertEquals(mapOf("7.00" to "hobby", "10.00" to "hobby", "20.00" to "prezenty"), categoriesOnOtherPhone())
         openAgain()
         tap("Transactions")
         tap("10.00 PLN")
-        see("Category: Ubrania → Hobby")
+        see("Category: Ubrania i obuwie → Hobby")
     }
 
     private fun categoriesOnOtherPhone() = expensesOnOtherPhone().associate { it.amountPLN.toString() to it.categoryId }

@@ -103,7 +103,7 @@ Feature: Suggestions
   Scenario: The name of a seller misleads
     Given a payment to "Allegro" whose Order has toilet paper from the new seller "Telefony Nowak"
     When I look at the Suggestion for "Telefony Nowak"
-    Then it is "Zakupy spożywcze", where I said that toilet paper belongs
+    Then it is "Sprzątanie", where toilet paper belongs, and not "Internet i telefon"
 
   @id:banks/suggestions/known-merchant-keeps-its-category
   Scenario: A known seller sells something else this time
@@ -115,7 +115,7 @@ Feature: Suggestions
   Scenario: What a new shop sells
     Given a payment of 129.00 PLN to the new Merchant "ABC SP. Z O.O." and an email about boots for 129.00 PLN in my Gmail
     When I review "ABC SP. Z O.O."
-    Then I see the boots, and BeSave suggests "Ubrania"
+    Then I see the boots, and BeSave suggests "Ubrania i obuwie"
     And another User sees the boots only after I kept them in the Order of the payment
 
   @id:banks/suggestions/own-categories

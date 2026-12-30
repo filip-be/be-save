@@ -133,10 +133,10 @@ class MerchantsAppTest : WholeAppTest() {
         assertEquals(listOf("Decathlon" to "prezenty"), expensesAt())
         assertEquals("hobby", next("Decathlon")?.categoryId)
 
-        moveTo("Ubrania", from = "Prezenty")
+        moveTo("Ubrania i obuwie", from = "Prezenty")
         tap("From now on")
-        assertEquals(listOf("Decathlon" to "ubrania"), expensesAt())
-        assertEquals("ubrania", next("Decathlon")?.categoryId)
+        assertEquals(listOf("Decathlon" to "ubrania-i-obuwie"), expensesAt())
+        assertEquals("ubrania-i-obuwie", next("Decathlon")?.categoryId)
     }
 
     // @id:merchants/managing-merchants/picks-another

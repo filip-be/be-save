@@ -2,10 +2,10 @@ Feature: Refunds
 
   @id:transactions/refunds/refunds-part-of-an-expense
   Scenario: Getting part of the money back
-    Given an Expense of 300.00 PLN in "Ubrania" from last month
+    Given an Expense of 300.00 PLN in "Ubrania i obuwie" from last month
     When I add a Refund of 100.00 PLN to it
     Then the Expense shows that 100.00 PLN of 300.00 PLN came back
-    And the Refund is listed with today's date in "Ubrania"
+    And the Refund is listed with today's date in "Ubrania i obuwie"
 
   @id:transactions/refunds/refunds-an-expense-in-steps
   Scenario: Getting the rest of the money back later

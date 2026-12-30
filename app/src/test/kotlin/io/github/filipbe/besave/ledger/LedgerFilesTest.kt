@@ -32,7 +32,7 @@ class LedgerFilesTest {
 
         assertEquals(
             """{"formatVersion":7,"expenses":[{"id":"e1","version":"v1","replaces":null,""" +
-                """"addedAt":"2026-12-24T12:00:00Z","amountPLN":42.50,"date":"2026-11-30","categoryId":"ubrania",""" +
+                """"addedAt":"2026-12-24T12:00:00Z","amountPLN":42.50,"date":"2026-11-30","categoryId":"ubrania-i-obuwie",""" +
                 """"merchant":"","note":"","savedBy":"Anna","savedAt":"2026-12-24T12:00:00Z","deleted":false}]}""",
             json,
         )

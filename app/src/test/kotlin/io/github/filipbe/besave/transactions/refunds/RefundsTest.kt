@@ -32,7 +32,7 @@ class RefundsTest {
         val after = ledger + addRefund(draft, expense, "Anna", NOON)
 
         assertEquals("300.00", after.refundsOf(expense).total().toString())
-        assertTrue(after.refunds.values.all { after.categoryOf(it)!!.name == "Ubrania" })
+        assertTrue(after.refunds.values.all { after.categoryOf(it)!!.name == "Ubrania i obuwie" })
     }
 
     // @id:transactions/refunds/refuses-more-than-the-expense

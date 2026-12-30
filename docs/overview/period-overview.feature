@@ -5,9 +5,9 @@ Feature: Period overview
       | date       | amount | Category Group | Category         |
       | 2026-10-31 | 80.00  | Transport      | Paliwo           |
       | 2026-11-01 | 200.00 | Jedzenie       | Zakupy spożywcze |
-      | 2026-11-15 | 300.00 | Osobiste       | Ubrania          |
+      | 2026-11-15 | 300.00 | Osobiste       | Ubrania i obuwie |
       | 2026-11-30 | 60.00  | Jedzenie       | Restauracje      |
-    And a Refund of 100.00 PLN on 2026-12-02 for the Expense in "Ubrania"
+    And a Refund of 100.00 PLN on 2026-12-02 for the Expense in "Ubrania i obuwie"
 
   @id:overview/period-overview/opens-on-current-month
   Scenario: The Overview opens on the current month

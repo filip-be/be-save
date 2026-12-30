@@ -46,7 +46,7 @@ Feature: Splitting
   @id:transactions/splitting/only-this-payment
   Scenario: Dividing one of several payments to a new Merchant
     Given three payments to the new Merchant "Lidl" wait for a Review
-    When I open one of them and divide it into "Zakupy spożywcze" and "Ubrania"
+    When I open one of them and divide it into "Zakupy spożywcze" and "Ubrania i obuwie"
     Then the other two still wait for the Review of "Lidl"
 
   @id:transactions/splitting/corrects-a-part

@@ -26,7 +26,7 @@ BeSave does not send anything away to work out a Suggestion. It asks Basal 2.0 M
 
 It takes 1.2 GB, so it is not part of the app. In the settings, the User downloads it once from a [GitHub release](../infra/onboarding.md#13-publish-the-model). Without Wi-Fi that costs nothing extra, for example over the mobile network, BeSave first asks whether to download it anyway. A download that stops goes on later where it was, and BeSave uses the file only after checking that it is the right one.
 
-BeSave asks it in the background after each import and sync, first about what decides the most Bank Transactions, and frees its memory afterwards. That takes some seconds for each Merchant. Suggestions appear in the list one by one, and what was worked out so far is kept if the User closes the app.
+BeSave asks it in the background after each import and sync, first about what decides the most Bank Transactions, and frees its memory afterwards. That takes some seconds for each Merchant, and longer the more Categories there are for Expenses: on a PC, a question took 2.6 seconds with the 25 that BeSave starts with, not counting "Inne", 5 with 60 and 12 with 120. With hundreds, the model is also right less often. Suggestions appear in the list one by one, and what was worked out so far is kept if the User closes the app.
 
 ## Rules
 

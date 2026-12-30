@@ -75,7 +75,7 @@ class LlamaModelTest {
             bankTransaction("200.00", description = "Wypłata z bankomatu") to "OwnTransfer",
             bankTransaction("80.00", "DECATHLON", Direction.In, description = "Zwrot") to "Inne przychody",
             bankTransaction("20.00", "Shopee") to "always asks",
-            bankTransaction("129.00", "ABC SP. Z O.O.") to "Ubrania",
+            bankTransaction("129.00", "ABC SP. Z O.O.") to "Ubrania i obuwie",
         )
         val toOnlineSeller = bankTransaction("30.00", "ALLEGRO")
         val seller = Seller("Telefony Nowak", "30.00".toBigDecimal(), listOf(Item("Papier toaletowy", 1, "30.00".toBigDecimal())))
@@ -92,7 +92,7 @@ class LlamaModelTest {
             val what = if (suggestion.asksAlways) "always asks" else suggestion.categories.firstOrNull()?.name ?: suggestion.decision.name
             suggestion.waiting.first to what
         }
-        assertEquals(waiting + (toOnlineSeller to "Zakupy spożywcze"), suggested)
+        assertEquals(waiting + (toOnlineSeller to "Sprzątanie"), suggested)
         assertEquals(listOf(true, false), listOf("Pizzeria Da Grasso", "DECATHLON").map { name -> suggestions.first { it.waiting.name == name }.isSure })
     }
 

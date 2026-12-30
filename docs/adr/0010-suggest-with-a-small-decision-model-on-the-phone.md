@@ -10,7 +10,7 @@ The decision is accepted once a trial on the Users' phones has been right for at
 
 ## Considered Options
 
-Tried on a PC with 94 made-up names and products, and the Categories that BeSave starts with:
+Tried on a PC with 94 made-up names and products, and the 18 Categories for Expenses that BeSave started with then:
 
 | Model | Size | Right | Among the first three |
 | --- | --- | --- | --- |
@@ -29,6 +29,20 @@ Tried on a PC with 94 made-up names and products, and the Categories that BeSave
 - Of 75 made-up payments, it recognised 16 of 25 marketplaces and Payment Services, and took one of 50 shops for one. So it only proposes to always ask about a new Merchant.
 - It cannot tell money back from a shop from an Income: it was at least 90% sure about 13 of 30 made-up refunds, always with the Category for all that fits nowhere else. So nothing in that Category is ever sure.
 - The model is only as good as the texts that say what belongs in each Category. Without them, it was right in 73 cases instead of 81.
+- The Categories that BeSave starts with became 25 for Expenses, with new texts. Of 166 other names of shops, firms and people, the model was right in 146, and in 133 of 136 once it also knew the kind of shop. None of the 163 where it was at least 90% sure was wrong.
+- Each Category has only about 50 characters in a question for its name and text, however many there are.
+- More Categories take more time, because all of them are in each question. How many they want to keep is up to the Users. On a PC, with 25 starter Categories and then made-up ones, asked about well-known shops by their names only:
+
+  | Categories | Length in tokens | Seconds | Right |
+  | --- | --- | --- | --- |
+  | 25 | 450 | 2.6 | 18 of 21 |
+  | 35 | 610 | 3.3 | 24 of 27 |
+  | 60 | 1,030 | 5.2 | 27 of 30 |
+  | 120 | 1,920 | 12 | 10 of 10 |
+  | 155 | 2,420 | 18 | 8 of 10 |
+  | 255 | 3,890 | 39 | 4 of 10 |
+
+  None of the wrong ones was at least 90% sure. 255 are the most that it was trained for. Such a question takes 190 MB of memory on top of the model, and one with 25 takes 80.
 - It takes 1.2 GB on the phone and more than a gigabyte of memory while it works, so BeSave asks in the background and frees it afterwards.
 - It is a file of its own in a GitHub release, not a part of the app. Without it, everything else works.
 - BeSave has native code now, which it builds itself from a fixed version of llama.cpp.

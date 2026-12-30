@@ -55,9 +55,9 @@ class ManagingCategoriesTest {
     // @id:categories/managing-categories/moving-changes-past-totals
     @Test
     fun `moves a Category with its past`() {
-        val ledger = ledgerOf(expense("100.00", lastMonth, "podroze"))
+        val ledger = ledgerOf(expense("100.00", lastMonth, "wakacje-i-podroze"))
 
-        val moved = ledger + ledger.categories.getValue("podroze").let { ledger.editCategory(it, CategoryDraft(it.name, transport, it.description), "Anna", NOON) }
+        val moved = ledger + ledger.categories.getValue("wakacje-i-podroze").let { ledger.editCategory(it, CategoryDraft(it.name, transport, it.description), "Anna", NOON) }
 
         val group = moved.lastMonthsGroups().single()
         assertEquals("Transport", group.group.name)
