@@ -166,6 +166,23 @@ class SuggestionsAppTest : WholeAppTest() {
         assertEquals("Orlen" to "paliwo", expensesOnOtherPhone().single().let { it.merchant to it.categoryId })
     }
 
+    // @id:merchants/managing-merchants/needs-an-answer
+    @Test
+    fun `still asks who a similar name is if an Own Transfer that it suggests is an Expense`() {
+        otherUserAdds(expense("50.00", today, "paliwo").copy(merchant = "Orlen"), payment("20.00", "Orlen Paczka"))
+        decisionModel.knows(own = setOf("orlen"))
+        openTransactions()
+        tap("Orlen Paczka")
+        screen.onNodeWithText("Own Transfer").assertIsSelected()
+
+        tap("Expense")
+        screen.onNodeWithText("Someone else").assertIsNotSelected()
+        pickCategory("Inne")
+        tap("Save")
+        see("Pick a Merchant")
+        assertEquals(1, ledgerOnOtherPhone().toReview.size)
+    }
+
     // @id:transactions/manual-entry/takes-the-merchants-category
     @Test
     fun `prefers the Category of a known Merchant, and what the User picks, to a sure Suggestion`() {
