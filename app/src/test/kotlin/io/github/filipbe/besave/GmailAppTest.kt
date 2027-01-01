@@ -7,7 +7,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.filipbe.besave.ledger.NoConnectionException
-import io.github.filipbe.besave.orders.DebugAppException
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -44,10 +43,6 @@ class GmailAppTest : WholeAppTest() {
     fun `says why it cannot connect`() {
         open()
         openSettings()
-
-        gmail.failure = DebugAppException()
-        tap("Connect Gmail")
-        see("Gmail was not connected: This is the debug app, and Google knows only the released BeSave. Connect Gmail there.")
 
         gmail.failure = NoConnectionException(Exception())
         tap("Connect Gmail")

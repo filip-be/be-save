@@ -79,14 +79,3 @@ private suspend fun <T> reachGoogle(work: suspend () -> T): T = try {
 }
 
 private fun ApiException.toIOException() = if (statusCode == NETWORK_ERROR) NoConnectionException(this) else IOException(message, this)
-
-/** Google does not know the debug app, because it has another id and another signature with each build of CI. */
-class DebugAppException : IOException("Google does not know the debug app")
-
-class DebugGmailAccess : GmailAccess {
-    override suspend fun token() = null
-    override suspend fun page() = throw DebugAppException()
-    override fun isAllowed(answer: Intent?) = false
-    override suspend fun forget(token: String) {}
-    override suspend fun revoke(address: String) {}
-}

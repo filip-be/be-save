@@ -87,7 +87,6 @@ private fun describe(problem: GmailProblem): String = when (problem) {
 @Composable
 fun describeGmail(reason: IOException): String = when (reason) {
     is NoConnectionException -> stringResource(R.string.sync_no_connection)
-    is DebugAppException -> stringResource(R.string.gmail_debug_app)
     is GmailNotAllowedException -> stringResource(R.string.gmail_ended)
     else -> reason.message.orEmpty()
 }

@@ -297,6 +297,5 @@
     <string name="disconnect_gmail">Odłącz Gmail</string>
     <string name="gmail_not_connected">Gmail nie został połączony.</string>
     <string name="gmail_not_connected_because">Gmail nie został połączony: %s</string>
-    <string name="gmail_debug_app">To jest aplikacja debug, a Google zna tylko wydaną wersję BeSave. Połącz Gmail w niej.</string>
     <string name="gmail_not_ended_at_google">BeSave nie czyta już Twojego Gmaila, ale zgoda w Google pozostała (%s). Możesz ją usunąć na swoim koncie Google, w połączeniach z innymi aplikacjami.</string>
 </resources>

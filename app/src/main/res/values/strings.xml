@@ -276,6 +276,5 @@
     <string name="disconnect_gmail">Disconnect Gmail</string>
     <string name="gmail_not_connected">Gmail was not connected.</string>
     <string name="gmail_not_connected_because">Gmail was not connected: %s</string>
-    <string name="gmail_debug_app">This is the debug app, and Google knows only the released BeSave. Connect Gmail there.</string>
     <string name="gmail_not_ended_at_google">BeSave no longer reads your Gmail, but the permission at Google remains (%s). You can remove it in your Google Account, under the connections to other apps.</string>
 </resources>

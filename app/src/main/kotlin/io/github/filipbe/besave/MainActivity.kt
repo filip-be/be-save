@@ -28,7 +28,6 @@ import io.github.filipbe.besave.banks.bankToken
 import io.github.filipbe.besave.ledger.AzureFiles
 import io.github.filipbe.besave.ledger.LocalFolder
 import io.github.filipbe.besave.ledger.PhoneLedger
-import io.github.filipbe.besave.orders.DebugGmailAccess
 import io.github.filipbe.besave.orders.Gmail
 import io.github.filipbe.besave.orders.GoogleGmailAccess
 import io.github.filipbe.besave.overview.RefundsCountSetting
@@ -85,8 +84,7 @@ private class AppLockViewModel : ViewModel() {
 private fun beSaveViewModel(context: Context): BeSaveViewModel {
     val phone = PhoneLedger(context.filesDir)
     val banks = banks(context.filesDir)
-    val gmailAccess = if (BuildConfig.DEBUG) DebugGmailAccess() else GoogleGmailAccess(context)
-    val gmail = Gmail(context.filesDir, gmailAccess, "https://gmail.googleapis.com".toHttpUrl())
+    val gmail = Gmail(context.filesDir, GoogleGmailAccess(context), "https://gmail.googleapis.com".toHttpUrl())
     if (BuildConfig.DEBUG) {
         return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks, gmail)
     }
