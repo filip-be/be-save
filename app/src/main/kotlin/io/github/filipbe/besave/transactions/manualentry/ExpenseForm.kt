@@ -59,7 +59,7 @@ fun ExpenseForm(
     onSave: (ExpenseDraft) -> Unit,
 ) {
     var picked by rememberSaveable { mutableStateOf(start) }
-    val draft = ledger.withUsualCategory(picked)
+    val draft = ledger.withUsualCategories(picked)
     var tried by rememberSaveable { mutableStateOf(false) }
     val problems = if (tried) ledger.problemsWith(draft, edited, today()) else emptyList()
 
@@ -91,10 +91,10 @@ fun ExpenseForm(
                         problem = CategoryMissing.takeIf { it in problems },
                         onSaveCategory = onSaveCategory,
                     ) { picked = picked.copy(categoryId = it) }
-                    TextButton({ picked = draft.divided() }) { Text(stringResource(R.string.divide)) }
+                    TextButton({ picked = picked.copy(parts = draft.divided().parts) }) { Text(stringResource(R.string.divide)) }
                 }
             } else {
-                PartsFields(ledger, draft, edited, problems, onSaveCategory) { picked = it }
+                PartsFields(ledger, picked, edited, problems, onSaveCategory) { picked = it }
             }
             problems.filterIsInstance<PartsProblem>().forEach { ProblemText(it) }
 

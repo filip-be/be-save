@@ -27,7 +27,7 @@ data class PartDraft(
     /** Empty if it is the one of the whole Expense. */
     val merchant: String = "",
     val note: String = "",
-    /** The one that [merchant] was when the User opened the form. */
+    /** Null if [merchant] is a new one. */
     val merchantId: String? = null,
 ) : Serializable
 

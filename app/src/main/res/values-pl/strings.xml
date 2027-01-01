@@ -80,7 +80,7 @@
     <string name="divide">Podziel na części</string>
     <string name="parts">Części</string>
     <string name="part_amount">Część %d w PLN</string>
-    <string name="part_merchant">Własny kontrahent (opcjonalnie)</string>
+    <string name="same_as_whole">Ten sam co dla całego wydatku</string>
     <string name="part_note">Własna notatka (opcjonalnie)</string>
     <string name="add_part">Dodaj część</string>
     <string name="remove_part">Usuń część %d</string>

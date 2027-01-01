@@ -28,6 +28,8 @@ import io.github.filipbe.besave.transactions.ProblemText
  *
  * If a [newName] at the bank looks like known Merchants, the User first says whether it is one of them. Only for
  * someone else can they pick from the full list.
+ *
+ * Where a Merchant need not be picked, [ifNone] says what that means, and the list has a way back to it.
  */
 @Composable
 fun MerchantField(
@@ -36,6 +38,7 @@ fun MerchantField(
     id: String?,
     problem: MerchantMissing?,
     newName: String = "",
+    ifNone: String? = null,
     onPick: (name: String, id: String?) -> Unit,
 ) {
     val similar = remember(ledger, newName) { ledger.similarMerchants(newName) }
@@ -54,26 +57,39 @@ fun MerchantField(
         }
         if (similar.isEmpty() || isSomeoneElse) {
             val label = stringResource(R.string.merchant)
-            OutlinedButton({ picking = true }) { Text(if (name.isEmpty()) label else "$label: $name") }
+            val shown = name.ifEmpty { ifNone }
+            OutlinedButton({ picking = true }) { Text(if (shown == null) label else "$label: $shown") }
         }
         problem?.let { ProblemText(it) }
     }
     if (picking) {
-        MerchantList(ledger, id, newName.takeIf { it != name }.orEmpty(), onClose = { picking = false }) { pickedName, pickedId ->
+        MerchantList(ledger, name, id, newName, ifNone, onClose = { picking = false }) { pickedName, pickedId ->
             picking = false
             onPick(pickedName, pickedId)
         }
     }
 }
 
-/** All of them, to be searched. If the right one is missing, the User adds it by the name they searched for, or by the [newName]. */
+/**
+ * All of them, to be searched. If the right one is missing, the User adds it by the name they searched for, or by the
+ * [newName]. The one called [picked] is picked now.
+ */
 @Composable
-private fun MerchantList(ledger: Ledger, pickedId: String?, newName: String, onClose: () -> Unit, onPick: (name: String, id: String?) -> Unit) {
+private fun MerchantList(
+    ledger: Ledger,
+    picked: String,
+    pickedId: String?,
+    newName: String,
+    ifNone: String?,
+    onClose: () -> Unit,
+    onPick: (name: String, id: String?) -> Unit,
+) {
     var typed by rememberSaveable { mutableStateOf("") }
     val found = remember(ledger, typed) { ledger.findMerchants(typed) }
-    val toAdd = if (typed.isBlank()) newName else typed.trim().takeIf(ledger::canAddMerchant).orEmpty()
+    val toAdd = if (typed.isBlank()) newName.takeIf { it != picked }.orEmpty() else typed.trim().takeIf(ledger::canAddMerchant).orEmpty()
 
     NameList(typed, { typed = it }, toAdd, onAdd = { onPick(toAdd, null) }, onClose) {
+        if (ifNone != null && typed.isBlank()) item { FoundName(ifNone, next = null, picked.isEmpty()) { onPick("", null) } }
         items(found, key = { it.id }) { merchant ->
             FoundName(merchant.name, ledger.describeNext(merchant), merchant.id == pickedId) { onPick(merchant.name, merchant.id) }
         }

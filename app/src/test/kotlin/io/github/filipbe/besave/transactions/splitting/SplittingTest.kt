@@ -84,7 +84,7 @@ class SplittingTest {
     // @id:transactions/splitting/adds-up
     @Test
     fun `refuses Parts that do not add up to the grosz`() {
-        fun draftOf(vararg amounts: String) = ExpenseDraft("100", TODAY, parts = amounts.map { draft(it, "inne") })
+        fun draftOf(vararg amounts: String) = ExpenseDraft("100", TODAY, merchant = "Allegro", parts = amounts.map { draft(it, "inne") })
         fun problemsAt(vararg amounts: String) = ledgerOf().problemsWith(draftOf(*amounts), null, TODAY)
 
         assertEquals("40.00", draftOf("60.00", "").left.toString())
@@ -110,7 +110,7 @@ class SplittingTest {
     fun `refuses a Part without an amount above zero or without a Category`() {
         val nothing = draft("0", "inne")
         val uncategorised = draft("100", null)
-        val problems = ledgerOf().problemsWith(ExpenseDraft("100", TODAY, parts = listOf(nothing, uncategorised)), null, TODAY)
+        val problems = ledgerOf().problemsWith(ExpenseDraft("100", TODAY, merchant = "Allegro", parts = listOf(nothing, uncategorised)), null, TODAY)
 
         assertEquals(listOf(PartProblem(nothing.id, AmountProblem.NotAboveZero), PartProblem(uncategorised.id, CategoryMissing)), problems)
     }

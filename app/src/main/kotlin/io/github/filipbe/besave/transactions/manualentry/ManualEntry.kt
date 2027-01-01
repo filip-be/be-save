@@ -51,8 +51,11 @@ fun Ledger.toDraft(expense: Expense) = ExpenseDraft(
     parts = partDraftsOf(expense),
 )
 
-/** As long as the User has picked no Category, it is the one of the Merchant. */
-fun Ledger.withUsualCategory(draft: ExpenseDraft) = draft.copy(categoryId = draft.categoryId ?: usualCategoryId(draft.merchantId))
+/** As long as the User has picked no Category, it is the one of the Merchant. The same goes for each Part. */
+fun Ledger.withUsualCategories(draft: ExpenseDraft) = draft.copy(
+    categoryId = draft.categoryId ?: usualCategoryId(draft.merchantId),
+    parts = draft.parts.map { it.copy(categoryId = it.categoryId ?: usualCategoryId(it.merchantId)) },
+)
 
 /** Everything that keeps a new Expense, or an edit of [edited], from being saved. */
 fun Ledger.problemsWith(draft: ExpenseDraft, edited: Expense?, today: LocalDate): List<Problem> = listOfNotNull(

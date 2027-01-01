@@ -1,14 +1,11 @@
 package io.github.filipbe.besave
 
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextReplacement
 import io.github.filipbe.besave.banks.importing.recognise
 import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.ledger.Ledger
@@ -78,13 +75,48 @@ class SplittingAppTest : WholeAppTest() {
         tap("Save")
         see("The Parts are 10.00 PLN more than the Expense")
         fill("Part 1 in PLN", "50")
-        fill("Its own Merchant (optional)", at = 0, "Mydlarnia")
+        openMerchantOfPart(1)
+        addMerchantToList("Mydlarnia")
         tap("Save")
 
         val expense = expensesOnOtherPhone().single()
         assertEquals(listOf("50.00" to "Mydlarnia", "40.00" to ""), expense.parts.map { it.amountPLN.toString() to it.merchant })
         assertEquals(order.parts.map { it.id }, expense.parts.map { it.id })
         see("Mydlarnia")
+    }
+
+    // @id:transactions/splitting/merchant-of-a-part
+    @Test
+    fun `gives a Part the Merchant of the whole Expense, unless the User picks another one`() {
+        otherUserAdds(expense("100.00", today, "zakupy-spozywcze").copy(merchant = "Allegro"), expense("5.00", yesterday, "kosmetyki").copy(merchant = "Mydlarnia"))
+        open()
+        openOrder()
+        tap("Edit")
+        tap("Divide into Parts")
+        fill("Part 1 in PLN", "60")
+        tap("Take the remaining 40.00 PLN")
+        tap("Add a Part")
+        fill("Part 2 in PLN", "30")
+        tap("Take the remaining 10.00 PLN")
+
+        // The third one is at Mydlarnia for a moment, and the second one stays there.
+        for (part in listOf(2, 2)) {
+            openMerchantOfPart(part)
+            tap("Mydlarnia")
+        }
+        screen.onAllNodesWithText("Category: Kosmetyki").assertCountEquals(2)
+        tap("Merchant: Mydlarnia")
+        tap("Same as the whole Expense")
+        screen.onAllNodesWithText("Category: Kosmetyki").assertCountEquals(1)
+        pickCategory("Hobby")
+        openMerchantOfPart(1)
+        addMerchantToList("Kokos")
+        tap("Save")
+
+        val parts = expensesOnOtherPhone().single { it.parts.isNotEmpty() }.parts
+        assertEquals(listOf("Kokos" to "zakupy-spozywcze", "Mydlarnia" to "kosmetyki", "" to "hobby"), parts.map { it.merchant to it.categoryId })
+        assertEquals("zakupy-spozywcze", next("Kokos"))
+        for (text in listOf("Kokos", "Mydlarnia")) see(text)
     }
 
     // @id:transactions/splitting/during-a-review
@@ -253,8 +285,11 @@ class SplittingAppTest : WholeAppTest() {
 
     private fun goBack() = screen.onNodeWithContentDescription("Back").performClick()
 
-    private fun fill(label: String, at: Int, text: String) =
-        screen.onAllNodes(hasText(label) and hasSetTextAction())[at].performTextReplacement(text)
+    /** Of the Part with this [number] among those at the Merchant of the whole Expense. */
+    private fun openMerchantOfPart(number: Int) {
+        screen.onAllNodesWithText("Merchant: Same as the whole Expense")[number - 1].performClick()
+        screen.waitForIdle()
+    }
 
     private fun next(name: String) = (ledgerOnOtherPhone().recognise(bankTransaction("5.00", name)) as Expense?)?.categoryId
 }

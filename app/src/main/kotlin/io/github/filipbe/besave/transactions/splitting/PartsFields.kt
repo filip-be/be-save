@@ -20,12 +20,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.merchants.MerchantField
+import io.github.filipbe.besave.merchants.usualCategoryId
 import io.github.filipbe.besave.transactions.AmountField
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryField
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.Expense
-import io.github.filipbe.besave.transactions.NameField
 import io.github.filipbe.besave.transactions.Part
 import io.github.filipbe.besave.transactions.PartProblem
 import io.github.filipbe.besave.transactions.PartsProblem
@@ -33,7 +34,6 @@ import io.github.filipbe.besave.transactions.Problem
 import io.github.filipbe.besave.transactions.describe
 import io.github.filipbe.besave.transactions.formatPLN
 import io.github.filipbe.besave.transactions.manualentry.ExpenseDraft
-import io.github.filipbe.besave.transactions.manualentry.suggestedMerchants
 import io.github.filipbe.besave.transactions.refunds.refundsOf
 import java.math.BigDecimal
 import java.time.Instant
@@ -94,16 +94,17 @@ private fun PartFields(
         if (rest != null && rest.signum() > 0) {
             TextButton({ onChange(part.copy(amount = rest.toPlainString())) }) { Text(stringResource(R.string.part_takes_rest, rest.formatPLN())) }
         }
+        MerchantField(ledger, part.merchant, part.merchantId, problem = null, ifNone = stringResource(R.string.same_as_whole)) { name, id ->
+            onChange(part.copy(merchant = name, merchantId = id))
+        }
         CategoryField(
             ledger = ledger,
             forIncome = false,
             editedId = editedCategoryId,
-            pickedId = part.categoryId,
+            pickedId = part.categoryId ?: ledger.usualCategoryId(part.merchantId),
             problem = CategoryMissing.takeIf { it in problems },
             onSaveCategory = onSaveCategory,
         ) { onChange(part.copy(categoryId = it)) }
-        val suggestions = remember(ledger, part.merchant) { ledger.suggestedMerchants(part.merchant) }
-        NameField(stringResource(R.string.part_merchant), part.merchant, suggestions) { onChange(part.copy(merchant = it)) }
         OutlinedTextField(
             value = part.note,
             onValueChange = { onChange(part.copy(note = it)) },

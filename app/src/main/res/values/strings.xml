@@ -81,7 +81,7 @@
     <string name="divide">Divide into Parts</string>
     <string name="parts">Parts</string>
     <string name="part_amount">Part %d in PLN</string>
-    <string name="part_merchant">Its own Merchant (optional)</string>
+    <string name="same_as_whole">Same as the whole Expense</string>
     <string name="part_note">Its own note (optional)</string>
     <string name="add_part">Add a Part</string>
     <string name="remove_part">Remove Part %d</string>

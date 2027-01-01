@@ -4,7 +4,7 @@ One payment often covers things from different Categories, such as toilet paper 
 
 ## How it works
 
-A User divides an Expense into two or more Parts, by hand or in a [Review](../banks/reviewing.md). Each Part has an amount, a Category and, if the User likes, its own Merchant and note. BeSave shows how much is left to divide, and offers it as the amount of a Part that has none yet.
+A User divides an Expense into two or more Parts, by hand or in a [Review](../banks/reviewing.md). Each Part has an amount, a Category and, if the User likes, a note. Its Merchant is the one of the whole Expense, unless the User [picks or adds](manual-entry.md) another one, which also gives the Part its Category as long as the User has picked none. In the same list they can go back to that of the whole Expense. BeSave shows how much is left to divide, and offers it as the amount of a Part that has none yet.
 
 The Expense stays one Transaction with the amount that the bank reported. The Transactions list it once, with the Categories of its Parts, and the Overview counts each Part in its own Category. Joining the Parts again gives the Expense one Category.
 
