@@ -40,6 +40,7 @@ import io.github.filipbe.besave.transactions.manualentry.newExpense
 import io.github.filipbe.besave.transactions.manualentry.toDraft
 import io.github.filipbe.besave.transactions.manualentry.withUsualCategories
 import io.github.filipbe.besave.transactions.splitting.partDraftsOf
+import io.github.filipbe.besave.transactions.splitting.withPart
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
@@ -214,6 +215,25 @@ class OrderTest {
         assertEquals(soap.id, (phone.ledger + phone.ledger.decide(before, moved, NOON)).merchantNamed("MYDLARNIA SP. Z O.O.")?.id)
         val fromNowOn = phone.ledger + phone.ledger.decide(before, moved, NOON, partsFromNowOn = mapOf(question.partId!! to emptySet()))
         assertEquals("Zdrowa Spiżarnia", fromNowOn.merchantNamed("MYDLARNIA SP. Z O.O.")?.name)
+    }
+
+    /** As long as its Part was at the Merchant of the whole Expense, nobody said anything about the seller. */
+    @Test
+    fun `asks about a seller whose Part gets the Merchant that the whole Expense had`() {
+        val payment = bankTransaction("100.00", "Allegro")
+        val known = pantryKnown + listOf("Mydlarnia" to COSMETICS, "Lidl" to FOOD).map { (name, categoryId) -> start.addMerchant(listOf(name), name, categoryId, "Anna", NOON) }.reduce(Ledger::plus)
+        val phone = phoneWith(known + ledgerWith(listOf(payment, order(payment, "Mydlarnia" to "60.00", "Zdrowa Spiżarnia" to "40.00"))))
+        val lidl = phone.ledger.merchantNamed("Lidl")!!
+        fun ExpenseDraft.withPantryAt(merchant: String, id: String?) = withPart(parts.single { it.amount == "40.00" }.copy(merchant = merchant, merchantId = id))
+
+        val imported = phone.ledger.expenses.getValue(payment.id)
+        val draft = phone.ledger.toDraft(imported)
+        val allAtLidl = draft.copy(merchant = "Lidl", merchantId = lidl.id).withPantryAt("", null)
+        phone.add(phone.ledger.decide(imported, newExpense(allAtLidl, "Anna", NOON), NOON))
+
+        val apart = newExpense(draft.withPantryAt("Lidl", lidl.id), "Anna", NOON)
+        val question = phone.ledger.questionsAbout(phone.ledger.expenses.getValue(payment.id), apart, NOON).single()
+        assertEquals("Zdrowa Spiżarnia" to "Lidl", question.name to question.merchant)
     }
 
     /** They have the bank's name, like the shared one, but nobody knows who got them. */

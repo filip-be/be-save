@@ -28,8 +28,10 @@ private fun Ledger.unchanged(before: Dated?, expense: Expense, part: Part): Part
 /** Who gets this [part] of its own, or null if it goes to the Merchant of the whole [expense]. */
 private fun Ledger.payeeOf(before: Dated?, expense: Expense, part: Part): Payee? {
     if (part.merchant.isBlank()) return null
-    val earlier = (before as? Expense)?.parts?.find { it.id == part.id }?.let(before::shareOf)
-    return payeeOf(expense.shareOf(part), earlier, name = sellerOfPart(before?.id, part.id))
+    val seller = sellerOfPart(before?.id, part.id)
+    // As long as it went along with the whole Expense, it said nothing about its seller.
+    val earlier = (before as? Expense)?.parts?.find { it.id == part.id }?.let { before.shareOf(it.copy(merchant = it.merchant.ifBlank { seller })) }
+    return payeeOf(expense.shareOf(part), earlier, name = seller)
 }
 
 /** What a [part], which replaces something in [before], would change about the next payments. */
