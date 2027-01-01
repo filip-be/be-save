@@ -155,7 +155,7 @@ private fun Ledger.suggestionAbout(waiting: Waiting, answers: Answers): Suggesti
 }
 
 /** What only a User can answer, so that a Suggestion is not sure. */
-enum class OpenQuestion { NoAmount, AlwaysAsk, NoMerchant, NameInDoubt, FitsNowhereElse, PerhapsRefund, OthersWithSameName, ReviewAsks }
+enum class OpenQuestion { NoAmount, AlwaysAsk, NoName, NameInDoubt, FitsNowhereElse, PerhapsRefund, OthersWithSameName, ReviewAsks }
 
 /** What the Review asks about a [suggestion], or null if nothing. The trial log needs to know which one it is. */
 fun Ledger.openQuestion(suggestion: Suggestion, namesInDoubt: Set<String>): OpenQuestion? {
@@ -166,7 +166,7 @@ fun Ledger.openQuestion(suggestion: Suggestion, namesInDoubt: Set<String>): Open
         waiting.first.amountPLN == null -> OpenQuestion.NoAmount
         suggestion.asksAlways -> OpenQuestion.AlwaysAsk
         // Every Expense has a Merchant, and every Income a Payer, and nobody says which one.
-        waiting.name.isBlank() && suggestion.decision in setOf(Decision.Expense, Decision.Income) -> OpenQuestion.NoMerchant
+        waiting.name.isBlank() && suggestion.decision in setOf(Decision.Expense, Decision.Income) -> OpenQuestion.NoName
         waiting.name in namesInDoubt && suggestion.decision != Decision.OwnTransfer -> OpenQuestion.NameInDoubt
         // "Fits nowhere else" is also what the model says about money back from any shop.
         suggestion.decision == Decision.Income && suggestion.categories.first().id == OTHER_INCOME_CATEGORY_ID -> OpenQuestion.FitsNowhereElse

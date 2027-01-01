@@ -176,7 +176,7 @@ class TrialLogTest : WholeAppTest() {
         tap("Paliwo")
         addMerchant("Stacja Kleofasa")
         tap("Save")
-        assertDecided("payment=", "suggested=expense sure=no rule=no-merchant basis=name", "first=paliwo:0.950", "answer=same via=review")
+        assertDecided("payment=", "suggested=expense sure=no rule=no-name basis=name", "first=paliwo:0.950", "answer=same via=review")
         assertFalse("Kleofasa" in log()!!)
     }
 

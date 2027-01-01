@@ -95,7 +95,7 @@ A `decided` says:
 | `way` | `out` or `in` |
 | `suggested` | `expense`, `income`, `refund`, `own-transfer`, `always-ask`, or `none` if there was no Suggestion |
 | `sure` | Whether BeSave was sure |
-| `rule` | Why it could not be sure, whatever the model said: `no-amount`, `always-ask`, `no-merchant`, `name-in-doubt`, `fits-nowhere-else`, `perhaps-refund`, `others-with-same-name`, `review-asks`. If it was not sure and there is no `rule`, a probability was too low, `first` and `by-name` differ, or several Expenses fit the Refund. |
+| `rule` | Why it could not be sure, whatever the model said: `no-amount`, `always-ask`, `no-name`, `name-in-doubt`, `fits-nowhere-else`, `perhaps-refund`, `others-with-same-name`, `review-asks`. If it was not sure and there is no `rule`, a probability was too low, `first` and `by-name` differ, or several Expenses fit the Refund. |
 | `basis` | What it goes by: for the model `name`, `order` or `shop-email`, and without it `refund-notice`, `same-merchant` (a Refund) or `same-account` (an Own Transfer) |
 | `kind` | How likely the model found it that this is an Expense or Income, or an Own Transfer, whichever was suggested. It is what `SURE_KIND` is compared with. It is missing if an email says that it was spent. |
 | `first`, `second`, `third` | The three Categories with their probabilities. `first` is what `SURE_CATEGORY` is compared with. |
@@ -116,7 +116,7 @@ A `decided` says:
 To find both:
 
 1. Take the `decided` lines that have `kind` or `first`. The others come from rules without the model (`basis` `refund-notice`, `same-merchant` or `same-account`), and no threshold changes them.
-2. Leave out lines with a `rule`, because no threshold makes them sure. Those with `fits-nowhere-else` and `perhaps-refund` are often wrong and would raise the thresholds for nothing. If too few lines are left, those with `no-merchant`, `name-in-doubt`, `others-with-same-name` and `review-asks` still show how good the model is.
+2. Leave out lines with a `rule`, because no threshold makes them sure. Those with `fits-nowhere-else` and `perhaps-refund` are often wrong and would raise the thresholds for nothing. If too few lines are left, those with `no-name`, `name-in-doubt`, `others-with-same-name` and `review-asks` still show how good the model is.
 3. Leave out lines with `via=one-by-one` and `payments` above 1. The User took one payment out, and the others get a line of their own. The last one has `payments=1` and stays.
 4. Put in what the User corrected. Look for later `corrected` lines with `by=user`, the same `payment` or else the same `merchant`, and a `from` that is the `saved` of the line. If their `payments` add up to at least its `decided`, the last `to` counts in place of `saved`. If they are fewer, only those were different, and the line stays as it is. `by=besave` is about later payments that BeSave put there by itself, and says nothing about the Suggestion.
 5. For `SURE_KIND`, take the lines with `kind`, without those with `saved` `dismissed` or `deleted`. It was right if `suggested` and `saved` are the same kind, where `divided` and `always-ask` count as `expense`, because the money was spent. `answer` does not know that, and says `other-kind` for them. An Income that was a Refund was wrong.
