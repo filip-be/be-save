@@ -113,7 +113,7 @@ fun ReviewScreen(
             val merchant = known?.nameFor(bankTransaction.name) ?: if (isAsked) "" else name
             val start = edited?.let(ledger::toDraft) ?: ExpenseDraft(amount, date, merchant = merchant, merchantId = known?.id)
             ExpenseForm(ledger, edited, today, start, newName, onSaveCategory) { draft ->
-                save(draft != start || edited == null) { user, now -> newExpense(draft, user, now) }
+                save(draft != start || edited == null) { user, now -> newExpense(draft, user, now).copy(onlyThis = separately) }
             }
         }
 

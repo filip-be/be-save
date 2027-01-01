@@ -339,7 +339,7 @@ fun LedgerScreens(
                                 similar = remember(reviews, review) { reviews.similarTo(review) },
                                 onSaveCategory = model::save,
                                 onOpen = { open(Screen.Review(it.version, decisionsAbout(it).first(), separately = true)) },
-                                onAskAlways = { names, known -> finish(screen) { model.save { user, now -> askAbout(names, known, user, now) } } },
+                                onAskAlways = { names, name, known -> finish(screen) { model.save { user, now -> askAbout(names, known, user, now, name) } } },
                                 onDecide = { bankTransactions, decide -> saveForm(screen, bankTransactions.first(), bankTransactions.drop(1), decide) },
                             )
                         }

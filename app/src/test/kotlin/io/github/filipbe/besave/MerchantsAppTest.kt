@@ -249,15 +249,17 @@ class MerchantsAppTest : WholeAppTest() {
         tap("EMPIK GO (1)")
         tap("Always ask me")
         screen.onNodeWithText("Category").assertDoesNotExist()
+        tap("Merchant: Empik")
+        addMerchantToList("Salony Empik")
         tap("Save")
 
         tap("9.00 PLN")
         pickCategory("Hobby")
         tap("Save")
-        assertEquals(listOf("hobby"), expensesAt().map { it.second })
+        assertEquals(listOf("Salony Empik" to "hobby"), expensesAt())
         assertEquals(3, ledgerOnOtherPhone().toReview.size)
-        openMerchant("Empik")
-        see("EMPIK GO")
+        openMerchant("Salony Empik")
+        for (name in listOf("Empik", "EMPIK GO")) see(name)
     }
 
     private fun openOrlenPaczka() {
@@ -266,7 +268,7 @@ class MerchantsAppTest : WholeAppTest() {
         otherUserAdds(bankTransaction("7.00", "Orlen Paczka", day = yesterday))
         open()
         tap("Transactions")
-        tap("7.00 PLN")
+        tap("Orlen Paczka")
     }
 
     /** The question is then the only place for the Merchant. */

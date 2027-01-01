@@ -50,11 +50,11 @@ fun Ledger.giveNames(names: List<String>, merchant: Merchant, user: String, now:
     names.distinctBy(::nameId).fold(Ledger()) { all, name -> all + giveName(name, merchant.id, user, now) }
 
 /**
- * The new [names] belong to [known], or else to a new Merchant, which always asks. So each of their payments is decided
- * on its own.
+ * The new [names] belong to [known], or else to a new Merchant called [name], which always asks. So each of their
+ * payments is decided on its own.
  */
-fun Ledger.askAbout(names: List<String>, known: Merchant?, user: String, now: Instant): Ledger =
-    if (known == null) addMerchant(names, names.first(), categoryId = null, user, now) else saved(known) + giveNames(names, known, user, now)
+fun Ledger.askAbout(names: List<String>, known: Merchant?, user: String, now: Instant, name: String = names.first()): Ledger =
+    if (known == null) addMerchant(names + name, name, categoryId = null, user, now) else saved(known) + giveNames(names, known, user, now)
 
 /** The first of [names] gives it its id. Without a Category, it always asks. */
 fun Ledger.addMerchant(names: List<String>, name: String, categoryId: String?, user: String, now: Instant): Ledger {

@@ -28,14 +28,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.BankTransaction
-import io.github.filipbe.besave.categories.isActive
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.merchants.AlwaysAskSwitch
 import io.github.filipbe.besave.merchants.Merchant
+import io.github.filipbe.besave.merchants.MerchantField
 import io.github.filipbe.besave.merchants.merchant
+import io.github.filipbe.besave.merchants.similarMerchants
+import io.github.filipbe.besave.merchants.usualCategoryId
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.transactions.CategoryField
 import io.github.filipbe.besave.transactions.CategoryMissing
+import io.github.filipbe.besave.transactions.MerchantMissing
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.NameField
 import io.github.filipbe.besave.transactions.Transaction
@@ -44,12 +47,11 @@ import io.github.filipbe.besave.transactions.income.newIncome
 import io.github.filipbe.besave.transactions.income.suggestedPayers
 import io.github.filipbe.besave.transactions.manualentry.ExpenseDraft
 import io.github.filipbe.besave.transactions.manualentry.newExpense
-import io.github.filipbe.besave.transactions.manualentry.suggestedMerchants
 import java.time.Instant
 
 /**
  * Decides all waiting Bank Transactions of a Merchant or Payer at once, and those of [similar] new names that the User
- * ticks. One that is different can be opened. [onAskAlways] gets the names of a Merchant that always asks.
+ * ticks. One that is different can be opened. [onAskAlways] gets the names of a Merchant that always asks, and its name.
  */
 @Composable
 fun JointReviewScreen(
@@ -58,30 +60,35 @@ fun JointReviewScreen(
     similar: List<JointReview>,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onOpen: (BankTransaction) -> Unit,
-    onAskAlways: (names: List<String>, known: Merchant?) -> Unit,
+    onAskAlways: (names: List<String>, name: String, known: Merchant?) -> Unit,
     onDecide: (List<BankTransaction>, decide: (user: String, now: Instant) -> Transaction) -> Unit,
 ) = Column(Modifier.fillMaxSize().imePadding()) {
     val decisions = decisionsAbout(review.bankTransactions.first()) - Decision.Refund // Each belongs to its own Expense.
     var decision by rememberSaveable { mutableStateOf(decisions.first()) }
-    var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
-    var name by rememberSaveable { mutableStateOf(review.name) }
-    // Null until the User answers, and empty if it is none of them.
-    var answer by rememberSaveable { mutableStateOf<String?>(null) }
+    val isNewMerchant = decision == Decision.Expense && review.merchant == null
+    // If a new name looks like known Merchants, the User first says whether it is one of them.
+    var name by rememberSaveable { mutableStateOf(if (isNewMerchant && ledger.similarMerchants(review.name).isNotEmpty()) "" else review.name) }
+    var merchantId by rememberSaveable { mutableStateOf(review.merchant?.id) }
+    var pickedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var ticked by rememberSaveable { mutableStateOf(emptySet<String>()) }
     var alwaysAsk by rememberSaveable { mutableStateOf(false) }
     var tried by rememberSaveable { mutableStateOf(false) }
 
     val isExpense = decision == Decision.Expense
-    val same = answer?.let(ledger::merchant)
-    val asks = isExpense && (same?.alwaysAsk ?: alwaysAsk)
+    val categoryId = pickedCategoryId ?: ledger.usualCategoryId(merchantId)
+    val known = merchantId?.let(ledger::merchant)
+    val asks = isNewMerchant && (known?.alwaysAsk ?: alwaysAsk)
     val bankTransactions = review.bankTransactions + similar.filter { isExpense && it.id in ticked }.flatMap { it.bankTransactions }
-    val isMissing = categoryId == null && !asks && decision != Decision.OwnTransfer
+    val problems = listOfNotNull(
+        MerchantMissing.takeIf { isExpense && name.isEmpty() },
+        CategoryMissing.takeIf { categoryId == null && !asks && decision != Decision.OwnTransfer },
+    )
 
     fun decide(user: String, now: Instant): Transaction {
         val first = bankTransactions.first()
         val amount = first.amountPLN!!.toPlainString()
         return when (decision) {
-            Decision.Expense -> newExpense(ExpenseDraft(amount, first.date, categoryId, name), user, now).copy(merchantId = same?.id)
+            Decision.Expense -> newExpense(ExpenseDraft(amount, first.date, categoryId, name, merchantId = merchantId), user, now)
             Decision.Income -> newIncome(IncomeDraft(amount, first.date, categoryId, name), user, now)
             Decision.OwnTransfer -> newOwnTransfer(OwnTransferDraft(amount, first.date, first.name), review.direction, user, now)
             Decision.Refund -> error("Refunds are decided one by one")
@@ -93,12 +100,11 @@ fun JointReviewScreen(
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(review.name, style = MaterialTheme.typography.titleLarge)
                 Choices(decisions.map { it to labelOf(it) }, { it == decision }) { decision = it }
-                if (isExpense && review.merchant == null) {
-                    SimilarMerchants(ledger, review.name, answer) {
-                        answer = it
-                        val known = ledger.merchant(it)
-                        name = known?.name ?: review.name
-                        categoryId = known?.categoryId?.takeIf(ledger::isActive) ?: categoryId
+                if (isExpense) {
+                    val newName = if (isNewMerchant) review.name else ""
+                    MerchantField(ledger, name, merchantId, MerchantMissing.takeIf { tried && it in problems }, newName) { pickedName, id ->
+                        name = pickedName
+                        merchantId = id
                     }
                 }
                 if (!asks && decision != Decision.OwnTransfer) {
@@ -107,14 +113,16 @@ fun JointReviewScreen(
                         forIncome = !isExpense,
                         editedId = null,
                         pickedId = categoryId,
-                        problem = CategoryMissing.takeIf { tried && isMissing },
+                        problem = CategoryMissing.takeIf { tried && it in problems },
                         onSaveCategory = onSaveCategory,
-                    ) { categoryId = it }
-                    val suggestions = remember(ledger, name, isExpense) { if (isExpense) ledger.suggestedMerchants(name) else ledger.suggestedPayers(name) }
-                    NameField(stringResource(if (isExpense) R.string.merchant else R.string.payer), name, suggestions) { name = it }
+                    ) { pickedCategoryId = it }
                 }
-                if (isExpense && review.merchant == null) {
-                    if (same == null) AlwaysAskSwitch(alwaysAsk) { alwaysAsk = it } else if (asks) Text(stringResource(R.string.always_ask_why))
+                if (decision == Decision.Income) {
+                    val suggestions = remember(ledger, name) { ledger.suggestedPayers(name) }
+                    NameField(stringResource(R.string.payer), name, suggestions) { name = it }
+                }
+                if (isNewMerchant) {
+                    if (known == null) AlwaysAskSwitch(alwaysAsk) { alwaysAsk = it } else if (asks) Text(stringResource(R.string.always_ask_why))
                 }
             }
         }
@@ -135,7 +143,11 @@ fun JointReviewScreen(
     Button(
         onClick = {
             tried = true
-            if (asks) onAskAlways(bankTransactions.map { it.name }, same) else if (!isMissing) onDecide(bankTransactions, ::decide)
+            when {
+                problems.isNotEmpty() -> {}
+                asks -> onAskAlways(bankTransactions.map { it.name }, name, known)
+                else -> onDecide(bankTransactions, ::decide)
+            }
         },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) { Text(stringResource(R.string.save)) }

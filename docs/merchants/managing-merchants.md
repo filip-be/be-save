@@ -29,7 +29,7 @@ Some names do not say what was bought, such as Allegro or PayU. Their Merchants 
 - BeSave never joins names by itself.
 - Every new Expense has a Merchant.
 - A Merchant is renamed only in the list of Merchants. In a Review, an edit or a new Expense, a User picks a Merchant or adds one, see [Manual entry](../transactions/manual-entry.md).
-- A Merchant that a User picks for a new name gets that name for good, whether BeSave asked about it or not.
+- A Merchant that a User picks for a new name gets that name for good, whether BeSave asked about it or not, unless they decide only one payment [separately](../banks/reviewing.md).
 - A name that was taken out belongs to nobody, and what was decided about it before no longer counts. So its next payment waits for a Review.
 - "Only this one" does not undo what was decided before. The next payments still follow that.
 - The list leaves out Merchants that were joined with another one.

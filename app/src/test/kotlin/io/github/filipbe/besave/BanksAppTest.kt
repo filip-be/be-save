@@ -931,6 +931,24 @@ class BanksAppTest : WholeAppTest() {
         assertEquals("hobby", (ledgerOnOtherPhone().recognise(bankTransaction("5.00", "Decathlon")) as Expense).categoryId)
     }
 
+    // @id:banks/reviewing/separate-decision-teaches-nothing
+    @Test
+    fun `leaves the name at the bank alone when one payment goes to another Merchant`() {
+        otherUserAdds(expense("20.00", yesterday, "prezenty").copy(merchant = "Lidl"), *threeTo("Decathlon"))
+        open()
+        tap("Transactions")
+        tap("Decathlon")
+        tap("2.00 PLN")
+        tap("Merchant: Decathlon")
+        tap("Lidl")
+        see("Category: Prezenty")
+        tap("Save")
+
+        see("Merchant: Decathlon")
+        assertEquals(listOf("Lidl", "Lidl"), expensesOnOtherPhone().map { it.merchant })
+        assertEquals(2, ledgerOnOtherPhone().toReview.size)
+    }
+
     // @id:banks/reviewing/reviews-a-payer
     @Test
     fun `decides all money from a new Payer at once`() {
@@ -961,7 +979,8 @@ class BanksAppTest : WholeAppTest() {
         screen.onNodeWithText("7.00 PLN").assertDoesNotExist()
         tap("ZABKA Z2 (1)")
         see("7.00 PLN")
-        fill("Merchant (optional)", "Żabka")
+        tap("Merchant: ZABKA Z1")
+        addMerchantToList("Żabka")
         pickCategory("Zakupy spożywcze")
         tap("Save")
 
