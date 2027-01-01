@@ -11,6 +11,7 @@ import io.github.filipbe.besave.ledger.nextSavedAt
 import io.github.filipbe.besave.merchants.alwaysAsks
 import io.github.filipbe.besave.merchants.giveNames
 import io.github.filipbe.besave.merchants.isNewName
+import io.github.filipbe.besave.merchants.isPaidTo
 import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.merchantOf
 import io.github.filipbe.besave.merchants.payTo
@@ -26,6 +27,9 @@ import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.amountProblem
 import io.github.filipbe.besave.transactions.newestFirst
 import io.github.filipbe.besave.transactions.parseAmount
+import io.github.filipbe.besave.transactions.splitting.isDivided
+import io.github.filipbe.besave.transactions.splitting.payParts
+import io.github.filipbe.besave.transactions.splitting.shareOf
 import io.github.filipbe.besave.transactions.toLedgerAmount
 import java.io.Serializable
 import java.time.Instant
@@ -55,7 +59,7 @@ fun decisionIn(transaction: Transaction) = when (transaction) {
 fun Ledger.refundableExpenses(name: String, date: LocalDate): List<Expense> {
     val merchant = merchantNamed(name)
     return expenses.values.filter { it.date <= date }.newestFirst().filterIsInstance<Expense>()
-        .sortedByDescending { merchant != null && merchantOf(it)?.id == merchant.id }
+        .sortedByDescending { merchant != null && isPaidTo(merchant, it) }
 }
 
 /** What a User filled in for an Own Transfer. Serializable, so that Android can restore a half-filled form. */
@@ -93,6 +97,9 @@ fun newOwnTransfer(draft: OwnTransferDraft, direction: Direction, user: String, 
  *
  * The Bank Transactions [alike] get the same decision, and their new names belong to the same Merchant. So do the others
  * that wait with the same name, unless it is for [onlyThis] one.
+ *
+ * Dividing an Expense always decides only that one. [partsFromNowOn] are the ids of the Parts whose Merchants get their
+ * Category from now on, each with the Categories whose others like it change too, see [questionsAbout].
  */
 fun Ledger.decide(
     before: Dated?,
@@ -101,7 +108,10 @@ fun Ledger.decide(
     onlyThis: Boolean = false,
     othersFrom: Set<String> = emptySet(),
     alike: List<BankTransaction> = emptyList(),
+    partsFromNowOn: Map<String, Set<String>> = emptyMap(),
 ): Ledger {
+    if (decision is Expense && decision.isDivided) return decideDivided(before, decision, now, partsFromNowOn)
+
     val user = decision.savedBy
     val (content, taught) = withWhatItTeaches(before, decision, onlyThis, now)
     val decided = if (before == null) content else content.about(before, datedVersions.nextSavedAt(before.id, now))
@@ -113,6 +123,16 @@ fun Ledger.decide(
 
     val changes = merchants + ledgerWith(decidedToo + decided)
     return if (onlyThis) changes else changes + (this + changes).changeOthersLike(decided, othersFrom, user)
+}
+
+private fun Ledger.decideDivided(before: Dated?, decision: Expense, now: Instant, partsFromNowOn: Map<String, Set<String>>): Ledger {
+    val user = decision.savedBy
+    val (whole, taught) = withWhatItTeaches(before, decision, onlyThis = true, now)
+    val (content, taughtByParts) = (this + taught).payParts(before, (whole as Expense).copy(onlyThis = true), partsFromNowOn.keys, user, now)
+    val decided = if (before == null) content else content.about(before, datedVersions.nextSavedAt(before.id, now)) as Expense
+    return decided.parts.fold(taught + taughtByParts + ledgerWith(listOf(decided))) { changes, part ->
+        changes + (this + changes).changeOthersLike(decided.shareOf(part), partsFromNowOn[part.id].orEmpty(), user)
+    }
 }
 
 /** The [decision] with its Merchant and whether it is for only one, and what it changes about Merchants. */

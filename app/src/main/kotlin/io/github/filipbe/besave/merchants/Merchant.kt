@@ -14,6 +14,7 @@ import io.github.filipbe.besave.ledger.Version
 import io.github.filipbe.besave.ledger.idFrom
 import io.github.filipbe.besave.ledger.latestLast
 import io.github.filipbe.besave.transactions.Expense
+import io.github.filipbe.besave.transactions.splitting.shares
 import java.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -87,6 +88,9 @@ fun Ledger.merchantOf(expense: Expense): Merchant? {
     return expense.merchantId?.let(::merchant) ?: merchant(nameId(name)) ?: merchantNamed(name)
 }
 
+/** Whether an [expense], or a Part of it, was paid to this [merchant]. */
+fun Ledger.isPaidTo(merchant: Merchant, expense: Expense) = (expense.shares + expense).any { merchantOf(it)?.id == merchant.id }
+
 /** The Category that an Expense at the Merchant gets, or null if a User has to pick one. */
 fun Ledger.usualCategoryId(merchantId: String?): String? = merchantId?.let(::merchant)?.categoryId?.takeIf(::isActive)
 
@@ -120,7 +124,7 @@ fun Ledger.merchantCalled(name: String): Merchant? =
 fun Ledger.findMerchants(typed: String): List<Merchant> {
     fun String.fits() = contains(typed.trim(), ignoreCase = true)
     val fitting = merchantNames.values.filter { it.name.fits() }.mapNotNull { merchantNamed(it.name)?.id }.toSet() + merchantCalled(typed)?.id
-    val uses = expenses.values.groupingBy { merchantOf(it)?.id }.eachCount()
+    val uses = expenses.values.flatMap { (it.shares + it).map { share -> merchantOf(share)?.id }.distinct() }.groupingBy { it }.eachCount()
     return sortedMerchants().filter { it.name.fits() || it.id in fitting }.sortedByDescending { uses[it.id] ?: 0 }
 }
 

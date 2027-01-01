@@ -20,6 +20,7 @@ A switch decides when Refunds count: with the purchase, which shows what things 
 - A custom Period includes its first and last day.
 - Refunds are always subtracted. A total can fall below zero, mostly when Refunds count on the day the money came back.
 - Retired Categories count like any other.
+- A [divided](../transactions/splitting.md) Expense is listed in each Category of its Parts, with only what counts there. So is a Refund of all of it.
 - Bars show only spending, and count only the days inside the Period.
 - What is left is Income minus spending, and can fall below zero.
 

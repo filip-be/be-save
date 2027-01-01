@@ -27,6 +27,8 @@ import io.github.filipbe.besave.banks.reviewing.BankDetails
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.transactions.history.HistoryList
 import io.github.filipbe.besave.transactions.refunds.refundsOf
+import io.github.filipbe.besave.transactions.splitting.PartRow
+import io.github.filipbe.besave.transactions.splitting.isDivided
 
 /** One Transaction with all its details and its History. */
 @Composable
@@ -46,7 +48,7 @@ fun TransactionScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(transaction.amountPLN.formatPLN(), style = MaterialTheme.typography.displaySmall)
-        Text(ledger.categoryOf(transaction)?.name ?: stringResource(R.string.own_transfer), style = MaterialTheme.typography.titleMedium)
+        Text(ledger.titleOf(transaction), style = MaterialTheme.typography.titleMedium)
         Text(transaction.date.format())
         val details = when (transaction) {
             is Expense -> listOf(ledger.otherSideOf(transaction), transaction.note)
@@ -62,6 +64,10 @@ fun TransactionScreen(
             TextButton({ deleting = true }) { Text(stringResource(R.string.delete)) }
         }
 
+        if (transaction is Expense && transaction.isDivided) {
+            Heading(stringResource(R.string.parts))
+            transaction.parts.forEach { PartRow(ledger, transaction, it) }
+        }
         if (transaction is Refund) {
             Heading(stringResource(R.string.expense))
             TransactionRow(ledger, ledger.expenseOf(transaction), onOpen)

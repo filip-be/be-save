@@ -18,6 +18,7 @@ import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
 import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
+import io.github.filipbe.besave.transactions.splitting.shares
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -72,7 +73,7 @@ data class Ledger(
     private val counting by lazy { datedVersions.latest() }
 
     /** Leaves out an Expense whose new Category has not arrived yet. */
-    val expenses by lazy { counting.only<Expense>().filterValues { !it.deleted && it.categoryId in categories } }
+    val expenses by lazy { counting.only<Expense>().filterValues { !it.deleted && it.shares.all { share -> share.categoryId in categories } } }
 
     /** Leaves out Refunds whose Expense is deleted or has not arrived yet. */
     val refunds by lazy { counting.only<Refund>().filterValues { !it.deleted && it.expenseId in expenses } }

@@ -92,7 +92,7 @@ fun Ledger.nameAtTheBank(transaction: Transaction): String = bankTransactions[tr
  * the same saves the same version.
  */
 fun BankTransaction.decidedLike(earlier: Transaction, savedBy: String, savedAt: Instant): Transaction? = when (earlier) {
-    is Expense -> toExpense(earlier.categoryId, earlier.merchantId, earlier.merchant, savedBy, savedAt)?.copy(onlyThis = earlier.onlyThis)
+    is Expense -> toExpense(earlier.categoryId!!, earlier.merchantId, earlier.merchant, savedBy, savedAt)?.copy(onlyThis = earlier.onlyThis)
     // One from before Payers were needed may have none.
     is Income -> toIncome(earlier.categoryId, earlier.payer.ifBlank { name }, savedBy, savedAt)?.copy(onlyThis = earlier.onlyThis)
     is OwnTransfer -> toOwnTransfer(savedBy, savedAt)?.copy(onlyThis = earlier.onlyThis)

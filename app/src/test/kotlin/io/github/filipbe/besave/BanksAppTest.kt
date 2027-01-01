@@ -768,7 +768,7 @@ class BanksAppTest : WholeAppTest() {
         pickNewCategory("Kino", group = "Rozrywka")
         tap("Save")
 
-        val expense = ledgerOnOtherPhone().run { expenses.values.single().let { it.amountPLN.toString() to categories.getValue(it.categoryId).name } }
+        val expense = ledgerOnOtherPhone().run { expenses.values.single().let { it.amountPLN.toString() to categories.getValue(it.categoryId!!).name } }
         assertEquals("45.00" to "Kino", expense)
     }
 

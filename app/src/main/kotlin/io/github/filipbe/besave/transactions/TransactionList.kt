@@ -63,7 +63,7 @@ fun TransactionList(
 
 @Composable
 fun TransactionRow(ledger: Ledger, transaction: Transaction, onOpen: (Transaction) -> Unit) {
-    val title = ledger.categoryOf(transaction)?.name ?: stringResource(R.string.own_transfer)
+    val title = ledger.titleOf(transaction)
     val details = listOfNotNull(transaction.date.format(), ledger.otherSideOf(transaction), ledger.bankAccountOf(transaction)?.name)
     ListItem(
         modifier = Modifier.clickable { onOpen(transaction) },
@@ -73,6 +73,11 @@ fun TransactionRow(ledger: Ledger, transaction: Transaction, onOpen: (Transactio
         Text(if (transaction is Refund) stringResource(R.string.refund_of, title) else title)
     }
 }
+
+/** Its Category, or all of them if it is divided. */
+@Composable
+fun Ledger.titleOf(transaction: Transaction): String =
+    categoriesOf(transaction).joinToString { it.name }.ifEmpty { stringResource(R.string.own_transfer) }
 
 /** Money that came in stands out with a plus. */
 private fun ledgerAmount(transaction: Transaction) = when (transaction.direction) {

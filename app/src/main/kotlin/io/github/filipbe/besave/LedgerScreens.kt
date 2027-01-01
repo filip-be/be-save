@@ -21,6 +21,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,7 +57,7 @@ import io.github.filipbe.besave.banks.reviewing.decisionsAbout
 import io.github.filipbe.besave.banks.reviewing.deleteOwnTransfer
 import io.github.filipbe.besave.banks.reviewing.dismiss
 import io.github.filipbe.besave.banks.reviewing.findReviews
-import io.github.filipbe.besave.banks.reviewing.questionAbout
+import io.github.filipbe.besave.banks.reviewing.questionsAbout
 import io.github.filipbe.besave.banks.reviewing.similarTo
 import io.github.filipbe.besave.categories.CategoriesScreen
 import io.github.filipbe.besave.ledger.Dated
@@ -125,8 +126,17 @@ private sealed interface Screen : Serializable {
     data object Settings : Screen
 }
 
-/** A decision, also about those [alike], that waits for the answer to a [question]. */
-private data class Asked(val form: Screen, val before: Dated?, val decision: Transaction, val alike: List<BankTransaction>, val question: Question)
+/** A decision, also about those [alike], that waits for the answers to the [questions]. */
+private data class Asked(
+    val form: Screen,
+    val before: Dated?,
+    val decision: Transaction,
+    val alike: List<BankTransaction>,
+    val onlyThis: Boolean,
+    val questions: List<Question>,
+    /** What the User has already answered about Parts, see [decide]. */
+    val partsFromNowOn: Map<String, Set<String>> = emptyMap(),
+)
 
 /** Lets the end of a list scroll out from under the Add Expense button. */
 val ADD_BUTTON_SPACE = 88.dp
@@ -177,21 +187,24 @@ fun LedgerScreens(
     /**
      * Saves what a User filled in on a [form], in place of [before] if there was something, and the same for those
      * [alike]. If BeSave would have decided otherwise, it asks first, and the form stays open until there is an answer.
+     * A User who opened one of those that wait together has already said that it is for [onlyThis] one.
      */
-    fun saveForm(form: Screen, before: Dated?, alike: List<BankTransaction> = emptyList(), decision: (user: String, now: Instant) -> Transaction) {
+    fun saveForm(
+        form: Screen,
+        before: Dated?,
+        alike: List<BankTransaction> = emptyList(),
+        onlyThis: Boolean = false,
+        decision: (user: String, now: Instant) -> Transaction,
+    ) {
         if (screens.last() != form || asked != null) return
         val decided = decision(user, Instant.now())
-        val question = model.ledger.questionAbout(before, decided, Instant.now())
-        if (question == null) {
-            finish(form) { model.save { _, now -> decide(before, decided, now, alike = alike) } }
+        val questions = model.ledger.questionsAbout(before, decided, Instant.now(), onlyThis)
+        if (questions.isEmpty()) {
+            finish(form) { model.save { _, now -> decide(before, decided, now, onlyThis, alike = alike) } }
         } else {
-            asked = Asked(form, before, decided, alike, question)
+            asked = Asked(form, before, decided, alike, onlyThis, questions)
         }
     }
-
-    /** Saves what a User said about only one of those that wait together. */
-    fun saveSeparately(form: Screen, before: Dated, decision: (user: String, now: Instant) -> Transaction) =
-        finish(form) { model.save { user, now -> decide(before, decision(user, now), now, onlyThis = true) } }
     BackHandler(enabled = screens.size > 1) { close() }
 
     val browser = LocalUriHandler.current
@@ -340,7 +353,7 @@ fun LedgerScreens(
                                 onSaveCategory = model::save,
                                 onOpen = { open(Screen.Review(it.version, decisionsAbout(it).first(), separately = true)) },
                                 onAskAlways = { names, name, known -> finish(screen) { model.save { user, now -> askAbout(names, known, user, now, name) } } },
-                                onDecide = { bankTransactions, decide -> saveForm(screen, bankTransactions.first(), bankTransactions.drop(1), decide) },
+                                onDecide = { bankTransactions, decide -> saveForm(screen, bankTransactions.first(), bankTransactions.drop(1), decision = decide) },
                             )
                         }
                     }
@@ -355,7 +368,7 @@ fun LedgerScreens(
                             today = today,
                             onSwitch = { switchTo(screen.copy(decision = it)) },
                             onSaveCategory = model::save,
-                            onDecide = { if (screen.separately) saveSeparately(screen, before, it) else saveForm(screen, before, decision = it) },
+                            onDecide = { saveForm(screen, before, onlyThis = screen.separately, decision = it) },
                             onDismiss = { finish(screen) { model.save { user, now -> dismiss(it, user, now) } } },
                             onClose = { finish(screen) {} },
                         )
@@ -421,7 +434,7 @@ fun LedgerScreens(
                         IfPresent(ledger.expenses[refund.expenseId], ::close) { expense ->
                             RefundForm(ledger, expense, refund, today) { draft ->
                                 finish(screen) {
-                                    if (draft != refund.toDraft()) model.save { user, now -> editRefund(refund, draft, user, now) }
+                                    if (draft != ledger.toDraft(refund)) model.save { user, now -> editRefund(refund, draft, user, now) }
                                 }
                             }
                         }
@@ -431,18 +444,31 @@ fun LedgerScreens(
         }
     }
 
-    asked?.let { (form, before, decision, alike, question) ->
-        fun answer(onlyThis: Boolean, othersFrom: Set<String> = emptySet()) {
-            asked = null
-            finish(form) { model.save { _, now -> decide(before, decision, now, onlyThis, othersFrom, alike) } }
+    asked?.let { current ->
+        val question = current.questions.first()
+
+        /** Goes on with the next question, or saves. [othersFrom] is null for only this one. */
+        fun answer(othersFrom: Set<String>?) {
+            if (asked != current) return // A second fast tap.
+            val partId = question.partId
+            val partsFromNowOn = if (partId == null || othersFrom == null) current.partsFromNowOn else current.partsFromNowOn + (partId to othersFrom)
+            asked = current.copy(questions = current.questions.drop(1), partsFromNowOn = partsFromNowOn).takeIf { it.questions.isNotEmpty() }
+            if (asked != null) return
+            finish(current.form) {
+                model.save { _, now ->
+                    decide(current.before, current.decision, now, othersFrom == null, othersFrom.orEmpty(), current.alike, partsFromNowOn)
+                }
+            }
         }
-        QuestionDialog(
-            question = question,
-            count = alike.size + 1,
-            onOnlyThis = { answer(onlyThis = true) },
-            onFromNowOn = { answer(onlyThis = false, it) },
-            onCancel = { asked = null },
-        )
+        key(question) {
+            QuestionDialog(
+                question = question,
+                count = current.alike.size + 1,
+                onOnlyThis = { answer(null) },
+                onFromNowOn = ::answer,
+                onCancel = { asked = null },
+            )
+        }
     }
 }
 

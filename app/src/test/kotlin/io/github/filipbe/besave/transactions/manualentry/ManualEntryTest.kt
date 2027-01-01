@@ -71,10 +71,10 @@ class ManualEntryTest {
     fun `picks no Retired Category with a Merchant`() {
         val ledger = ledgerOf(expense("5", categoryId = "bilety").copy(merchant = "MPK"))
         val picked = draft.copy(categoryId = null, merchant = "MPK", merchantId = ledger.findMerchants("MPK").single().id)
-        assertEquals("bilety", ledger.withUsualCategory(picked).categoryId)
+        assertEquals("bilety", ledger.withUsualCategories(picked).categoryId)
 
         val retired = ledger + ledger.retireCategory(ledger.categories.getValue("bilety"), "Anna", NOON)
-        assertNull(retired.withUsualCategory(picked).categoryId)
+        assertNull(retired.withUsualCategories(picked).categoryId)
     }
 
     // @id:transactions/manual-entry/suggests-each-merchant-once

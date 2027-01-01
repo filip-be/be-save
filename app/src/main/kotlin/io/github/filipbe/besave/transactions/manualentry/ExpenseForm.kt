@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,12 +35,17 @@ import io.github.filipbe.besave.transactions.DateField
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.MerchantMissing
+import io.github.filipbe.besave.transactions.PartsProblem
+import io.github.filipbe.besave.transactions.ProblemText
+import io.github.filipbe.besave.transactions.splitting.PartsFields
+import io.github.filipbe.besave.transactions.splitting.divided
 import java.time.Instant
 import java.time.LocalDate
 
 /**
  * Adds an Expense, or edits the [edited] one, beginning with [start]. Problems show up after the first try to save.
- * [newName] is who got the money, if the bank gives a name that BeSave does not know.
+ * [newName] is who got the money, if the bank gives a name that BeSave does not know. [alsoDecides] says what else it
+ * decides, unless the User divides it.
  */
 @Composable
 fun ExpenseForm(
@@ -48,11 +54,12 @@ fun ExpenseForm(
     today: () -> LocalDate,
     start: ExpenseDraft = edited?.let(ledger::toDraft) ?: ExpenseDraft(date = today()),
     newName: String = "",
+    alsoDecides: String? = null,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onSave: (ExpenseDraft) -> Unit,
 ) {
     var picked by rememberSaveable { mutableStateOf(start) }
-    val draft = ledger.withUsualCategory(picked)
+    val draft = ledger.withUsualCategories(picked)
     var tried by rememberSaveable { mutableStateOf(false) }
     val problems = if (tried) ledger.problemsWith(draft, edited, today()) else emptyList()
 
@@ -61,6 +68,7 @@ fun ExpenseForm(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (alsoDecides != null && draft.parts.isEmpty()) Text(alsoDecides)
             val amountFocus = remember { FocusRequester() }
             if (start.amount.isEmpty()) LaunchedEffect(Unit) { amountFocus.requestFocus() }
             AmountField(
@@ -73,14 +81,22 @@ fun ExpenseForm(
                 picked = picked.copy(merchant = name, merchantId = id)
             }
 
-            CategoryField(
-                ledger = ledger,
-                forIncome = false,
-                editedId = edited?.categoryId,
-                pickedId = draft.categoryId,
-                problem = CategoryMissing.takeIf { it in problems },
-                onSaveCategory = onSaveCategory,
-            ) { picked = picked.copy(categoryId = it) }
+            if (draft.parts.isEmpty()) {
+                Column {
+                    CategoryField(
+                        ledger = ledger,
+                        forIncome = false,
+                        editedId = edited?.categoryId,
+                        pickedId = draft.categoryId,
+                        problem = CategoryMissing.takeIf { it in problems },
+                        onSaveCategory = onSaveCategory,
+                    ) { picked = picked.copy(categoryId = it) }
+                    TextButton({ picked = picked.divided() }) { Text(stringResource(R.string.divide)) }
+                }
+            } else {
+                PartsFields(ledger, picked, draft, edited, problems, onSaveCategory) { picked = it }
+            }
+            problems.filterIsInstance<PartsProblem>().forEach { ProblemText(it) }
 
             DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { picked = picked.copy(date = it) }
 

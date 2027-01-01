@@ -8,6 +8,7 @@ import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.categoryOf
 import io.github.filipbe.besave.transactions.expenseOf
 import io.github.filipbe.besave.transactions.newestFirst
+import io.github.filipbe.besave.transactions.splitting.sharesOf
 import io.github.filipbe.besave.transactions.total
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -30,6 +31,7 @@ data class Overview(
 
 data class GroupTotal(val group: CategoryGroup, val total: BigDecimal, val categories: List<CategoryTotal>)
 
+/** What is divided is in the [transactions] with only what counts in this [category], see [sharesOf]. */
 data class CategoryTotal(val category: Category, val total: BigDecimal, val transactions: List<Transaction>)
 
 data class MonthTotal(val month: YearMonth, val total: BigDecimal)
@@ -43,7 +45,7 @@ fun Ledger.overview(period: Period, refundsCount: RefundsCount): Overview {
 
     return Overview(
         total = spent(counted),
-        groups = totalsByGroup(counted, ::spent),
+        groups = totalsByGroup(counted.flatMap(::sharesOf), ::spent),
         months = period.months().map { MonthTotal(it, spent(byMonth[it].orEmpty())) },
         income = totalsByGroup(incomes.values.filter { it.date in period }) { it.total() }.singleOrNull(),
     )

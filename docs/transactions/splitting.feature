@@ -13,6 +13,30 @@ Feature: Splitting
     Then 40.00 PLN is offered for the next Part
     And I cannot save while the Parts add up to something else than 100.00 PLN
 
+  @id:transactions/splitting/merchant-of-a-part
+  Scenario Outline: The Merchant of a Part
+    Given the Merchant "Mydlarnia" with the Category "Kosmetyki"
+    When I divide an Expense at "Allegro" and <pick> for its second Part
+    Then that Part is at <merchant>
+
+    Examples:
+      | pick                                                     | merchant    |
+      | pick nothing                                             | "Allegro"   |
+      | pick "Mydlarnia"                                         | "Mydlarnia" |
+      | add "Kokos"                                              | "Kokos"     |
+      | pick "Mydlarnia", and then the same as the whole Expense | "Allegro"   |
+
+  @id:transactions/splitting/category-of-a-part
+  Scenario Outline: The Category that a Part begins with
+    Given the Merchants "Lidl" with the Category "Zakupy spożywcze" and "Mydlarnia" with "Kosmetyki"
+    When I divide a new Expense at "Lidl" and <pick> for its first Part
+    Then that Part has the Category <category>, as long as I pick none
+
+    Examples:
+      | pick             | category           |
+      | pick nothing     | "Zakupy spożywcze" |
+      | pick "Mydlarnia" | "Kosmetyki"        |
+
   @id:transactions/splitting/during-a-review
   Scenario: Dividing a payment that waits for a Review
     Given a payment of 100.00 PLN to "Allegro" waits for a Review

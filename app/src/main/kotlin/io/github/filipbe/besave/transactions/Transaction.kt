@@ -10,6 +10,8 @@ import io.github.filipbe.besave.ledger.InstantAsText
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.LocalDateAsText
 import io.github.filipbe.besave.merchants.merchantNameOf
+import io.github.filipbe.besave.transactions.splitting.shareOf
+import io.github.filipbe.besave.transactions.splitting.shares
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -38,7 +40,8 @@ data class Expense(
     override val addedAt: Instant,
     override val amountPLN: BigDecimal,
     override val date: LocalDate,
-    val categoryId: String,
+    /** Null if it is divided into [parts], which have their own. */
+    val categoryId: String?,
     /** What the Merchant was called when this version was saved, see [merchantNameOf]. */
     val merchant: String,
     val note: String,
@@ -47,10 +50,25 @@ data class Expense(
     override val deleted: Boolean,
     /** Null if it has no Merchant, or if it is from before there were any. */
     val merchantId: String? = null,
+    /** Always true if it is divided, because that says nothing about the next payment. */
     override val onlyThis: Boolean = false,
+    /** Empty unless it is divided. They add up to [amountPLN]. */
+    val parts: List<Part> = emptyList(),
 ) : Transaction {
     override val direction get() = Direction.Out
 }
+
+/** A share of an [Expense]. Its [id] stays when the Expense is edited. */
+@Serializable
+data class Part(
+    val id: String,
+    val amountPLN: BigDecimal,
+    val categoryId: String,
+    /** What its own Merchant was called when this version was saved, or empty if it has none. */
+    val merchant: String,
+    val note: String,
+    val merchantId: String? = null,
+)
 
 @Serializable
 data class Refund(
@@ -64,6 +82,8 @@ data class Refund(
     override val savedBy: String,
     override val savedAt: Instant,
     override val deleted: Boolean,
+    /** Null if the money came back for the whole Expense. The Part may be gone by now, see [partOf]. */
+    val partId: String? = null,
 ) : Transaction {
     override val direction get() = Direction.In
 
@@ -112,18 +132,30 @@ val Ledger.transactions: List<Transaction> get() = expenses.values + refunds.val
 
 fun Ledger.expenseOf(refund: Refund): Expense = expenses.getValue(refund.expenseId)
 
-/** A Refund shares the Category of its Expense. Only an Own Transfer has none. */
-fun Ledger.categoryOf(transaction: Transaction): Category? = when (transaction) {
-    is Expense -> categories.getValue(transaction.categoryId)
-    is Refund -> categoryOf(expenseOf(transaction))
-    is Income -> categories.getValue(transaction.categoryId)
-    is OwnTransfer -> null
+/** The Part that a [refund] belongs to, or null if that is the whole Expense, also because the Part is gone. */
+fun Ledger.partOf(refund: Refund): Part? = expenseOf(refund).parts.find { it.id == refund.partId }
+
+/** What the money of a [refund] was spent on: one Part, or the whole Expense. */
+private fun Ledger.refundedBy(refund: Refund): Expense {
+    val expense = expenseOf(refund)
+    return partOf(refund)?.let(expense::shareOf) ?: expense
 }
+
+/** Only what is divided can have several, and only an Own Transfer has none. */
+fun Ledger.categoriesOf(transaction: Transaction): List<Category> = when (transaction) {
+    is Expense -> transaction.shares.map { categories.getValue(it.categoryId!!) }.distinct()
+    is Refund -> categoriesOf(refundedBy(transaction))
+    is Income -> listOf(categories.getValue(transaction.categoryId))
+    is OwnTransfer -> emptyList()
+}
+
+/** Null if there is none, or if there are several. */
+fun Ledger.categoryOf(transaction: Transaction): Category? = categoriesOf(transaction).singleOrNull()
 
 /** The Merchant, the Payer or whoever the bank named, or empty if there is none. */
 fun Ledger.otherSideOf(transaction: Transaction): String = when (transaction) {
     is Expense -> merchantNameOf(transaction)
-    is Refund -> merchantNameOf(expenseOf(transaction))
+    is Refund -> merchantNameOf(refundedBy(transaction))
     is Income -> transaction.payer
     is OwnTransfer -> transaction.otherSide
 }

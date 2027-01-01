@@ -522,7 +522,7 @@ class BeSaveAppTest : WholeAppTest() {
         see("Category: Rower")
         tap("Save")
 
-        val expense = ledgerOnOtherPhone().run { expenses.values.single().let { it.amountPLN.toString() to categories.getValue(it.categoryId).name } }
+        val expense = ledgerOnOtherPhone().run { expenses.values.single().let { it.amountPLN.toString() to categories.getValue(it.categoryId!!).name } }
         assertEquals("43.00" to "Rower", expense)
     }
 

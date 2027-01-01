@@ -13,6 +13,7 @@ import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.PLN
+import io.github.filipbe.besave.transactions.Part
 import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.manualentry.ExpenseDraft
 import io.github.filipbe.besave.transactions.manualentry.newExpense
@@ -47,7 +48,12 @@ fun expense(
     deleted = false,
 )
 
-fun refund(amount: String, of: Expense, date: LocalDate = TODAY, savedAt: Instant = YESTERDAY_NOON) = Refund(
+fun part(amount: String, categoryId: String, merchant: String = "", id: String = newId()) =
+    Part(id, amount.toBigDecimal(), categoryId, merchant, note = "")
+
+fun Expense.dividedInto(vararg parts: Part) = copy(categoryId = null, onlyThis = true, parts = parts.asList())
+
+fun refund(amount: String, of: Expense, date: LocalDate = TODAY, savedAt: Instant = YESTERDAY_NOON, part: Part? = null) = Refund(
     id = newId(),
     version = newId(),
     replaces = null,
@@ -58,6 +64,7 @@ fun refund(amount: String, of: Expense, date: LocalDate = TODAY, savedAt: Instan
     savedBy = "Anna",
     savedAt = savedAt,
     deleted = false,
+    partId = part?.id,
 )
 
 fun income(

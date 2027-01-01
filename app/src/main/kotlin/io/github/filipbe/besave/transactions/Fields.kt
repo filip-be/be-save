@@ -56,12 +56,18 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 @Composable
-fun AmountField(amount: String, problem: AmountProblem?, modifier: Modifier = Modifier, onChange: (String) -> Unit) =
+fun AmountField(
+    amount: String,
+    problem: AmountProblem?,
+    modifier: Modifier = Modifier,
+    label: String = stringResource(R.string.amount),
+    onChange: (String) -> Unit,
+) =
     OutlinedTextField(
         value = amount,
         onValueChange = onChange,
         modifier = modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.amount)) },
+        label = { Text(label) },
         isError = problem != null,
         supportingText = problem?.let { { ProblemText(it) } },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -254,7 +260,7 @@ fun ProblemText(problem: Problem) {
 }
 
 @Composable
-private fun describe(problem: Problem) = when (problem) {
+fun describe(problem: Problem): String = when (problem) {
     AmountProblem.NotANumber -> stringResource(R.string.amount_not_a_number)
     AmountProblem.NotAboveZero -> stringResource(R.string.amount_not_above_zero)
     AmountProblem.TooManyDecimals -> stringResource(R.string.amount_too_many_decimals)
@@ -266,4 +272,10 @@ private fun describe(problem: Problem) = when (problem) {
     MerchantMissing -> stringResource(R.string.merchant_missing)
     PayerMissing -> stringResource(R.string.payer_missing)
     CategoryMissing -> stringResource(R.string.category_missing)
+    is PartProblem -> describe(problem.problem)
+    PartsProblem.OnlyOne -> stringResource(R.string.parts_only_one)
+    is PartsProblem.NotAddingUp ->
+        if (problem.left.signum() > 0) stringResource(R.string.parts_left, problem.left.formatPLN())
+        else stringResource(R.string.parts_too_much, problem.left.abs().formatPLN())
+    is PartsProblem.RefundedOneRemoved -> stringResource(R.string.parts_refunded_removed, problem.amount.formatPLN())
 }

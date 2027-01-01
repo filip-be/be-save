@@ -83,6 +83,24 @@ class DocsScreenshots : WholeAppTest() {
     }
 
     @Test
+    fun splitting() {
+        val soap = part("71.50", "kosmetyki", "Mydlarnia")
+        val order = shopping("112.40", 24, "inne", "Allegro").dividedInto(soap, part("40.90", "zakupy-spozywcze", "Kokos i spółka"))
+        otherUserAdds(*decemberTransactions, order, refund("20.00", of = order, part = soap))
+        open()
+        tap("Transactions")
+        tap("86.45 PLN")
+        tap("Edit")
+        tap("Divide into Parts")
+        fill("Part 1 in PLN", "60")
+        shoot("transactions/splitting-form")
+        repeat(2) { screen.onNodeWithContentDescription("Back").performClick() }
+
+        tap("112.40 PLN")
+        shoot("transactions/splitting")
+    }
+
+    @Test
     fun income() {
         otherUserAdds(*decemberTransactions, salary)
         open()

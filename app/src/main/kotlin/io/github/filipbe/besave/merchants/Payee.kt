@@ -6,6 +6,7 @@ import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.OwnTransfer
+import io.github.filipbe.besave.transactions.splitting.isDivided
 import java.time.Instant
 
 /** Who an Expense was paid to, in a form that a User has filled in. */
@@ -65,7 +66,8 @@ fun Ledger.payTo(payee: Payee, expense: Expense, onlyThis: Boolean, user: String
 
     if (payee.merchant == null) {
         val isUndecided = (onlyThis || !payee.teachesName) && (payee.bankName.isEmpty() || isSameName(payee.typed, payee.bankName))
-        if (isUndecided) return nothingNew
+        // What is divided does not say what the next payment is for.
+        if (isUndecided || expense.isDivided) return nothingNew.first to kept
         // The first name gives a Merchant its id. A name that belonged to another one is not where this one began.
         val firstNames = if (payee.takesFrom != null) names.reversed() else names
         val added = addMerchant(firstNames, payee.typed, expense.categoryId, user, now)

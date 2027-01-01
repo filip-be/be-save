@@ -12,7 +12,7 @@ The Overview can count a Refund with its purchase or when the money came back, s
 
 ## Rules
 
-- Every Refund belongs to one Expense and follows its Category. For a purchase that is not in the Ledger, the User adds the Expense first.
+- Every Refund belongs to one Expense and follows its Category. If the Expense is [divided](splitting.md), the User picks one of its Parts or the whole. For a purchase that is not in the Ledger, the User adds the Expense first.
 - An Expense can have several Refunds, but together they never exceed it. Its amount cannot be lowered below them.
 - A Refund is dated between its Expense and today, so an Expense cannot be moved to a date after its Refunds.
 - If Users exceed the amount by adding Refunds to the same Expense offline, all of them stay, and the Expense shows that too much was refunded.
