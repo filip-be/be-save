@@ -5,8 +5,11 @@ import io.github.filipbe.besave.FakeModel
 import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.bankTransaction
 import io.github.filipbe.besave.banks.reviewing.decide
+import io.github.filipbe.besave.categories.CategoryDraft
+import io.github.filipbe.besave.categories.addCategory
 import io.github.filipbe.besave.categories.retireCategory
 import io.github.filipbe.besave.expense
+import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.orders.OrderSearch
@@ -159,6 +162,19 @@ class SuggestingTest {
         val asked = model.asked.size
         suggesting.run()
         assertEquals(asked, model.asked.size)
+    }
+
+    @Test
+    fun `goes on without a Category if there are more than the model takes`() = runTest {
+        haveModel()
+        import("Alfa", "Barka")
+        model.knows("alfa" to "Hobby", own = setOf("barka"))
+        val group = phone.ledger.groups.getValue("dom")
+        phone.change { List(CODES.size) { own -> addCategory(CategoryDraft("Kot $own", group), "Anna", NOON) }.reduce(Ledger::plus) }
+
+        val suggesting = start()
+        suggesting.run()
+        assertEquals(listOf("Barka"), suggesting.suggestions())
     }
 
     @Test

@@ -44,6 +44,7 @@ BeSave asks it in the background after each import and sync, first about what de
 - A Suggestion is worked out on the phone. The only thing that leaves it is the search in the User's own Gmail.
 - What the Users have decided comes first. BeSave suggests only what [Importing](importing.md) does not recognise.
 - Only active Categories are suggested, also those that Users added. The starter Category "Inne" is not, because it says nothing about a payment.
+- The model takes at most 255 Categories in a question. If there are more for Expenses, not counting "Inne", BeSave suggests none of them.
 - A payment to a Merchant that always asks gets a Category suggested only from what was bought, because its name says nothing.
 - A payment without a name gets a Category suggested only if the bank reports the kind of shop or BeSave knows what was bought. If the bank's text says that it was a cash withdrawal or the like, BeSave suggests an Own Transfer.
 - What a [Payment Notice](../orders/finding-orders.md) says that the payment was for counts as what was bought only at a marketplace such as OLX. Elsewhere, it is often just the number of an order.
