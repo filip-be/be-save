@@ -1,7 +1,6 @@
 package io.github.filipbe.besave.transactions.splitting
 
 import io.github.filipbe.besave.banks.BankTransaction
-import io.github.filipbe.besave.banks.importing.merchantToPay
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.newId
@@ -44,11 +43,10 @@ fun Ledger.partDraftsOf(expense: Expense): List<PartDraft> =
         PartDraft(it.id, it.amountPLN.toPlainString(), it.categoryId, ownMerchantName(expense, it), it.note, merchantId)
     }
 
-/** One for each of the sellers who share a waiting payment, with the usual Category of those that BeSave knows. */
+/** One for each of the sellers who share a waiting payment. */
 fun Ledger.partDraftsOf(bankTransaction: BankTransaction): List<PartDraft> = sellersSharing(bankTransaction).map { seller ->
     val merchant = merchantNamed(seller.name)
-    val categoryId = merchantToPay(seller.name)?.categoryId
-    PartDraft(partIdOf(bankTransaction.id, seller), seller.amountPLN.toPlainString(), categoryId, merchant?.name ?: seller.name, merchantId = merchant?.id)
+    PartDraft(partIdOf(bankTransaction.id, seller), seller.amountPLN.toPlainString(), merchant = merchant?.name ?: seller.name, merchantId = merchant?.id)
 }
 
 /** The first Part begins with the Category that the User has picked for the whole Expense. */

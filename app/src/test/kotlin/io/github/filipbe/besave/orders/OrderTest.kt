@@ -38,6 +38,7 @@ import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.manualentry.ExpenseDraft
 import io.github.filipbe.besave.transactions.manualentry.newExpense
 import io.github.filipbe.besave.transactions.manualentry.toDraft
+import io.github.filipbe.besave.transactions.manualentry.withUsualCategories
 import io.github.filipbe.besave.transactions.splitting.partDraftsOf
 import java.time.Instant
 import java.time.LocalDate
@@ -192,7 +193,7 @@ class OrderTest {
     fun `decides a payment to several sellers by itself, and learns who they are`() {
         val payment = bankTransaction("100.00", "Allegro")
         val phone = phoneWith(pantryKnown + ledgerWith(listOf(payment, order(payment, "MYDLARNIA SP. Z O.O." to "60.00", "Zdrowa Spiżarnia" to "40.00"))))
-        val parts = phone.ledger.partDraftsOf(payment)
+        val parts = phone.ledger.run { withUsualCategories(ExpenseDraft(date = payment.date, parts = partDraftsOf(payment))) }.parts
         assertEquals(listOf(listOf("60.00", "MYDLARNIA SP. Z O.O.", null), listOf("40.00", "Zdrowa Spiżarnia", FOOD)), parts.map { listOf(it.amount, it.merchant, it.categoryId) })
 
         val filledIn = parts.map { if (it.categoryId == null) it.copy(merchant = "Mydlarnia", categoryId = COSMETICS) else it }

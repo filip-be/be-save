@@ -104,6 +104,24 @@ class OrdersAppTest : WholeAppTest() {
         assertEquals(listOf("60.00" to "kosmetyki", "40.00" to "zakupy-spozywcze"), expensesOnOtherPhone().single().parts.map { "${it.amountPLN}" to it.categoryId })
     }
 
+    // @id:transactions/splitting/category-of-a-part
+    @Test
+    fun `gives the Part of a known seller the Category of another Merchant that the User picks`() {
+        otherUserAdds(starterLedger.addMerchant(listOf("Zdrowa Spiżarnia"), "Zdrowa Spiżarnia", "zakupy-spozywcze", "Ben", NOON))
+        otherUserAdds(starterLedger.addMerchant(listOf("Apteka"), "Apteka", "leki", "Ben", NOON))
+        otherUserAdds(payment("100.00", "Allegro"))
+        gmail.emails += allegroEmail("100.00", basket("Mydlarnia", "60.00"), basket("Zdrowa Spiżarnia", "40.00"), day = paidOn)
+        openWithGmail()
+
+        tap("Transactions")
+        tap("Mydlarnia")
+        tap("60.00 PLN")
+        see("Category: Zakupy spożywcze")
+        tap("Merchant: Zdrowa Spiżarnia")
+        tap("Apteka")
+        see("Category: Leki")
+    }
+
     @Test
     fun `offers no exception for a seller who shares a payment`() {
         otherUserAdds(starterLedger.addMerchant(listOf("Mydlarnia"), "Mydlarnia", "kosmetyki", "Ben", NOON))
