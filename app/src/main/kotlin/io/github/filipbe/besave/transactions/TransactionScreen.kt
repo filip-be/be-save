@@ -49,7 +49,7 @@ fun TransactionScreen(
         Text(ledger.categoryOf(transaction)?.name ?: stringResource(R.string.own_transfer), style = MaterialTheme.typography.titleMedium)
         Text(transaction.date.format())
         val details = when (transaction) {
-            is Expense -> listOf(transaction.merchant, transaction.note)
+            is Expense -> listOf(ledger.otherSideOf(transaction), transaction.note)
             is Refund -> emptyList()
             is Income -> listOf(transaction.payer, transaction.note)
             is OwnTransfer -> listOf(transaction.otherSide)

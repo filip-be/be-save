@@ -1,10 +1,21 @@
 package io.github.filipbe.besave.banks
 
-/** Przelewy24 belongs to PayPro and AMZN is Amazon, and either name can be on a payment. */
-private val PAYMENT_SERVICES = listOf(
-    "AliExpress", "Allegro", "Amazon", "AMZN", "OLX", "Temu", "Vinted", // Marketplaces
-    "Autopay", "PayPro", "PayU", "Przelewy24", "Tpay",
+/** What can be in the name on a payment, and the Payment Service that it means. The marketplaces come first, because they say more. */
+val PAYMENT_SERVICES = mapOf(
+    "AliExpress" to "AliExpress",
+    "Allegro" to "Allegro",
+    "Amazon" to "Amazon",
+    "AMZN" to "Amazon",
+    "OLX" to "OLX",
+    "Temu" to "Temu",
+    "Vinted" to "Vinted",
+    "Autopay" to "Autopay",
+    "PayPro" to "Przelewy24",
+    "PayU" to "PayU",
+    "Przelewy24" to "Przelewy24",
+    "Tpay" to "Tpay",
 )
 
-/** Whether each payment to [name] can be for something else. */
-fun isPaymentService(name: String) = PAYMENT_SERVICES.any { name.contains(it, ignoreCase = true) }
+/** The Payment Service that [name] means, also if it is only a part of it. */
+fun paymentServiceIn(name: String): String? =
+    PAYMENT_SERVICES.entries.find { (part) -> name.contains(part, ignoreCase = true) }?.value

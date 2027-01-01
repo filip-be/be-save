@@ -6,7 +6,8 @@ Feature: Managing merchants
     And two payments to "ZABKA POLSKA" wait for a Review
     When I review "ZABKA POLSKA"
     Then I am asked whether it is "Żabka"
-    And if I agree, both are Expenses at "Żabka" in "Zakupy spożywcze"
+    And if I agree, I need not pick a Merchant or a Category
+    And both are Expenses at "Żabka" in "Zakupy spożywcze"
     And the next payment to "ZABKA POLSKA" becomes one without a Review
 
   @id:merchants/managing-merchants/keeps-a-similar-name-apart
@@ -15,6 +16,24 @@ Feature: Managing merchants
     When I say that it is not "Orlen" and pick the Category "Inne"
     Then "Orlen Paczka" is a Merchant of its own
     And I am not asked about it again
+
+  @id:merchants/managing-merchants/picks-someone-else
+  Scenario Outline: A similar name that belongs to another Merchant
+    Given the Merchants "Orlen" and "InPost" and a payment to "Orlen Paczka" that waits for a Review
+    When I say that it is someone else and <pick or add> as its Merchant
+    Then the payment and the next one to "Orlen Paczka" are Expenses at <merchant>
+
+    Examples:
+      | pick or add  | merchant |
+      | pick "InPost" | "InPost" |
+      | add "Paczki"  | "Paczki" |
+
+  @id:merchants/managing-merchants/needs-an-answer
+  Scenario: The question about a similar name has to be answered
+    Given the Merchant "Orlen" and a payment to "Orlen Paczka" that waits for a Review
+    When I pick the Category "Inne" and save it without saying whether it is "Orlen"
+    Then I am told to pick a Merchant
+    And the payment still waits for a Review
 
   @id:merchants/managing-merchants/once-or-from-now-on
   Scenario Outline: Another Category for a known Merchant

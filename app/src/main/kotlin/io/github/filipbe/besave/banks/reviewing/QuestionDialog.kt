@@ -14,7 +14,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,23 +22,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
-import io.github.filipbe.besave.banks.importing.nameAtTheBank
-import io.github.filipbe.besave.ledger.Ledger
-import io.github.filipbe.besave.transactions.Transaction
-import io.github.filipbe.besave.transactions.categoryOf
 
-/** Asks which others like [decided] get its Category too, by the ids of the Categories that they are in now. */
+/** Asks a [question], and which earlier ones change too, by the ids of the Categories that they are in now. */
 @Composable
-fun OthersDialog(ledger: Ledger, decided: Transaction, onChange: (from: Set<String>) -> Unit, onLeave: () -> Unit) {
-    var ticked by rememberSaveable { mutableStateOf(emptySet<String>()) }
+fun QuestionDialog(question: Question, onOnlyThis: () -> Unit, onFromNowOn: (othersFrom: Set<String>) -> Unit, onCancel: () -> Unit) {
+    var ticked by remember { mutableStateOf(emptySet<String>()) }
+    val decided = listOfNotNull(question.merchant, question.category?.name).joinToString(" · ").ifEmpty { stringResource(R.string.own_transfer) }
 
     AlertDialog(
-        onDismissRequest = onLeave,
-        title = { Text(stringResource(R.string.others_title)) },
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.only_this_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.others_question, ledger.nameAtTheBank(decided), ledger.categoryOf(decided)!!.name))
-                ledger.othersLike(decided).toList().sortedBy { (category, _) -> category.name }.forEach { (category, others) ->
+                Text(stringResource(R.string.only_this_question, question.name, decided))
+                if (question.others.isNotEmpty()) Text(stringResource(R.string.others_question), Modifier.padding(top = 16.dp))
+                question.others.toList().sortedBy { (category) -> category.name }.forEach { (category, others) ->
                     val isTicked = category.id in ticked
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp).toggleable(isTicked, role = Role.Checkbox) {
@@ -52,7 +50,7 @@ fun OthersDialog(ledger: Ledger, decided: Transaction, onChange: (from: Set<Stri
                 }
             }
         },
-        confirmButton = { TextButton({ onChange(ticked) }, enabled = ticked.isNotEmpty()) { Text(stringResource(R.string.change_others)) } },
-        dismissButton = { TextButton(onLeave) { Text(stringResource(R.string.leave_others)) } },
+        confirmButton = { TextButton({ onFromNowOn(ticked) }) { Text(stringResource(R.string.from_now_on)) } },
+        dismissButton = { TextButton(onOnlyThis) { Text(stringResource(R.string.only_this)) } },
     )
 }

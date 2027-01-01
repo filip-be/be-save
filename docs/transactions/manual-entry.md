@@ -1,18 +1,21 @@
 # Manual entry
 
-Users record an Expense right after paying, often in a hurry, so an amount and a Category are enough.
+Users record an Expense right after paying, often in a hurry, so an amount and a known Merchant are enough.
 
 ## How it works
 
-An Expense has an amount, a date, a Category, and optionally a Merchant and a note. Its date starts as today. The app records who added it.
+An Expense has an amount, a Merchant, a Category, a date, and optionally a note. Its date starts as today. The app records who added it.
 
-The form shows only the picked Category. Tapping it opens the full list by Category Group.
+The form shows only the picked Merchant and the picked Category. Tapping one opens the full list.
 
-While the User types a Merchant, the form suggests those already in the Ledger, so that the same one is not saved under several names. A new name can still be typed.
+The list of Merchants can be searched. If the right one is missing, the User adds it there by its name, and it is saved with the Expense. Picking a [Merchant](../merchants/managing-merchants.md) also picks its Category, as long as the User has picked none.
 
-Transactions are listed by date, newest first. Any User can edit or delete any of them. When an edit moves an Expense to another Category, BeSave offers to [change others](../banks/reviewing.md) at the same Merchant too.
+Categories are listed by Category Group.
 
-<img src="manual-entry.png" width="260" alt="The form with an amount and a picked Category">
+Transactions are listed by date, newest first. Any User can edit or delete any of them. If an Expense gets another Category than its Merchant has, BeSave asks whether only this one is different, and offers to [change others](../banks/reviewing.md) too.
+
+<img src="manual-entry.png" width="260" alt="The form with an amount, a picked Merchant and its Category">
+<img src="manual-entry-merchant.png" width="260" alt="The list of Merchants, opened over the form">
 <img src="manual-entry-category.png" width="260" alt="The list of Categories, opened over the form">
 <img src="manual-entry-list.png" width="260" alt="All Transactions, newest first">
 
@@ -21,7 +24,8 @@ Transactions are listed by date, newest first. Any User can edit or delete any o
 - All amounts are in PLN, above zero, with at most two decimals.
 - The date is today or earlier.
 - An Expense keeps its Retired Category when it is edited, unless the User picks another one.
-- Up to five Merchants are suggested, the most used first. Names that differ only in upper and lower case count as one Merchant, suggested in its most used spelling.
+- An Expense is not saved without a Merchant and a Category. One from before Merchants were needed can still be seen, and asks for a Merchant when it is edited.
+- The list of Merchants shows each once, the most used first. The search finds them by their names and by their names at the banks. A name that is already taken cannot be added again.
 - Deleting an Expense removes its Refunds with it. The app says so before the User confirms.
 - A deleted Transaction cannot be restored in the app.
 
@@ -29,7 +33,6 @@ Transactions are listed by date, newest first. Any User can edit or delete any o
 
 - Savings, and amounts in other currencies.
 - Repeating Transactions.
-- Managing Merchants, such as renaming one or joining several ([#10](https://github.com/filip-be/be-save/issues/10)).
 
 ## References
 

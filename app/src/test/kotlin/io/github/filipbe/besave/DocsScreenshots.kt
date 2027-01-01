@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.filipbe.besave.banks.BankConnection
 import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.ConnectedAccount
+import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
 import io.github.filipbe.besave.transactions.Direction
@@ -60,10 +61,12 @@ class DocsScreenshots : WholeAppTest() {
 
         tap("Add Expense")
         fill("Amount in PLN", "42.50")
-        tap("Category")
-        shoot("transactions/manual-entry-category")
-        tap("Zakupy spożywcze")
+        tap("Merchant")
+        shoot("transactions/manual-entry-merchant")
+        tap("Biedronka")
         shoot("transactions/manual-entry")
+        tap("Category: Zakupy spożywcze")
+        shoot("transactions/manual-entry-category")
     }
 
     @Test
@@ -85,8 +88,9 @@ class DocsScreenshots : WholeAppTest() {
         open()
         tap("Add Expense")
         tap("Income")
-        fill("Amount in PLN", "180.00")
-        pickCategory("Inne przychody")
+        fill("Amount in PLN", "3450.00")
+        tap("Payer")
+        tap("Pracodawca")
         shoot("transactions/income")
     }
 
@@ -154,6 +158,34 @@ class DocsScreenshots : WholeAppTest() {
     }
 
     @Test
+    fun merchants() {
+        val names = listOf("BIEDRONKA 1234", "BIEDRONKA 77 WARSZAWA").map { bankTransaction("20.00", it, bankAccount = everyday) }
+        val shop = expense("20.00", names[0].date, "zakupy-spozywcze").copy(merchant = "Biedronka")
+        val reviewed = names.fold(ledgerOf(*decemberTransactions, *names.toTypedArray())) { ledger, payment ->
+            ledger + ledger.decide(payment, shop, NOON)
+        }
+        val similar = bankTransaction("24.90", "BIEDRONKA 5 POZNAŃ", day = TODAY.withDayOfMonth(23), bankAccount = everyday, description = "Płatność kartą 23.12.2026 Poznań PL")
+        otherUserAdds(Ledger(bankAccountVersions = setOf(everyday, savings)))
+        otherUserAdds(reviewed)
+        otherUserAdds(similar)
+        open()
+        tap("Merchants")
+        shoot("merchants/managing-merchants-list")
+
+        tap("Biedronka")
+        shoot("merchants/managing-merchants")
+        screen.onNodeWithContentDescription("Back").performClick()
+
+        tap("Transactions")
+        tap("BIEDRONKA 5 POZNAŃ")
+        shoot("merchants/managing-merchants-similar")
+        tap("Biedronka")
+        shoot("merchants/managing-merchants-same")
+        tap("Someone else")
+        shoot("merchants/managing-merchants-someone-else")
+    }
+
+    @Test
     fun missingNames() {
         val (cinema, blik, blikToo) = listOf("KINO MUZA" to 23, "" to 21, "" to 14).map { (name, day) ->
             bankTransaction("${day * 3}.00", name, day = TODAY.withDayOfMonth(day), bankAccount = everyday, description = "Płatność BLIK".takeIf { name.isEmpty() }.orEmpty())
@@ -194,7 +226,11 @@ class DocsScreenshots : WholeAppTest() {
         otherUserAdds(*decemberTransactions)
         open()
         remote.failure = NoConnectionException(Exception())
-        addExpense("42.50")
+        tap("Add Expense")
+        fill("Amount in PLN", "42.50")
+        pickMerchant("Orlen")
+        tap("Save")
+        tap("Transactions")
         shoot("ledger/syncing")
     }
 
@@ -221,8 +257,8 @@ class DocsScreenshots : WholeAppTest() {
     private val salary = income("3400.00", TODAY.withDayOfMonth(10), payer = "Pracodawca")
 
     private val decemberTransactions = arrayOf(
-        shopping("1850.00", 1, "czynsz"),
-        shopping("89.00", 3, "internet-i-telefon"),
+        shopping("1850.00", 1, "czynsz", "Wynajem Zmyślony"),
+        shopping("89.00", 3, "internet-i-telefon", "Telefony Zmyślone"),
         jacket,
         refund("90.00", of = jacket, date = TODAY.withDayOfMonth(12)),
         shopping("212.35", 8, "paliwo", "Orlen"),
@@ -246,10 +282,10 @@ class DocsScreenshots : WholeAppTest() {
 
     private val earlierTransactions = (1L..11).flatMap {
         val date = TODAY.minusMonths(it)
-        listOf(expense("${1900 + it * 137 % 600}.00", date, "czynsz"), income("3400.00", date))
+        listOf(expense("${1900 + it * 137 % 600}.00", date, "czynsz"), income("3400.00", date, payer = "Pracodawca"))
     }.toTypedArray()
 
-    private fun shopping(amount: String, day: Int, categoryId: String, merchant: String = "", by: String = "Anna"): Expense {
+    private fun shopping(amount: String, day: Int, categoryId: String, merchant: String, by: String = "Anna"): Expense {
         val date = TODAY.withDayOfMonth(day)
         return expense(amount, date, categoryId, by, savedAt = date.atTime(17, 30).toInstant(ZoneOffset.UTC)).copy(merchant = merchant)
     }

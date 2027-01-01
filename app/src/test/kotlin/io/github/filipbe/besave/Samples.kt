@@ -2,9 +2,11 @@ package io.github.filipbe.besave
 
 import io.github.filipbe.besave.banks.BankAccount
 import io.github.filipbe.besave.banks.BankTransaction
+import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.categories.starterLedger
 import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Dated
+import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.transactions.Direction
@@ -12,6 +14,9 @@ import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.PLN
 import io.github.filipbe.besave.transactions.Refund
+import io.github.filipbe.besave.transactions.manualentry.ExpenseDraft
+import io.github.filipbe.besave.transactions.manualentry.newExpense
+import io.github.filipbe.besave.transactions.manualentry.toDraft
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -115,3 +120,8 @@ fun bankTransaction(
 
 /** The starter Categories with these Transactions and Bank Transactions. */
 fun ledgerOf(vararg versions: Dated) = starterLedger + ledgerWith(versions.asList())
+
+fun Expense.toDraft() = Ledger().toDraft(this)
+
+/** What the edit form saves, if the User says that it goes from now on. */
+fun Ledger.editExpense(expense: Expense, draft: ExpenseDraft, user: String, now: Instant) = decide(expense, newExpense(draft, user, now), now)

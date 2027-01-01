@@ -37,7 +37,7 @@ data class Category(
 ) : Version
 
 /** The names are shared by all Users and are mostly Polish, whatever the phone's language. */
-private val byName = Collator.getInstance(Locale.forLanguageTag("pl"))
+val byName: Comparator<Any> = Collator.getInstance(Locale.forLanguageTag("pl"))
 
 fun Ledger.sortedGroups() = groups.values.sortedWith(compareBy(byName) { it.name })
 

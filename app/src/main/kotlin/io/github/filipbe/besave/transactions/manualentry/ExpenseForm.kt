@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.merchants.MerchantField
 import io.github.filipbe.besave.transactions.AmountField
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryField
@@ -32,21 +33,26 @@ import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateField
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.Expense
-import io.github.filipbe.besave.transactions.NameField
+import io.github.filipbe.besave.transactions.MerchantMissing
 import java.time.Instant
 import java.time.LocalDate
 
-/** Adds an Expense, or edits the [edited] one, beginning with [start]. Problems show up after the first try to save. */
+/**
+ * Adds an Expense, or edits the [edited] one, beginning with [start]. Problems show up after the first try to save.
+ * [newName] is who got the money, if the bank gives a name that BeSave does not know.
+ */
 @Composable
 fun ExpenseForm(
     ledger: Ledger,
     edited: Expense?,
     today: () -> LocalDate,
-    start: ExpenseDraft = edited?.toDraft() ?: ExpenseDraft(date = today()),
+    start: ExpenseDraft = edited?.let(ledger::toDraft) ?: ExpenseDraft(date = today()),
+    newName: String = "",
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onSave: (ExpenseDraft) -> Unit,
 ) {
-    var draft by rememberSaveable { mutableStateOf(start) }
+    var picked by rememberSaveable { mutableStateOf(start) }
+    val draft = ledger.withUsualCategory(picked)
     var tried by rememberSaveable { mutableStateOf(false) }
     val problems = if (tried) ledger.problemsWith(draft, edited, today()) else emptyList()
 
@@ -61,7 +67,11 @@ fun ExpenseForm(
                 amount = draft.amount,
                 problem = problems.firstNotNullOfOrNull { it as? AmountProblem },
                 modifier = Modifier.focusRequester(amountFocus),
-            ) { draft = draft.copy(amount = it) }
+            ) { picked = picked.copy(amount = it) }
+
+            MerchantField(ledger, draft.merchant, draft.merchantId, MerchantMissing.takeIf { it in problems }, newName) { name, id ->
+                picked = picked.copy(merchant = name, merchantId = id)
+            }
 
             CategoryField(
                 ledger = ledger,
@@ -70,22 +80,19 @@ fun ExpenseForm(
                 pickedId = draft.categoryId,
                 problem = CategoryMissing.takeIf { it in problems },
                 onSaveCategory = onSaveCategory,
-            ) { draft = draft.copy(categoryId = it) }
+            ) { picked = picked.copy(categoryId = it) }
 
-            DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { draft = draft.copy(date = it) }
-
-            val suggestions = remember(ledger, draft.merchant) { ledger.suggestedMerchants(draft.merchant) }
-            NameField(stringResource(R.string.merchant), draft.merchant, suggestions) { draft = draft.copy(merchant = it) }
+            DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { picked = picked.copy(date = it) }
 
             OutlinedTextField(
                 value = draft.note,
-                onValueChange = { draft = draft.copy(note = it) },
+                onValueChange = { picked = picked.copy(note = it) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.note)) },
             )
         }
 
-        // Always in sight, so that an amount and a Category are enough without scrolling.
+        // Always in sight, so that an amount and a known Merchant are enough without scrolling.
         Button(
             onClick = {
                 tried = true

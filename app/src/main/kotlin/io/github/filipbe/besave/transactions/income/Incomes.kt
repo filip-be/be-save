@@ -1,15 +1,17 @@
 package io.github.filipbe.besave.transactions.income
 
+import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.ledger.latestLast
 import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledger.nextSavedAt
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.Income
+import io.github.filipbe.besave.transactions.PayerMissing
 import io.github.filipbe.besave.transactions.Problem
 import io.github.filipbe.besave.transactions.amountProblem
 import io.github.filipbe.besave.transactions.parseAmount
-import io.github.filipbe.besave.transactions.suggestedNames
 import io.github.filipbe.besave.transactions.toLedgerAmount
 import java.io.Serializable
 import java.time.Instant
@@ -21,18 +23,41 @@ data class IncomeDraft(
     val amount: String = "",
     val date: LocalDate,
     val categoryId: String? = null,
+    /** Empty if the User has picked none yet. */
     val payer: String = "",
     val note: String = "",
 ) : Serializable
 
 fun Income.toDraft() = IncomeDraft(amountPLN.toPlainString(), date, categoryId, payer, note)
 
-fun Ledger.suggestedPayers(typed: String) = suggestedNames(incomes.values.map { it.payer }, typed)
+/** As long as the User has picked no Category, it is the one that the Payer's Incomes get. */
+fun Ledger.withUsualCategory(draft: IncomeDraft): IncomeDraft =
+    draft.copy(categoryId = draft.categoryId ?: usualCategoryIdOf(draft.payer))
+
+/** The Category that an Income from the [payer] gets, or null if a User has to pick one. The latest decision counts that was not for only one. */
+fun Ledger.usualCategoryIdOf(payer: String): String? =
+    decisionsToRepeat.filterIsInstance<Income>().filter { isSameName(it.payer, payer) }.maxWithOrNull(latestLast)
+        ?.categoryId?.takeIf { categories[it]?.retired == false }
+
+/**
+ * The Payers whose names contain what the User [typed], the most used first.
+ * Names that differ only in case count as one, which gets its most used spelling.
+ */
+fun Ledger.findPayers(typed: String): List<String> =
+    incomes.values.map { it.payer }
+        .filter { it.isNotBlank() && it.contains(typed.trim(), ignoreCase = true) }
+        .groupBy { it.lowercase() }.values
+        .sortedByDescending { it.size }
+        .map { spellings -> spellings.groupingBy { it }.eachCount().maxBy { it.value }.key }
+
+/** Whether nobody called [name] has paid yet. */
+fun Ledger.isNewPayer(name: String) = name.isNotBlank() && incomes.values.none { isSameName(it.payer, name) }
 
 /** Everything that keeps an Income from being saved. */
 fun problemsWith(draft: IncomeDraft, today: LocalDate): List<Problem> = listOfNotNull(
     amountProblem(parseAmount(draft.amount)),
     DateProblem.InFuture.takeIf { draft.date > today },
+    PayerMissing.takeIf { draft.payer.isBlank() },
     CategoryMissing.takeIf { draft.categoryId == null },
 )
 
@@ -55,32 +80,15 @@ fun newIncome(draft: IncomeDraft, user: String, now: Instant): Income {
     )
 }
 
-// Each function returns the new version, to be added to the Ledger. Drafts must have no problems.
-
-fun addIncome(draft: IncomeDraft, user: String, now: Instant) = Ledger(incomeVersions = setOf(newIncome(draft, user, now)))
-
-fun Ledger.editIncome(income: Income, draft: IncomeDraft, user: String, now: Instant) = saveIncome(
-    income.copy(
-        amountPLN = parseAmount(draft.amount)!!.toLedgerAmount(),
-        date = draft.date,
-        categoryId = draft.categoryId!!,
-        payer = draft.payer.trim(),
-        note = draft.note.trim(),
-    ),
-    user,
-    now,
-)
-
-fun Ledger.deleteIncome(income: Income, user: String, now: Instant) =
-    saveIncome(income.copy(deleted = true), user, now)
-
-private fun Ledger.saveIncome(edited: Income, user: String, now: Instant) = Ledger(
+/** Returns the new version, to be added to the Ledger. */
+fun Ledger.deleteIncome(income: Income, user: String, now: Instant) = Ledger(
     incomeVersions = setOf(
-        edited.copy(
+        income.copy(
             version = newId(),
-            replaces = edited.version,
+            replaces = income.version,
             savedBy = user,
-            savedAt = datedVersions.nextSavedAt(edited.id, now),
+            savedAt = datedVersions.nextSavedAt(income.id, now),
+            deleted = true,
         )
     )
 )

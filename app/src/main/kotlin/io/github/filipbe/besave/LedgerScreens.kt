@@ -45,19 +45,23 @@ import io.github.filipbe.besave.banks.bankaccounts.RegistrationScreen
 import io.github.filipbe.besave.banks.bankaccounts.renameBankAccount
 import io.github.filipbe.besave.banks.missingnames.MonthToReview
 import io.github.filipbe.besave.banks.reviewing.Decision
-import io.github.filipbe.besave.banks.reviewing.OthersDialog
+import io.github.filipbe.besave.banks.reviewing.Question
+import io.github.filipbe.besave.banks.reviewing.QuestionDialog
 import io.github.filipbe.besave.banks.reviewing.ReviewScreen
-import io.github.filipbe.besave.banks.reviewing.changeOthersLike
+import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.banks.reviewing.decisionIn
 import io.github.filipbe.besave.banks.reviewing.decisionsAbout
 import io.github.filipbe.besave.banks.reviewing.deleteOwnTransfer
-import io.github.filipbe.besave.banks.reviewing.othersLike
-import io.github.filipbe.besave.banks.reviewing.withOwnCategory
+import io.github.filipbe.besave.banks.reviewing.dismiss
+import io.github.filipbe.besave.banks.reviewing.questionAbout
 import io.github.filipbe.besave.categories.CategoriesScreen
+import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.syncing.SyncBanner
 import io.github.filipbe.besave.ledger.syncing.SyncState
 import io.github.filipbe.besave.ledger.syncing.connections
+import io.github.filipbe.besave.merchants.MerchantScreen
+import io.github.filipbe.besave.merchants.MerchantsScreen
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.overview.OverviewScreen
 import io.github.filipbe.besave.overview.RefundsCountSetting
@@ -69,16 +73,13 @@ import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.TransactionList
 import io.github.filipbe.besave.transactions.TransactionScreen
-import io.github.filipbe.besave.transactions.categoryOf
 import io.github.filipbe.besave.transactions.income.IncomeForm
-import io.github.filipbe.besave.transactions.income.addIncome
 import io.github.filipbe.besave.transactions.income.deleteIncome
-import io.github.filipbe.besave.transactions.income.editIncome
+import io.github.filipbe.besave.transactions.income.newIncome
 import io.github.filipbe.besave.transactions.income.toDraft
 import io.github.filipbe.besave.transactions.manualentry.ExpenseForm
-import io.github.filipbe.besave.transactions.manualentry.addExpense
 import io.github.filipbe.besave.transactions.manualentry.deleteExpense
-import io.github.filipbe.besave.transactions.manualentry.editExpense
+import io.github.filipbe.besave.transactions.manualentry.newExpense
 import io.github.filipbe.besave.transactions.manualentry.toDraft
 import io.github.filipbe.besave.transactions.refunds.RefundForm
 import io.github.filipbe.besave.transactions.refunds.addRefund
@@ -97,6 +98,8 @@ private sealed interface Screen : Serializable {
     data object Overview : Screen
     data object Transactions : Screen
     data object Categories : Screen
+    data object Merchants : Screen
+    data class OneMerchant(val id: String) : Screen
     data class OneTransaction(val id: String) : Screen
     data object AddExpense : Screen
     data class EditExpense(val version: String) : Screen
@@ -115,10 +118,13 @@ private sealed interface Screen : Serializable {
     data object Settings : Screen
 }
 
+/** A decision that waits for the answer to a [question]. */
+private data class Asked(val form: Screen, val before: Dated?, val decision: Transaction, val question: Question)
+
 /** Lets the end of a list scroll out from under the Add Expense button. */
 val ADD_BUTTON_SPACE = 88.dp
 
-private val tabs = listOf(Screen.Overview, Screen.Transactions, Screen.Categories)
+private val tabs = listOf(Screen.Overview, Screen.Transactions, Screen.Categories, Screen.Merchants)
 
 /** Everything a User can do once the Ledger is on the phone and unlocked. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -159,15 +165,21 @@ fun LedgerScreens(
         save()
     }
 
-    /** What the User has just given another Category than others like it have. */
-    var unlikeOthers by rememberSaveable { mutableStateOf<String?>(null) }
+    var asked by remember { mutableStateOf<Asked?>(null) }
 
-    /** Saves a Review or an edit of the Transaction [id], and asks about the others if it got another Category. */
-    fun saveDecision(id: String, change: Ledger.(user: String, now: Instant) -> Ledger) {
-        val before = model.ledger.withOwnCategory(id)?.let(model.ledger::categoryOf)
-        model.save(change)
-        val decided = model.ledger.withOwnCategory(id) ?: return
-        if (model.ledger.categoryOf(decided)?.id != before?.id && model.ledger.othersLike(decided).isNotEmpty()) unlikeOthers = id
+    /**
+     * Saves what a User filled in on a [form], in place of [before] if there was something. If BeSave would have
+     * decided otherwise, it asks first, and the form stays open until there is an answer.
+     */
+    fun saveForm(form: Screen, before: Dated?, decision: (user: String, now: Instant) -> Transaction) {
+        if (screens.last() != form || asked != null) return
+        val decided = decision(user, Instant.now())
+        val question = model.ledger.questionAbout(before, decided, Instant.now())
+        if (question == null) {
+            finish(form) { model.save { _, now -> decide(before, decided, now) } }
+        } else {
+            asked = Asked(form, before, decided, question)
+        }
     }
     BackHandler(enabled = screens.size > 1) { close() }
 
@@ -251,6 +263,12 @@ fun LedgerScreens(
 
                     Screen.Categories -> Refreshable(model) { CategoriesScreen(ledger, model::save) }
 
+                    Screen.Merchants -> Refreshable(model) { MerchantsScreen(ledger) { open(Screen.OneMerchant(it.id)) } }
+
+                    is Screen.OneMerchant -> IfPresent(ledger.merchants[screen.id].takeIf { screen.id !in ledger.joins }, ::close) { merchant ->
+                        MerchantScreen(ledger, merchant, model::save, model::save) { change -> finish(screen) { model.save(change) } }
+                    }
+
                     is Screen.OneTransaction -> IfPresent(ledger.transaction(screen.id), ::close) { transaction ->
                         TransactionScreen(
                             ledger = ledger,
@@ -284,31 +302,31 @@ fun LedgerScreens(
                     Screen.AddExpense -> Column {
                         ExpenseOrIncome(screen, ::switchTo)
                         ExpenseForm(ledger, edited = null, today, onSaveCategory = model::save) { draft ->
-                            finish(screen) {
-                                model.save { user, now -> addExpense(draft, user, now) }
-                            }
+                            saveForm(screen, before = null) { user, now -> newExpense(draft, user, now) }
                         }
                     }
 
                     Screen.AddIncome -> Column {
                         ExpenseOrIncome(screen, ::switchTo)
                         IncomeForm(ledger, edited = null, today, onSaveCategory = model::save) { draft ->
-                            finish(screen) {
-                                model.save { user, now -> addIncome(draft, user, now) }
-                            }
+                            saveForm(screen, before = null) { user, now -> newIncome(draft, user, now) }
                         }
                     }
 
-                    is Screen.Review -> ReviewScreen(
-                        ledger = ledger,
-                        before = ledger.datedVersions.first { it.version == screen.version },
-                        decision = screen.decision,
-                        today = today,
-                        onSwitch = { switchTo(screen.copy(decision = it)) },
-                        onSaveCategory = model::save,
-                        onSave = { id, change -> finish(screen) { saveDecision(id, change) } },
-                        onClose = { finish(screen) {} },
-                    )
+                    is Screen.Review -> {
+                        val before = ledger.datedVersions.first { it.version == screen.version }
+                        ReviewScreen(
+                            ledger = ledger,
+                            before = before,
+                            decision = screen.decision,
+                            today = today,
+                            onSwitch = { switchTo(screen.copy(decision = it)) },
+                            onSaveCategory = model::save,
+                            onDecide = { saveForm(screen, before, it) },
+                            onDismiss = { finish(screen) { model.save { user, now -> dismiss(it, user, now) } } },
+                            onClose = { finish(screen) {} },
+                        )
+                    }
 
                     Screen.BankAccounts -> BankAccountsScreen(
                         ledger = ledger,
@@ -346,18 +364,14 @@ fun LedgerScreens(
                     is Screen.EditIncome -> {
                         val income = ledger.incomeVersions.first { it.version == screen.version }
                         IncomeForm(ledger, income, today, onSaveCategory = model::save) { draft ->
-                            finish(screen) {
-                                if (draft != income.toDraft()) saveDecision(income.id) { user, now -> editIncome(income, draft, user, now) }
-                            }
+                            if (draft == income.toDraft()) finish(screen) {} else saveForm(screen, income) { user, now -> newIncome(draft, user, now) }
                         }
                     }
 
                     is Screen.EditExpense -> {
                         val expense = ledger.expenseVersions.first { it.version == screen.version }
                         ExpenseForm(ledger, expense, today, onSaveCategory = model::save) { draft ->
-                            finish(screen) {
-                                if (draft != expense.toDraft()) saveDecision(expense.id) { user, now -> editExpense(expense, draft, user, now) }
-                            }
+                            if (draft == ledger.toDraft(expense)) finish(screen) {} else saveForm(screen, expense) { user, now -> newExpense(draft, user, now) }
                         }
                     }
 
@@ -384,18 +398,12 @@ fun LedgerScreens(
         }
     }
 
-    unlikeOthers?.let(ledger::withOwnCategory)?.let { decided ->
-        OthersDialog(
-            ledger = ledger,
-            decided = decided,
-            onChange = { from ->
-                if (unlikeOthers != null) { // Not a second fast tap.
-                    unlikeOthers = null
-                    model.save { user, _ -> changeOthersLike(decided, from, user) }
-                }
-            },
-            onLeave = { unlikeOthers = null },
-        )
+    asked?.let { (form, before, decision, question) ->
+        fun answer(onlyThis: Boolean, othersFrom: Set<String> = emptySet()) {
+            asked = null
+            finish(form) { model.save { _, now -> decide(before, decision, now, onlyThis, othersFrom) } }
+        }
+        QuestionDialog(question, onOnlyThis = { answer(onlyThis = true) }, onFromNowOn = { answer(onlyThis = false, it) }, onCancel = { asked = null })
     }
 }
 
@@ -405,6 +413,8 @@ private fun titleOf(screen: Screen, ledger: Ledger) = stringResource(
         Screen.Overview -> R.string.overview
         Screen.Transactions -> R.string.transactions
         Screen.Categories -> R.string.categories
+        Screen.Merchants -> R.string.merchants
+        is Screen.OneMerchant -> R.string.merchant
         is Screen.OneTransaction -> when (screen.id) {
             in ledger.refunds -> R.string.refund
             in ledger.incomes -> R.string.income
@@ -471,6 +481,7 @@ private fun TabBar(current: Screen, onOpen: (Screen) -> Unit) = NavigationBar {
         Triple(Screen.Overview, R.drawable.overview, R.string.overview),
         Triple(Screen.Transactions, R.drawable.transactions, R.string.transactions),
         Triple(Screen.Categories, R.drawable.categories, R.string.categories),
+        Triple(Screen.Merchants, R.drawable.merchants, R.string.merchants),
     ).forEach { (screen, icon, label) ->
         NavigationBarItem(
             selected = screen == current,

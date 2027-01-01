@@ -2,16 +2,16 @@ package io.github.filipbe.besave.transactions.refunds
 
 import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.TODAY
+import io.github.filipbe.besave.editExpense
 import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.ledgerOf
 import io.github.filipbe.besave.refund
+import io.github.filipbe.besave.toDraft
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.categoryOf
 import io.github.filipbe.besave.transactions.manualentry.deleteExpense
-import io.github.filipbe.besave.transactions.manualentry.editExpense
 import io.github.filipbe.besave.transactions.manualentry.problemsWith
-import io.github.filipbe.besave.transactions.manualentry.toDraft
 import io.github.filipbe.besave.transactions.total
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RefundsTest {
-    private val expense = expense("300.00", date = TODAY.minusDays(7))
+    private val expense = expense("300.00", date = TODAY.minusDays(7)).copy(merchant = "Zalando")
     private val refund = refund("100.00", of = expense, date = TODAY.minusDays(1))
     private val ledger = ledgerOf(expense, refund)
 

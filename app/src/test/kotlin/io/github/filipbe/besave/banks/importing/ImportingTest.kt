@@ -11,6 +11,7 @@ import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.banks.reviewing.newOwnTransfer
 import io.github.filipbe.besave.banks.startOn
 import io.github.filipbe.besave.categories.retireCategory
+import io.github.filipbe.besave.editExpense
 import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.income
 import io.github.filipbe.besave.ledger.Ledger
@@ -22,13 +23,12 @@ import io.github.filipbe.besave.overview.Period
 import io.github.filipbe.besave.overview.RefundsCount
 import io.github.filipbe.besave.overview.overview
 import io.github.filipbe.besave.refund
+import io.github.filipbe.besave.toDraft
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.bankAccountOf
 import io.github.filipbe.besave.transactions.manualentry.deleteExpense
-import io.github.filipbe.besave.transactions.manualentry.editExpense
-import io.github.filipbe.besave.transactions.manualentry.toDraft
 import io.github.filipbe.besave.transactions.transactions
 import java.time.Instant
 import java.time.LocalDate

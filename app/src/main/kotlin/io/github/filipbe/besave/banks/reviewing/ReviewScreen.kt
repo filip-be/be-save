@@ -26,6 +26,10 @@ import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.merchants.isNewName
+import io.github.filipbe.besave.merchants.merchantNamed
+import io.github.filipbe.besave.merchants.nameFor
+import io.github.filipbe.besave.merchants.similarMerchants
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
@@ -62,7 +66,8 @@ fun ReviewScreen(
     today: () -> LocalDate,
     onSwitch: (Decision) -> Unit,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
-    onSave: (id: String, change: Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
+    onDecide: (decide: (user: String, now: Instant) -> Transaction) -> Unit,
+    onDismiss: (BankTransaction) -> Unit,
     onClose: () -> Unit,
 ) = Column {
     val bankTransaction = ledger.bankTransactions.getValue(before.id)
@@ -71,14 +76,17 @@ fun ReviewScreen(
         else -> bankTransaction.amountPLN
     }?.toPlainString().orEmpty()
     val date = if (before is Transaction) before.date else bankTransaction.date
-    // A Refund has no name of its own, and its Expense may be gone by now.
-    val name = if (before is Transaction && before !is Refund) ledger.otherSideOf(before) else bankTransaction.name
+    val name = when {
+        // A Refund has no name of its own, and its Expense may be gone by now.
+        before is Transaction && before !is Refund -> ledger.otherSideOf(before)
+        else -> bankTransaction.name
+    }
 
     fun save(isChanged: Boolean = true, decide: (user: String, now: Instant) -> Transaction) =
-        if (isChanged) onSave(before.id) { user, now -> decide(before, decide(user, now), now) } else onClose()
+        if (isChanged) onDecide(decide) else onClose()
 
     BankDetails(ledger, bankTransaction, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
-    if (before is BankTransaction) DismissButton { onSave(before.id) { user, now -> dismiss(before, user, now) } }
+    if (before is BankTransaction) DismissButton { onDismiss(before) }
     if (before is Expense && ledger.refundsOf(before).isNotEmpty()) {
         Text(stringResource(R.string.stays_an_expense), Modifier.padding(horizontal = 16.dp))
     } else {
@@ -95,9 +103,14 @@ fun ReviewScreen(
     when (decision) {
         Decision.Expense -> {
             val edited = before as? Expense
-            val start = edited?.toDraft() ?: ExpenseDraft(amount, date, merchant = name)
-            ExpenseForm(ledger, edited, today, start, onSaveCategory) { draft ->
-                save(draft != edited?.toDraft()) { user, now -> newExpense(draft, user, now) }
+            val newName = if (before is BankTransaction && ledger.isNewName(before.name)) before.name else ""
+            // If it looks like known Merchants, it begins without one, because the User first says whether it is one of them.
+            val isAsked = remember(ledger, newName) { ledger.similarMerchants(newName).isNotEmpty() }
+            val known = ledger.merchantNamed(bankTransaction.name)
+            val merchant = known?.nameFor(bankTransaction.name) ?: if (isAsked) "" else name
+            val start = edited?.let(ledger::toDraft) ?: ExpenseDraft(amount, date, merchant = merchant, merchantId = known?.id)
+            ExpenseForm(ledger, edited, today, start, newName, onSaveCategory) { draft ->
+                save(draft != start || edited == null) { user, now -> newExpense(draft, user, now) }
             }
         }
 

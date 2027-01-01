@@ -3,15 +3,18 @@ package io.github.filipbe.besave.transactions.manualentry
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledger.nextSavedAt
+import io.github.filipbe.besave.merchants.merchant
+import io.github.filipbe.besave.merchants.merchantNameOf
+import io.github.filipbe.besave.merchants.merchantOf
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.Expense
+import io.github.filipbe.besave.transactions.MerchantMissing
 import io.github.filipbe.besave.transactions.Problem
 import io.github.filipbe.besave.transactions.amountProblem
 import io.github.filipbe.besave.transactions.parseAmount
 import io.github.filipbe.besave.transactions.refunds.refundsOf
-import io.github.filipbe.besave.transactions.suggestedNames
 import io.github.filipbe.besave.transactions.toLedgerAmount
 import io.github.filipbe.besave.transactions.total
 import java.io.Serializable
@@ -24,18 +27,28 @@ data class ExpenseDraft(
     val amount: String = "",
     val date: LocalDate,
     val categoryId: String? = null,
+    /** Empty if the User has picked none yet. */
     val merchant: String = "",
     val note: String = "",
+    /** Null if [merchant] is a new one. */
+    val merchantId: String? = null,
 ) : Serializable
 
-fun Expense.toDraft() = ExpenseDraft(amountPLN.toPlainString(), date, categoryId, merchant, note)
+/** With what its Merchant is called now. */
+fun Ledger.toDraft(expense: Expense) =
+    ExpenseDraft(expense.amountPLN.toPlainString(), expense.date, expense.categoryId, merchantNameOf(expense), expense.note, merchantOf(expense)?.id)
 
-fun Ledger.suggestedMerchants(typed: String) = suggestedNames(expenses.values.map { it.merchant }, typed)
+/** As long as the User has picked no Category, it is the one of the Merchant. */
+fun Ledger.withUsualCategory(draft: ExpenseDraft): ExpenseDraft {
+    val usual = draft.merchantId?.let(::merchant)?.categoryId?.takeIf { categories[it]?.retired == false }
+    return draft.copy(categoryId = draft.categoryId ?: usual)
+}
 
 /** Everything that keeps a new Expense, or an edit of [edited], from being saved. */
 fun Ledger.problemsWith(draft: ExpenseDraft, edited: Expense?, today: LocalDate): List<Problem> = listOfNotNull(
     amountProblem(draft, edited),
     dateProblem(draft, edited, today),
+    MerchantMissing.takeIf { draft.merchant.isBlank() },
     CategoryMissing.takeIf { draft.categoryId == null },
 )
 
@@ -76,36 +89,19 @@ fun newExpense(draft: ExpenseDraft, user: String, now: Instant): Expense {
         savedBy = user,
         savedAt = addedAt,
         deleted = false,
+        merchantId = draft.merchantId,
     )
 }
 
-// Each function returns the new version, to be added to the Ledger. Drafts must have no problems.
-
-fun addExpense(draft: ExpenseDraft, user: String, now: Instant) = Ledger(expenseVersions = setOf(newExpense(draft, user, now)))
-
-fun Ledger.editExpense(expense: Expense, draft: ExpenseDraft, user: String, now: Instant) = saveExpense(
-    expense.copy(
-        amountPLN = parseAmount(draft.amount)!!.toLedgerAmount(),
-        date = draft.date,
-        categoryId = draft.categoryId!!,
-        merchant = draft.merchant.trim(),
-        note = draft.note.trim(),
-    ),
-    user,
-    now,
-)
-
-/** Leaves the Refunds alone, so that they return if another User's later edit brings the Expense back. */
-fun Ledger.deleteExpense(expense: Expense, user: String, now: Instant) =
-    saveExpense(expense.copy(deleted = true), user, now)
-
-private fun Ledger.saveExpense(edited: Expense, user: String, now: Instant) = Ledger(
+/** Returns the new version, to be added to the Ledger. Leaves the Refunds alone, so that they return if another User's later edit brings the Expense back. */
+fun Ledger.deleteExpense(expense: Expense, user: String, now: Instant) = Ledger(
     expenseVersions = setOf(
-        edited.copy(
+        expense.copy(
             version = newId(),
-            replaces = edited.version,
+            replaces = expense.version,
             savedBy = user,
-            savedAt = datedVersions.nextSavedAt(edited.id, now),
+            savedAt = datedVersions.nextSavedAt(expense.id, now),
+            deleted = true,
         )
     )
 )

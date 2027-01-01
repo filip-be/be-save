@@ -32,7 +32,7 @@ import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateField
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.Income
-import io.github.filipbe.besave.transactions.NameField
+import io.github.filipbe.besave.transactions.PayerMissing
 import java.time.Instant
 import java.time.LocalDate
 
@@ -46,7 +46,8 @@ fun IncomeForm(
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onSave: (IncomeDraft) -> Unit,
 ) {
-    var draft by rememberSaveable { mutableStateOf(start) }
+    var picked by rememberSaveable { mutableStateOf(start) }
+    val draft = remember(ledger, picked) { ledger.withUsualCategory(picked) }
     var tried by rememberSaveable { mutableStateOf(false) }
     val problems = if (tried) problemsWith(draft, today()) else emptyList()
 
@@ -61,7 +62,9 @@ fun IncomeForm(
                 amount = draft.amount,
                 problem = problems.firstNotNullOfOrNull { it as? AmountProblem },
                 modifier = Modifier.focusRequester(amountFocus),
-            ) { draft = draft.copy(amount = it) }
+            ) { picked = picked.copy(amount = it) }
+
+            PayerField(ledger, draft.payer, PayerMissing.takeIf { it in problems }, newName = start.payer) { picked = picked.copy(payer = it) }
 
             CategoryField(
                 ledger = ledger,
@@ -70,22 +73,19 @@ fun IncomeForm(
                 pickedId = draft.categoryId,
                 problem = CategoryMissing.takeIf { it in problems },
                 onSaveCategory = onSaveCategory,
-            ) { draft = draft.copy(categoryId = it) }
+            ) { picked = picked.copy(categoryId = it) }
 
-            DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { draft = draft.copy(date = it) }
-
-            val suggestions = remember(ledger, draft.payer) { ledger.suggestedPayers(draft.payer) }
-            NameField(stringResource(R.string.payer), draft.payer, suggestions) { draft = draft.copy(payer = it) }
+            DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { picked = picked.copy(date = it) }
 
             OutlinedTextField(
                 value = draft.note,
-                onValueChange = { draft = draft.copy(note = it) },
+                onValueChange = { picked = picked.copy(note = it) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.note)) },
             )
         }
 
-        // Always in sight, so that an amount and a Category are enough without scrolling.
+        // Always in sight, so that an amount and a known Payer are enough without scrolling.
         Button(
             onClick = {
                 tried = true

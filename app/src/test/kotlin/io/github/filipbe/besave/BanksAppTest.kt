@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import io.github.filipbe.besave.banks.BANK_REDIRECT
 import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.BankRedirect
+import io.github.filipbe.besave.banks.importing.recognise
 import io.github.filipbe.besave.banks.startOn
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
@@ -199,9 +200,9 @@ class BanksAppTest : WholeAppTest() {
         val iban = "PL10000000000000000000000009"
         val (zloty, euro) = listOf("PLN", "EUR").map { FakeAccount("Konto w $it", iban, it, hash = it) }
         banks.accounts["Revolut"] = listOf(zloty, euro)
-        banks.rates["EUR"] = mapOf(TODAY.minusDays(1) to "4.25")
-        zloty.payments += Payment("45.00", "Kino Muza", "1")
-        euro.payments += Payment("20.00", "Hotel", "2", currency = "EUR")
+        banks.rates["EUR"] = mapOf(yesterday to "4.25")
+        zloty.payments += Payment("45.00", "Kino Muza", "1", bookedOn = today)
+        euro.payments += Payment("20.00", "Hotel", "2", currency = "EUR", bookedOn = today)
         open()
         register()
         logInTo("Revolut")
@@ -817,6 +818,40 @@ class BanksAppTest : WholeAppTest() {
         screen.onAllNodesWithText("200.00 PLN").assertCountEquals(2) // The total and the group.
     }
 
+    // @id:transactions/manual-entry/needs-a-merchant
+    @Test
+    fun `asks for a Merchant of a payment without a name`() {
+        otherUserAdds(bankTransaction("45.00", day = yesterday))
+        open()
+        tap("Transactions")
+        tap("45.00 PLN")
+        pickCategory("Wyjścia")
+        tap("Save")
+        see("Pick a Merchant")
+        assertTrue(expensesOnOtherPhone().isEmpty())
+
+        addMerchant("Kino Muza")
+        tap("Save")
+        assertEquals("Kino Muza", expensesOnOtherPhone().single().merchant)
+    }
+
+    // @id:transactions/income/needs-a-payer
+    @Test
+    fun `asks for a Payer of money without a name`() {
+        otherUserAdds(bankTransaction("45.00", direction = Direction.In, day = yesterday))
+        open()
+        tap("Transactions")
+        tap("+45.00 PLN")
+        pickCategory("Odsetki")
+        tap("Save")
+        see("Pick a Payer")
+        assertTrue(incomesOnOtherPhone().isEmpty())
+
+        addPayer("Bank")
+        tap("Save")
+        assertEquals("Bank", incomesOnOtherPhone().single().payer)
+    }
+
     // @id:banks/reviewing/decides-all-with-the-same-name
     @Test
     fun `says how many others a Review decides`() {
@@ -839,7 +874,7 @@ class BanksAppTest : WholeAppTest() {
         open()
         tap("Transactions")
         tap("7.00 PLN")
-        giveHobbyAndChangeOnlyUbrania()
+        giveHobbyAndChangeOnlyUbrania(before = "Category: Ubrania")
     }
 
     // @id:banks/reviewing/changes-others-if-asked
@@ -855,23 +890,25 @@ class BanksAppTest : WholeAppTest() {
 
     // @id:banks/reviewing/leaves-others-alone
     @Test
-    fun `leaves the others alone, and asks only about a new Category`() {
-        otherUserAdds(*decathlon)
+    fun `leaves the others alone if only this one is different, and asks only about a new Category`() {
+        val (payment, imported, typedIn) = decathlon
+        otherUserAdds(payment, imported, (typedIn as Expense).copy(categoryId = "ubrania"))
         open()
         tap("Transactions")
         tap("20.00 PLN")
         tap("Edit")
         fill("Amount in PLN", "21")
         tap("Save")
-        screen.onNodeWithText("Change others too?").assertDoesNotExist()
+        screen.onNodeWithText("Only this one?").assertDoesNotExist()
 
         tap("Edit")
-        tap("Category: Prezenty")
+        tap("Category: Ubrania")
         tap("Hobby")
         tap("Save")
-        see("Change others too?")
-        tap("Leave them")
+        see("Only this one?")
+        tap("Only this one")
         assertEquals(mapOf("10.00" to "ubrania", "21.00" to "hobby"), categoriesOnOtherPhone())
+        assertEquals("ubrania", (ledgerOnOtherPhone().recognise(bankTransaction("5.00", "Decathlon")) as Expense).categoryId)
     }
 
     // @id:banks/reviewing/dismisses-what-is-already-there
@@ -910,6 +947,7 @@ class BanksAppTest : WholeAppTest() {
         tap("Edit")
         tap("Own Transfer")
         tap("Save")
+        tap("From now on")
 
         see("Kind: Expense → Own Transfer")
         goBack()
@@ -1023,13 +1061,13 @@ class BanksAppTest : WholeAppTest() {
         )
     }
 
-    private fun giveHobbyAndChangeOnlyUbrania(before: String = "Category") {
+    private fun giveHobbyAndChangeOnlyUbrania(before: String) {
         tap(before)
         tap("Hobby")
         tap("Save")
         see("Prezenty (1)")
         tap("Ubrania (1)")
-        tap("Change")
+        tap("From now on")
 
         assertEquals(mapOf("7.00" to "hobby", "10.00" to "hobby", "20.00" to "prezenty"), categoriesOnOtherPhone())
         openAgain()

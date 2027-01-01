@@ -15,6 +15,7 @@ import java.time.Instant
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LedgerFilesTest {
@@ -30,7 +31,7 @@ class LedgerFilesTest {
         val json = Ledger(expenseVersions = setOf(expense)).toJson()
 
         assertEquals(
-            """{"formatVersion":3,"expenses":[{"id":"e1","version":"v1","replaces":null,""" +
+            """{"formatVersion":4,"expenses":[{"id":"e1","version":"v1","replaces":null,""" +
                 """"addedAt":"2026-12-24T12:00:00Z","amountPLN":42.50,"date":"2026-11-30","categoryId":"ubrania",""" +
                 """"merchant":"","note":"","savedBy":"Anna","savedAt":"2026-12-24T12:00:00Z","deleted":false}]}""",
             json,
@@ -43,17 +44,33 @@ class LedgerFilesTest {
             Ledger(bankAccountVersions = setOf(bankAccount("Codzienne")))
 
         assertEquals(ledger, ledger.files().values.map { ledgerFrom(it.toJson()) }.reduce(Ledger::plus))
-        assertEquals(Ledger(setOf(), setOf(), setOf(expense)), ledgerFrom(Ledger(expenseVersions = setOf(expense)).toJson().replace("42.50", "42.5")))
+        assertEquals(Ledger(expenseVersions = setOf(expense)), ledgerFrom(Ledger(expenseVersions = setOf(expense)).toJson().replace("42.50", "42.5")))
     }
 
     @Test
     fun `reads files from earlier versions of the app`() {
         val json = Ledger(expenseVersions = setOf(expense)).toJson()
 
-        for (version in 1..2) {
-            val earlier = json.replace("\"formatVersion\":3", "\"formatVersion\":$version")
+        for (version in 1..3) {
+            val earlier = json.replace("\"formatVersion\":4", "\"formatVersion\":$version")
             assertEquals(Ledger(expenseVersions = setOf(expense)), ledgerFrom(earlier))
         }
+    }
+
+    @Test
+    fun `keeps Merchants and their names in a file of their own, and those that nobody saved in none`() {
+        val payment = bankTransaction("45.00", "Kino Muza", day = LocalDate.parse("2026-11-30"))
+        val ledger = ledgerOf(payment, expense.copy(merchant = "Rossmann"))
+        assertEquals(setOf("categories.json", "transactions-2026-11.json", "transactions-2026-12.json"), ledger.files().keys)
+
+        val decided = ledger + ledger.decide(payment, newExpense(ExpenseDraft("45", payment.date, "wyjscia"), "Anna", NOON), NOON)
+        val merchants = decided.files().getValue("merchants.json")
+
+        assertTrue(isLedgerFile("merchants.json"))
+        assertEquals(listOf("Kino Muza"), merchants.merchantVersions.map { it.name })
+        assertEquals(listOf("Kino Muza"), merchants.merchantNameVersions.map { it.name })
+        assertEquals(merchants, ledgerFrom(merchants.toJson()))
+        assertEquals(decided, decided.files().values.map { ledgerFrom(it.toJson()) }.reduce(Ledger::plus))
     }
 
     @Test
@@ -73,7 +90,7 @@ class LedgerFilesTest {
         val ledger = ledgerOf(payment) + Ledger(bankAccountVersions = setOf(bankAccount("Codzienne")))
         val decided = ledger + ledger.decide(payment, newExpense(ExpenseDraft("45", payment.date, "wyjscia"), "Anna", NOON), NOON)
 
-        assertEquals(listOf("categories.json", "bank-accounts.json", "transactions-2026-11.json"), decided.files().keys.toList())
+        assertEquals(listOf("categories.json", "merchants.json", "bank-accounts.json", "transactions-2026-11.json"), decided.files().keys.toList())
     }
 
     @Test

@@ -3,17 +3,22 @@ package io.github.filipbe.besave.transactions.manualentry
 import io.github.filipbe.besave.NOON
 import io.github.filipbe.besave.TODAY
 import io.github.filipbe.besave.categories.retireCategory
+import io.github.filipbe.besave.editExpense
 import io.github.filipbe.besave.expense
+import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledgerOf
+import io.github.filipbe.besave.merchants.findMerchants
+import io.github.filipbe.besave.merchants.sortedMerchants
 import io.github.filipbe.besave.overview.Period
 import io.github.filipbe.besave.overview.RefundsCount
 import io.github.filipbe.besave.overview.overview
 import io.github.filipbe.besave.refund
+import io.github.filipbe.besave.toDraft
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateProblem
+import io.github.filipbe.besave.transactions.MerchantMissing
 import io.github.filipbe.besave.transactions.parseAmount
-import io.github.filipbe.besave.ledger.ledgerWith
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -21,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ManualEntryTest {
-    private val draft = ExpenseDraft(amount = "42.50", date = TODAY, categoryId = "paliwo")
+    private val draft = ExpenseDraft(amount = "42.50", date = TODAY, categoryId = "paliwo", merchant = "Orlen")
 
     // @id:transactions/manual-entry/refuses-wrong-amounts
     @Test
@@ -57,26 +62,39 @@ class ManualEntryTest {
     }
 
     @Test
-    fun `needs a Category`() {
+    fun `needs a Category and a Merchant`() {
         assertEquals(listOf(CategoryMissing), ledgerOf().problemsWith(draft.copy(categoryId = null), null, TODAY))
+        assertEquals(listOf(MerchantMissing), ledgerOf().problemsWith(draft.copy(merchant = ""), null, TODAY))
+    }
+
+    @Test
+    fun `picks no Retired Category with a Merchant`() {
+        val ledger = ledgerOf(expense("5", categoryId = "bilety").copy(merchant = "MPK"))
+        val picked = draft.copy(categoryId = null, merchant = "MPK", merchantId = ledger.findMerchants("MPK").single().id)
+        assertEquals("bilety", ledger.withUsualCategory(picked).categoryId)
+
+        val retired = ledger + ledger.retireCategory(ledger.categories.getValue("bilety"), "Anna", NOON)
+        assertNull(retired.withUsualCategory(picked).categoryId)
     }
 
     // @id:transactions/manual-entry/suggests-each-merchant-once
     @Test
-    fun `suggests each Merchant once, the most used first`() {
+    fun `lists each Merchant once, the most used first`() {
         val merchants = listOf("Bar Biedra", "biedronka", "Biedronka", "Biedronka", "Orlen", "")
         val ledger = ledgerOf() + ledgerWith(merchants.map { expense("5").copy(merchant = it) })
 
-        assertEquals(listOf("Biedronka", "Bar Biedra"), ledger.suggestedMerchants("bied"))
-        assertEquals(listOf("Biedronka", "Bar Biedra"), ledger.suggestedMerchants(" BIED "))
-        assertEquals(emptyList<String>(), ledger.suggestedMerchants("Lidl"))
-        assertEquals("Nothing typed yet", emptyList<String>(), ledger.suggestedMerchants(" "))
+        fun found(typed: String) = ledger.findMerchants(typed).map { it.name }
+        for (typed in listOf("bied", " BIED ")) {
+            assertEquals(listOf("biedronka", "bar biedra"), found(typed).map { it.lowercase() })
+        }
+        assertEquals(emptyList<String>(), found("Lidl"))
+        assertEquals("Nothing typed yet", ledger.sortedMerchants().toSet(), ledger.findMerchants("").toSet())
     }
 
     // @id:transactions/manual-entry/keeps-retired-category-when-edited
     @Test
     fun `keeps a Retired Category when edited`() {
-        val expense = expense("50.00", categoryId = "bilety")
+        val expense = expense("50.00", categoryId = "bilety").copy(merchant = "MPK")
         val ledger = ledgerOf(expense).let { it + it.retireCategory(it.categories.getValue("bilety"), "Anna", NOON) }
         val edit = expense.toDraft().copy(amount = "55")
         assertTrue(ledger.problemsWith(edit, expense, TODAY).isEmpty())

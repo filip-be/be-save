@@ -1,9 +1,10 @@
 Feature: Manual entry
 
   @id:transactions/manual-entry/adds-an-expense-quickly
-  Scenario: Adding an Expense with only an amount and a Category
-    When I add an Expense of 42.50 PLN in "Zakupy spożywcze"
-    Then it is in the Ledger with today's date
+  Scenario: Adding an Expense with only an amount and a known Merchant
+    Given the Merchant "Biedronka" with the Category "Zakupy spożywcze"
+    When I add an Expense of 42.50 PLN at "Biedronka"
+    Then it is in the Ledger in "Zakupy spożywcze" with today's date
     And it shows that I added it
 
   @id:transactions/manual-entry/records-details
@@ -14,15 +15,46 @@ Feature: Manual entry
   @id:transactions/manual-entry/suggests-known-merchants
   Scenario: Picking a Merchant that is already in the Ledger
     Given an Expense at the Merchant "Biedronka"
-    When I add an Expense and type "bied" as its Merchant
-    Then "Biedronka" is suggested
+    When I add an Expense and search for "bied" among the Merchants
+    Then "Biedronka" is found
     And I can pick it for my Expense
 
+  @id:transactions/manual-entry/adds-a-new-merchant
+  Scenario: Adding a Merchant while adding an Expense
+    Given there is no Merchant "Warzywniak"
+    When I add an Expense in "Zakupy spożywcze" and add "Warzywniak" as its Merchant
+    Then the Expense is at "Warzywniak"
+    And "Warzywniak" is a Merchant with the Category "Zakupy spożywcze"
+
+  @id:transactions/manual-entry/needs-a-merchant
+  Scenario Outline: An Expense without a Merchant is not saved
+    Given <an Expense without one>
+    When I save it without picking a Merchant
+    Then I am told to pick one
+    And nothing is saved
+
+    Examples:
+      | an Expense without one                                      |
+      | a new Expense with an amount and a Category                 |
+      | an Expense from before, which has no Merchant, that I edit  |
+      | a payment without a name that waits for a Review            |
+
   @id:transactions/manual-entry/suggests-each-merchant-once
-  Scenario: Each Merchant is suggested once, the most used first
+  Scenario: Each Merchant is listed once, the most used first
     Given an Expense at "Bar Biedra", two at "Biedronka" and one at "biedronka"
-    When I type "bied" as the Merchant of a new Expense
-    Then "Biedronka" is suggested first, and "Bar Biedra" second
+    When I search for "bied" among the Merchants for a new Expense
+    Then "Biedronka" is first, and "Bar Biedra" second
+
+  @id:transactions/manual-entry/takes-the-merchants-category
+  Scenario Outline: The Category of a picked Merchant
+    Given the Merchant "Orlen" with the Category "Paliwo"
+    When I add an Expense, <pick a Category or not> and pick "Orlen"
+    Then the form has the Category <category>
+
+    Examples:
+      | pick a Category or not | category   |
+      | pick no Category       | "Paliwo"   |
+      | pick "Prezenty"        | "Prezenty" |
 
   @id:transactions/manual-entry/edits-another-users-expense
   Scenario: Editing an Expense another User added

@@ -9,6 +9,7 @@ import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.InstantAsText
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.LocalDateAsText
+import io.github.filipbe.besave.merchants.merchantNameOf
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -21,6 +22,9 @@ sealed interface Transaction : Dated {
     val date: LocalDate
     val direction: Direction
     val deleted: Boolean
+
+    /** The User decided this for one alone, so BeSave does not repeat it. */
+    val onlyThis: Boolean
 }
 
 /** Which way the money went, as the Users see it. */
@@ -35,11 +39,15 @@ data class Expense(
     override val amountPLN: BigDecimal,
     override val date: LocalDate,
     val categoryId: String,
+    /** What the Merchant was called when this version was saved, see [merchantNameOf]. */
     val merchant: String,
     val note: String,
     override val savedBy: String,
     override val savedAt: Instant,
     override val deleted: Boolean,
+    /** Null if it has no Merchant, or if it is from before there were any. */
+    val merchantId: String? = null,
+    override val onlyThis: Boolean = false,
 ) : Transaction {
     override val direction get() = Direction.Out
 }
@@ -58,6 +66,9 @@ data class Refund(
     override val deleted: Boolean,
 ) : Transaction {
     override val direction get() = Direction.In
+
+    /** It is never repeated either, but it says that the next money from the same name may be a Refund too. */
+    override val onlyThis get() = false
 }
 
 @Serializable
@@ -74,6 +85,7 @@ data class Income(
     override val savedBy: String,
     override val savedAt: Instant,
     override val deleted: Boolean,
+    override val onlyThis: Boolean = false,
 ) : Transaction {
     override val direction get() = Direction.In
 }
@@ -92,6 +104,7 @@ data class OwnTransfer(
     override val savedBy: String,
     override val savedAt: Instant,
     override val deleted: Boolean,
+    override val onlyThis: Boolean = false,
 ) : Transaction
 
 /** All that Users can see and open, in no particular order. */
@@ -109,8 +122,8 @@ fun Ledger.categoryOf(transaction: Transaction): Category? = when (transaction) 
 
 /** The Merchant, the Payer or whoever the bank named, or empty if there is none. */
 fun Ledger.otherSideOf(transaction: Transaction): String = when (transaction) {
-    is Expense -> transaction.merchant
-    is Refund -> expenseOf(transaction).merchant
+    is Expense -> merchantNameOf(transaction)
+    is Refund -> merchantNameOf(expenseOf(transaction))
     is Income -> transaction.payer
     is OwnTransfer -> transaction.otherSide
 }
