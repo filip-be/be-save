@@ -17,8 +17,14 @@
 
 namespace {
 
-/** About three times what a question needs. One this long takes 190 MB of memory while it is answered. */
-constexpr size_t MAX_TOKENS = 1024;
+/** The model was not trained with more. One this long takes 370 MB of memory while it is answered. */
+constexpr size_t MAX_TOKENS = 8192;
+
+/** A question up to this long is read at once, as when the model was measured. */
+constexpr size_t AT_ONCE = 1024;
+
+/** A longer one is read in steps of this size, which takes far less memory and no more time. */
+constexpr uint32_t STEP = 256;
 
 /** Pixel 8 and 9 have at least four fast cores. The slow ones would only hold them up. */
 constexpr unsigned MAX_THREADS = 4;
@@ -55,6 +61,16 @@ std::string text_of(JNIEnv * env, jbyteArray bytes) {
     return text;
 }
 
+std::vector<std::string> texts_of(JNIEnv * env, jobjectArray array) {
+    std::vector<std::string> texts;
+    for (jsize i = 0; i < env->GetArrayLength(array); i++) {
+        const auto bytes = static_cast<jbyteArray>(env->GetObjectArrayElement(array, i));
+        texts.push_back(text_of(env, bytes));
+        env->DeleteLocalRef(bytes);
+    }
+    return texts;
+}
+
 Tokens tokenize(const llama_vocab * vocab, const std::string & text, bool markup) {
     const int size = -llama_tokenize(vocab, text.data(), text.size(), nullptr, 0, false, markup);
     check(size >= 0, "The text cannot be tokenized");
@@ -63,10 +79,10 @@ Tokens tokenize(const llama_vocab * vocab, const std::string & text, bool markup
     return tokens;
 }
 
-/** The one token that the letter adds to the text before it. */
-llama_token answer(const llama_vocab * vocab, const std::string & before, char letter) {
+/** The one token that the code of an option adds to the text before it. */
+llama_token answer(const llama_vocab * vocab, const std::string & before, const std::string & code) {
     Tokens expected = tokenize(vocab, before, false);
-    const Tokens tokens = tokenize(vocab, before + letter, false);
+    const Tokens tokens = tokenize(vocab, before + code, false);
     check(!tokens.empty(), "An answer has no token");
     expected.push_back(tokens.back());
     check(tokens == expected, "An answer is not one token in this model");
@@ -77,6 +93,7 @@ llama_token answer(const llama_vocab * vocab, const std::string & before, char l
 std::vector<float> logits_after(llama_model * model, const Tokens & tokens) {
     auto params = llama_context_default_params();
     params.n_ctx = params.n_batch = params.n_ubatch = tokens.size();
+    if (tokens.size() > AT_ONCE) params.n_ubatch = STEP;
     params.n_outputs_max = 1;
     // The model was measured without it, and it moves the probabilities by up to 0.07.
     params.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
@@ -115,24 +132,21 @@ Java_io_github_filipbe_besave_banks_suggesting_LlamaModel_load(JNIEnv * env, job
 /** The parts alternate between markup and text. Only in markup does something like <|im_end|> have a meaning. */
 extern "C" JNIEXPORT jfloatArray JNICALL
 Java_io_github_filipbe_besave_banks_suggesting_LlamaModel_score(
-        JNIEnv * env, jobject, jlong handle, jobjectArray parts, jbyteArray letters) {
+        JNIEnv * env, jobject, jlong handle, jobjectArray parts, jobjectArray codes) {
     return or_throw(env, [&]() -> jfloatArray {
         auto * model = reinterpret_cast<llama_model *>(handle);
         const llama_vocab * vocab = llama_model_get_vocab(model);
 
         Tokens prompt;
-        std::string part;
-        for (jsize i = 0; i < env->GetArrayLength(parts); i++) {
-            const auto bytes = static_cast<jbyteArray>(env->GetObjectArrayElement(parts, i));
-            part = text_of(env, bytes);
-            env->DeleteLocalRef(bytes);
-            const Tokens tokens = tokenize(vocab, part, i % 2 == 0);
+        const std::vector<std::string> texts = texts_of(env, parts);
+        for (size_t i = 0; i < texts.size(); i++) {
+            const Tokens tokens = tokenize(vocab, texts[i], i % 2 == 0);
             prompt.insert(prompt.end(), tokens.begin(), tokens.end());
         }
         if (prompt.size() > MAX_TOKENS) throw std::invalid_argument("The question is too long for the model");
 
         Tokens answers;
-        for (const char letter : text_of(env, letters)) answers.push_back(answer(vocab, part, letter));
+        for (const std::string & code : texts_of(env, codes)) answers.push_back(answer(vocab, texts.back(), code));
 
         const std::vector<float> logits = logits_after(model, prompt);
         std::vector<float> scores;

@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.flow
 
 private const val NONE = "żadne z powyższych"
 
-/** The model gets them in parts of this size, because more options than letters are too many. */
+/** The model gets them in parts of this size. That was measured, so a change needs a new check. */
 private const val AT_ONCE = 24
 
 /** Less likely ones are mostly wrong. */

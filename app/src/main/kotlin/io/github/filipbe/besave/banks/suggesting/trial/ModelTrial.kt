@@ -53,7 +53,11 @@ class ModelTrial(private val model: DecisionModel) : ViewModel() {
                 // In a random order, so that it says something even if the User stops it early.
                 val cases = withContext(Dispatchers.Default) { ledger.findCases().shuffled(Random(1)) }
                 total = cases.size
-                for (case in cases) results += case.askTo(model)
+                for (case in cases) try {
+                    results += case.askTo(model)
+                } catch (_: IllegalArgumentException) {
+                    total-- // It is too long for the model, or there are too many Categories.
+                }
             } catch (e: IOException) {
                 problem = e
             } finally {

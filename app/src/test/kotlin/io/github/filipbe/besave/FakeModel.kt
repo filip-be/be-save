@@ -1,5 +1,6 @@
 package io.github.filipbe.besave
 
+import io.github.filipbe.besave.banks.suggesting.CODES
 import io.github.filipbe.besave.banks.suggesting.DecisionModel
 import io.github.filipbe.besave.categories.TextWriter
 
@@ -17,6 +18,7 @@ class FakeModel : DecisionModel {
 
     override suspend fun probabilities(state: String, question: String, options: List<String>): List<Double> {
         isLoaded = true
+        require(options.size <= CODES.size)
         asked += state to options
         val known = likely(state, options)
         val rest = (1 - known.filterKeys { it in options }.values.sum()) / (options.size - known.count { it.key in options }).coerceAtLeast(1)

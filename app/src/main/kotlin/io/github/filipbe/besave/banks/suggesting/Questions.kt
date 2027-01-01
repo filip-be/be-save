@@ -17,27 +17,23 @@ import io.github.filipbe.besave.transactions.Direction
 /** A question about a [state], with what each option means. */
 class Question<T>(val state: String, val text: String, val options: List<Pair<T, String>>)
 
-/** What the model makes of a [question], the most likely option first, with the probabilities. */
-suspend fun <T> DecisionModel.answer(question: Question<T>): List<Pair<T, Double>> {
-    // Of more options than the model takes at once, the best of each part meet in a last question.
-    val parts = question.options.chunked(LETTERS.length)
-    if (parts.size <= 1) return ask(question)
-    val best = parts.flatMap { part -> ask(Question(question.state, question.text, part)).take(LETTERS.length / parts.size) }.map { it.first }
-    return ask(Question(question.state, question.text, question.options.filter { it.first in best }))
-}
-
-/** More than this does not fit into a question. */
+/** What is longer is cut off. The options share their room, but each has at least [ROOM_FOR_EACH], however many there are. */
 private const val LONGEST_STATE = 300
 private const val LONGEST_OPTIONS = 1_300
+private const val ROOM_FOR_EACH = 50
 
-private suspend fun <T> DecisionModel.ask(question: Question<T>): List<Pair<T, Double>> {
+/**
+ * What the model makes of a [question], the most likely option first, with the probabilities. It throws an
+ * [IllegalArgumentException] if the question is too long, or has more options than the model has [CODES].
+ */
+suspend fun <T> DecisionModel.answer(question: Question<T>): List<Pair<T, Double>> {
     val options = question.options
     if (options.size < 2) return options.map { (option) -> option to 1.0 }
 
     suspend fun ask(shortenedBy: Int) = probabilities(
         state = question.state.take(LONGEST_STATE / shortenedBy),
         question = question.text,
-        options = options.map { (_, meaning) -> meaning.take(LONGEST_OPTIONS / options.size / shortenedBy) },
+        options = options.map { (_, meaning) -> meaning.take(maxOf(LONGEST_OPTIONS / options.size, ROOM_FOR_EACH) / shortenedBy) },
     )
     val probabilities = try {
         ask(shortenedBy = 1)

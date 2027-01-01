@@ -1,6 +1,7 @@
 package io.github.filipbe.besave.banks.suggesting
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PromptTest {
@@ -23,6 +24,14 @@ class PromptTest {
             """.trimIndent(),
             promptFor("Sklep: ORLEN", "Jaka to kategoria?", listOf("Paliwo", "Zdrowie")).joinToString(""),
         )
+    }
+
+    @Test
+    fun `each option has a code of its own`() {
+        assertEquals(255, CODES.toSet().size)
+
+        val prompt = promptFor("Sklep: ORLEN", "Jaka to kategoria?", List(CODES.size) { "option $it" }).joinToString("")
+        for (line in listOf("Z. option 25", "AA. option 26", "ge. option 254")) assertTrue(line, line in prompt)
     }
 
     @Test

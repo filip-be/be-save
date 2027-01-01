@@ -78,13 +78,13 @@ class QuestionsTest {
     }
 
     @Test
-    fun `asks about more options than the model takes in several questions`() = runTest {
-        val model = FakeModel().apply { likely = { _, _ -> mapOf("option 40" to 0.6, "option 3" to 0.2) } }
-        val answer = model.answer(Question("state", "text", List(60) { it to "option $it" }))
+    fun `asks about many options at once, and cuts nothing off 50 characters`() = runTest {
+        val texts = List(60) { "option $it".padEnd(50, '.') }
+        val model = FakeModel().apply { likely = { _, _ -> mapOf(texts[40] to 0.6, texts[3] to 0.2) } }
+        val answer = model.answer(Question("state", "text", texts.mapIndexed { index, text -> index to "$text and more" }))
 
         assertEquals(listOf(40, 3), answer.take(2).map { it.first })
-        assertEquals(4, model.asked.size)
-        assertTrue(model.asked.all { (_, options) -> options.size <= 26 })
+        assertEquals(listOf("state" to texts), model.asked)
     }
 
     @Test

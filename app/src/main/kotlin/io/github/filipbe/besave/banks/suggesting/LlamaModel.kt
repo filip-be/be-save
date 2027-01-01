@@ -22,14 +22,14 @@ class LlamaModel(private val file: File) : DecisionModel {
     private var model = 0L
 
     override suspend fun probabilities(state: String, question: String, options: List<String>): List<Double> {
-        require(options.size in 1..LETTERS.length) { "${options.size} options" }
+        require(options.size in 1..CODES.size) { "${options.size} options" }
         val parts = promptFor(state, question, options).map(String::toByteArray).toTypedArray()
         return withContext(background) {
             if (model == 0L) {
                 loadLibrary()
                 model = load(file.path.toByteArray())
             }
-            softmax(score(model, parts, LETTERS.take(options.size).toByteArray()))
+            softmax(score(model, parts, CODES.take(options.size).map(String::toByteArray).toTypedArray()))
         }
     }
 
@@ -52,7 +52,7 @@ class LlamaModel(private val file: File) : DecisionModel {
 
     private external fun load(path: ByteArray): Long
 
-    private external fun score(model: Long, parts: Array<ByteArray>, letters: ByteArray): FloatArray
+    private external fun score(model: Long, parts: Array<ByteArray>, codes: Array<ByteArray>): FloatArray
 
     private external fun free(model: Long)
 }

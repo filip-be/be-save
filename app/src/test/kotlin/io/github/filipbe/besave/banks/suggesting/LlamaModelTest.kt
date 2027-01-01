@@ -46,6 +46,16 @@ class LlamaModelTest {
         }
     }
 
+    /** Each of the [CODES] has to be a single token, or it is an exception. */
+    @Test
+    fun `it takes as many options as there are codes`() = runBlocking {
+        val options = List(CODES.size) { if (it == 200) "Paliwo: stacje paliw" else "Projekt numer $it" }
+        val probabilities = model.probabilities("Płatność kartą, odbiorca: orlen stacja paliw", "Jaka to kategoria?", options)
+
+        assertEquals(CODES.size, probabilities.size)
+        assertEquals(200, best(probabilities))
+    }
+
     /** Also from llama-cpp-python. If the state could end its part of the prompt, the first option would get 0.40. */
     @Test
     fun `a state cannot end its part of the prompt`() = runBlocking {
