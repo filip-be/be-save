@@ -56,13 +56,15 @@ import java.time.LocalDate
 
 /**
  * Decides what a Bank Transaction is, or changes or corrects an earlier decision. [before] is the version that the User
- * started from. The form is the one for [decision], and begins with what is already known.
+ * started from. The form is the one for [decision], and begins with what is already known. If a User opened it in the
+ * Review of its Merchant or Payer, it is decided [separately] from the others there.
  */
 @Composable
 fun ReviewScreen(
     ledger: Ledger,
     before: Dated,
     decision: Decision,
+    separately: Boolean,
     today: () -> LocalDate,
     onSwitch: (Decision) -> Unit,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
@@ -95,7 +97,8 @@ fun ReviewScreen(
         }
     }
 
-    val others = if (before is BankTransaction) ledger.alsoDecided(before, decision) else 0
+    val others = if (before is BankTransaction && !separately) ledger.waitingLike(before, decision).size else 0
+    if (separately) Text(stringResource(R.string.decides_only_this), Modifier.padding(horizontal = 16.dp))
     if (others > 0) {
         Text(pluralStringResource(R.plurals.also_decides, others, others, bankTransaction.name), Modifier.padding(horizontal = 16.dp))
     }
@@ -103,14 +106,14 @@ fun ReviewScreen(
     when (decision) {
         Decision.Expense -> {
             val edited = before as? Expense
-            val newName = if (before is BankTransaction && ledger.isNewName(before.name)) before.name else ""
+            val newName = if (before is BankTransaction && !separately && ledger.isNewName(before.name)) before.name else ""
             // If it looks like known Merchants, it begins without one, because the User first says whether it is one of them.
             val isAsked = remember(ledger, newName) { ledger.similarMerchants(newName).isNotEmpty() }
             val known = ledger.merchantNamed(bankTransaction.name)
             val merchant = known?.nameFor(bankTransaction.name) ?: if (isAsked) "" else name
             val start = edited?.let(ledger::toDraft) ?: ExpenseDraft(amount, date, merchant = merchant, merchantId = known?.id)
             ExpenseForm(ledger, edited, today, start, newName, onSaveCategory) { draft ->
-                save(draft != start || edited == null) { user, now -> newExpense(draft, user, now) }
+                save(draft != start || edited == null) { user, now -> newExpense(draft, user, now).copy(onlyThis = separately) }
             }
         }
 
@@ -146,7 +149,7 @@ fun ReviewScreen(
 }
 
 @Composable
-private fun labelOf(decision: Decision) = stringResource(
+fun labelOf(decision: Decision) = stringResource(
     when (decision) {
         Decision.Expense -> R.string.expense
         Decision.Income -> R.string.income

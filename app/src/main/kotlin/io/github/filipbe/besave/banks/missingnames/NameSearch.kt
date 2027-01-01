@@ -12,7 +12,6 @@ import io.github.filipbe.besave.banks.NameRequests
 import io.github.filipbe.besave.banks.PublicAddress
 import io.github.filipbe.besave.banks.SessionEndedException
 import io.github.filipbe.besave.banks.UNKNOWN_TRANSACTION
-import io.github.filipbe.besave.banks.importing.recognise
 import io.github.filipbe.besave.banks.isSoonAfterLogin
 import io.github.filipbe.besave.banks.withAccount
 import io.github.filipbe.besave.banks.withEnded
@@ -65,10 +64,7 @@ class NameSearch(
         val isLastTry = isSoonAfterLogin && account.nameRequests == NameRequests.LastTry
         for (bankTransaction in phone.ledger.namelessIn(month, account)) {
             val name = nameOf(bankTransaction, account, userAddress, isLastTry)
-            if (name != null) {
-                val named = bankTransaction.named(name)
-                phone.add(ledgerWith(listOfNotNull(named, phone.ledger.recognise(named))))
-            }
+            if (name != null) phone.add(ledgerWith(listOf(bankTransaction.named(name))))
             change(account) {
                 it.copy(
                     detailsIds = it.detailsIds - bankTransaction.id,

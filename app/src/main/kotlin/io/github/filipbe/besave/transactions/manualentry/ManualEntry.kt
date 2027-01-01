@@ -3,9 +3,9 @@ package io.github.filipbe.besave.transactions.manualentry
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledger.nextSavedAt
-import io.github.filipbe.besave.merchants.merchant
 import io.github.filipbe.besave.merchants.merchantNameOf
 import io.github.filipbe.besave.merchants.merchantOf
+import io.github.filipbe.besave.merchants.usualCategoryId
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateProblem
@@ -39,10 +39,7 @@ fun Ledger.toDraft(expense: Expense) =
     ExpenseDraft(expense.amountPLN.toPlainString(), expense.date, expense.categoryId, merchantNameOf(expense), expense.note, merchantOf(expense)?.id)
 
 /** As long as the User has picked no Category, it is the one of the Merchant. */
-fun Ledger.withUsualCategory(draft: ExpenseDraft): ExpenseDraft {
-    val usual = draft.merchantId?.let(::merchant)?.categoryId?.takeIf { categories[it]?.retired == false }
-    return draft.copy(categoryId = draft.categoryId ?: usual)
-}
+fun Ledger.withUsualCategory(draft: ExpenseDraft) = draft.copy(categoryId = draft.categoryId ?: usualCategoryId(draft.merchantId))
 
 /** Everything that keeps a new Expense, or an edit of [edited], from being saved. */
 fun Ledger.problemsWith(draft: ExpenseDraft, edited: Expense?, today: LocalDate): List<Problem> = listOfNotNull(

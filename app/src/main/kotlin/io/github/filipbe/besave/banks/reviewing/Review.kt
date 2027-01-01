@@ -2,7 +2,6 @@ package io.github.filipbe.besave.banks.reviewing
 
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.importing.decidedLike
-import io.github.filipbe.besave.banks.importing.recognise
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
@@ -10,6 +9,8 @@ import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledger.nextSavedAt
 import io.github.filipbe.besave.merchants.alwaysAsks
+import io.github.filipbe.besave.merchants.giveNames
+import io.github.filipbe.besave.merchants.isNewName
 import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.merchantOf
 import io.github.filipbe.besave.merchants.payTo
@@ -90,7 +91,8 @@ fun newOwnTransfer(draft: OwnTransferDraft, direction: Direction, user: String, 
  * something new in. BeSave does the same with the next ones, unless it is for [onlyThis] one, and then it also changes
  * the others like it that are in the Categories [othersFrom], see [questionAbout].
  *
- * A Review also decides the others that wait with the same name.
+ * The Bank Transactions [alike] get the same decision, and their new names belong to the same Merchant. So do the others
+ * that wait with the same name, unless it is for [onlyThis] one.
  */
 fun Ledger.decide(
     before: Dated?,
@@ -98,16 +100,16 @@ fun Ledger.decide(
     now: Instant,
     onlyThis: Boolean = false,
     othersFrom: Set<String> = emptySet(),
+    alike: List<BankTransaction> = emptyList(),
 ): Ledger {
     val user = decision.savedBy
-    val (content, merchants) = withWhatItTeaches(before, decision, onlyThis, now)
+    val (content, taught) = withWhatItTeaches(before, decision, onlyThis, now)
     val decided = if (before == null) content else content.about(before, datedVersions.nextSavedAt(before.id, now))
-    val after = this + merchants + ledgerWith(listOf(decided))
-    val others = if (before is BankTransaction) after.waitingLike(before) else emptyList()
-    val decidedToo = others.mapNotNull {
-        // After only this one, BeSave may still know the others, if the User agreed that they go to a Merchant that it knows.
-        if (decided.onlyThis) after.recognise(it) else it.decidedLike(decided, user, datedVersions.nextSavedAt(it.id, now))
+    val following = if (before is BankTransaction && !onlyThis) waitingLike(before, decisionIn(decision)) else emptyList()
+    val decidedToo = (alike + following).distinct().mapNotNull {
+        it.decidedLike(decided, user, datedVersions.nextSavedAt(it.id, now))
     }
+    val merchants = taught + (this + taught).giveNamesOf(alike, before, decided, now)
 
     val changes = merchants + ledgerWith(decidedToo + decided)
     return if (onlyThis) changes else changes + (this + changes).changeOthersLike(decided, othersFrom, user)
@@ -138,13 +140,19 @@ private fun Transaction.asOnlyThis(onlyThis: Boolean): Transaction = when (this)
     is Refund -> this
 }
 
-/** How many others a Review of [bankTransaction] decides too. A Refund belongs to one Expense, so it decides only one. */
-fun Ledger.alsoDecided(bankTransaction: BankTransaction, decision: Decision) =
-    if (decision == Decision.Refund) 0 else waitingLike(bankTransaction).size
+/** The new names of those [alike] go where the name of the [before] one belongs now, if [decided] is an Expense there. */
+private fun Ledger.giveNamesOf(alike: List<BankTransaction>, before: Dated?, decided: Transaction, now: Instant): Ledger {
+    val merchant = merchantNamed(bankTransactions[before?.id]?.name.orEmpty()) ?: return Ledger()
+    if (decided !is Expense || decided.merchantId != merchant.id) return Ledger()
+    return giveNames(alike.map { it.name }.filter(::isNewName), merchant, decided.savedBy, now)
+}
 
-/** The others with an amount in PLN that wait with the same name, unless it always asks. */
-private fun Ledger.waitingLike(reviewed: BankTransaction): List<BankTransaction> {
-    if (alwaysAsks(reviewed.name)) return emptyList()
+/**
+ * The others that a Review of [reviewed] decides too: those with an amount in PLN that wait with the same name, unless
+ * it always asks. A Refund belongs to one Expense, so it decides only one.
+ */
+fun Ledger.waitingLike(reviewed: BankTransaction, decision: Decision): List<BankTransaction> {
+    if (decision == Decision.Refund || alwaysAsks(reviewed.name)) return emptyList()
     return toReview.values.filter {
         it.id != reviewed.id && it.direction == reviewed.direction && isSameName(it.name, reviewed.name) && it.amountPLN != null
     }

@@ -14,7 +14,7 @@ When a User later picks another Category for a payment to a Merchant, also for o
 
 A list of all Merchants shows their Categories. There, Users rename a Merchant, change its Category, join it with another one, or take a name out of it again.
 
-Some names do not say what was bought, such as Allegro or PayU. Their Merchants have "Always ask me" switched on. The Users can switch it on or off for every Merchant.
+Some names do not say what was bought, such as Allegro or PayU. Their Merchants have "Always ask me" switched on. The Users can switch it on or off for every Merchant, already in its first Review.
 
 <img src="managing-merchants-list.png" width="260" alt="All Merchants with their Categories, and Allegro, which always asks">
 <img src="managing-merchants.png" width="260" alt="A Merchant with its Category and its names at the bank">
@@ -29,7 +29,7 @@ Some names do not say what was bought, such as Allegro or PayU. Their Merchants 
 - BeSave never joins names by itself.
 - Every new Expense has a Merchant.
 - A Merchant is renamed only in the list of Merchants. In a Review, an edit or a new Expense, a User picks a Merchant or adds one, see [Manual entry](../transactions/manual-entry.md).
-- A Merchant that a User picks for a new name gets that name for good, whether BeSave asked about it or not.
+- A Merchant that a User picks for a new name gets that name for good, whether BeSave asked about it or not, unless they decide only one payment [separately](../banks/reviewing.md).
 - A name that was taken out belongs to nobody, and what was decided about it before no longer counts. So its next payment waits for a Review.
 - "Only this one" does not undo what was decided before. The next payments still follow that.
 - The list leaves out Merchants that were joined with another one.

@@ -20,7 +20,7 @@ class Payee(
     val teachesName: Boolean,
     /** Whether [bankName] belongs to [merchant] from now on, unless the decision is for only one Expense. */
     val getsName: Boolean,
-    /** The User picked the known [merchant] for a new [bankName], so that it belongs there in any case. */
+    /** The User picked the known [merchant] for a new [bankName], and not for a single payment, so that it belongs there in any case. */
     val isAgreed: Boolean,
     /** The Merchant that would lose [bankName], or null if it belongs to nobody. */
     val takesFrom: Merchant?,
@@ -28,7 +28,8 @@ class Payee(
 
 /**
  * Reads the [expense] that is to replace [before], which is null for a new one that a User typed in. It already has the
- * id of its Merchant if the User picked a known one, and only a name if they added it.
+ * id of its Merchant if the User picked a known one, and only a name if they added it. And it is already for only this one
+ * if the User decided it separately from the others that wait with the same name.
  */
 fun Ledger.payeeOf(expense: Expense, before: Dated?): Payee {
     val bankName = bankTransactions[before?.id]?.name.orEmpty().trim()
@@ -47,7 +48,7 @@ fun Ledger.payeeOf(expense: Expense, before: Dated?): Payee {
     val isOther = merchant == null || merchant.id != owner?.id && (before !is Expense || merchant.id != earlier?.id)
     val getsName = bankName.isNotEmpty() && teachesName && isOther
     // After only this one, what was an Own Transfer is still one the next time.
-    val isAgreed = getsName && owner == null && merchant != null && expense.merchantId != null && before !is OwnTransfer
+    val isAgreed = getsName && owner == null && merchant != null && expense.merchantId != null && before !is OwnTransfer && !expense.onlyThis
     return Payee(bankName, typed, merchant, teachesName, getsName, isAgreed, takesFrom = owner.takeIf { getsName })
 }
 

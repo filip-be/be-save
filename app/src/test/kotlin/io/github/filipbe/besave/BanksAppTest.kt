@@ -256,10 +256,10 @@ class BanksAppTest : WholeAppTest() {
     @Test
     fun `renames a Bank Account that another User connected`() {
         val account = bankAccount("Codzienne", by = "Ben")
-        val payment = bankTransaction("45.00", "Kino Muza", day = yesterday, bankAccount = account)
+        val payment = bankTransaction("45.00", day = yesterday, bankAccount = account)
         val fuel = bankTransaction("180.00", "Orlen", day = yesterday, bankAccount = account)
         otherUserAdds(Ledger(bankAccountVersions = setOf(account)))
-        otherUserAdds(payment, fuel, expense("180.00", yesterday, "paliwo", id = fuel.id))
+        otherUserAdds(payment, fuel, expense("180.00", yesterday, "paliwo", id = fuel.id, savedAt = Instant.now()))
         open()
 
         openBankAccounts()
@@ -269,7 +269,7 @@ class BanksAppTest : WholeAppTest() {
         goBack()
 
         tap("Transactions")
-        screen.onAllNodesWithText("${yesterday.format()} · Wspólne").assertCountEquals(2)
+        for (row in listOf("${yesterday.format()} · Wspólne", "${yesterday.format()} · Orlen · Wspólne")) see(row)
         screen.onAllNodesWithText("Codzienne", substring = true).assertCountEquals(0)
         assertEquals("Wspólne", ledgerOnOtherPhone().bankAccounts.values.single().name)
     }
@@ -567,8 +567,10 @@ class BanksAppTest : WholeAppTest() {
         otherUserAdds(bankTransaction("20.00", "Hotel", currency = "EUR", amountPLN = "85.00", day = yesterday))
         open()
         tap("Transactions")
+        tap("Hotel")
         tap("85.00 PLN")
         see("20.00 EUR")
+        goBack()
         pickCategory("Podróże")
         tap("Save")
 
@@ -743,7 +745,9 @@ class BanksAppTest : WholeAppTest() {
         tap("Transactions")
         see("To review (1)")
         tap("Kino Muza")
+        tap("45.00 PLN")
         see("Zakup kartą")
+        goBack()
         pickCategory("Wyjścia")
         tap("Save")
 
@@ -761,12 +765,11 @@ class BanksAppTest : WholeAppTest() {
         open()
         tap("Transactions")
         tap("Kino Muza")
-        fill("Amount in PLN", "44.00")
         pickNewCategory("Kino", group = "Rozrywka")
         tap("Save")
 
         val expense = ledgerOnOtherPhone().run { expenses.values.single().let { it.amountPLN.toString() to categories.getValue(it.categoryId).name } }
-        assertEquals("44.00" to "Kino", expense)
+        assertEquals("45.00" to "Kino", expense)
     }
 
     // @id:banks/reviewing/incoming-money
@@ -783,6 +786,24 @@ class BanksAppTest : WholeAppTest() {
 
         tap("200.00 PLN")
         see("80.00 PLN of 200.00 PLN came back")
+    }
+
+    // @id:banks/reviewing/incoming-money
+    @Test
+    fun `says where to make a Refund of money from a name that BeSave does not know`() {
+        otherUserAdds(jacket, bankTransaction("80.00", "ZALANDO SE", Direction.In, day = today))
+        open()
+        reviewMoneyFromZalando()
+
+        seePart("Is it a Refund, or already in the transaction ledger?")
+        tap("+80.00 PLN")
+        tap("Refund")
+        tap("Pick the Expense it belongs to")
+        tap("Ubrania")
+        tap("Save")
+
+        assertEquals(1, refundsOnOtherPhone().size)
+        screen.onAllNodesWithText("To review", substring = true).assertCountEquals(0)
     }
 
     // @id:banks/reviewing/incoming-money
@@ -854,26 +875,184 @@ class BanksAppTest : WholeAppTest() {
 
     // @id:banks/reviewing/decides-all-with-the-same-name
     @Test
-    fun `says how many others a Review decides`() {
-        otherUserAdds(*Array(3) { bankTransaction("${it + 1}.00", "Kino Muza", day = yesterday) })
+    fun `shows all payments to a new Merchant and decides them at once`() {
+        otherUserAdds(*threeTo("Kino Muza"))
         open()
         tap("Transactions")
+        see("3 Bank Transactions · ${yesterday.format()}")
+        see("6.00 PLN")
         tap("Kino Muza")
-        see("Also decides 2 others from Kino Muza")
+        for (amount in listOf("1.00 PLN", "2.00 PLN", "3.00 PLN")) see(amount)
+        tap("Save")
+        see("Pick a Category")
         pickCategory("Wyjścia")
         tap("Save")
 
         screen.onAllNodesWithText("To review", substring = true).assertCountEquals(0)
-        assertEquals(3, expensesOnOtherPhone().size)
+        assertEquals(mapOf("1.00" to "wyjscia", "2.00" to "wyjscia", "3.00" to "wyjscia"), categoriesOnOtherPhone())
+        otherUserAdds(bankTransaction("4.00", "Kino Muza"))
+        refresh()
+        assertEquals("wyjscia", categoriesOnOtherPhone()["4.00"])
+    }
+
+    // @id:banks/reviewing/most-payments-first
+    @Test
+    fun `lists the Merchant with the most payments first`() {
+        otherUserAdds(bankTransaction("9.00", "Teatr", day = today), *threeTo("Kino Muza"), bankTransaction("8.00", day = today))
+        open()
+        tap("Transactions")
+
+        val tops = listOf("Kino Muza", "Teatr", "No name").map { screen.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(tops.sorted(), tops)
+        see("1 Bank Transaction · ${today.format()}")
+    }
+
+    // @id:banks/reviewing/decides-one-separately
+    @Test
+    fun `decides one payment to a new Merchant separately`() {
+        otherUserAdds(*threeTo("Decathlon"))
+        open()
+        tap("Transactions")
+        tap("Decathlon")
+        tap("2.00 PLN")
+        see("Decides only this one.")
+        pickCategory("Prezenty")
+        tap("Save")
+        assertEquals(mapOf("2.00" to "prezenty"), categoriesOnOtherPhone())
+
+        screen.onNodeWithText("2.00 PLN").assertDoesNotExist()
+        tap("3.00 PLN")
+        tap("Already in the transaction ledger")
+        tap("Dismiss")
+        pickCategory("Hobby")
+        tap("Save")
+
+        assertEquals(mapOf("1.00" to "hobby", "2.00" to "prezenty"), categoriesOnOtherPhone())
+        assertEquals("hobby", (ledgerOnOtherPhone().recognise(bankTransaction("5.00", "Decathlon")) as Expense).categoryId)
+    }
+
+    // @id:banks/reviewing/separate-decision-teaches-nothing
+    @Test
+    fun `leaves the name at the bank alone when one payment goes to another Merchant`() {
+        otherUserAdds(expense("20.00", yesterday, "prezenty").copy(merchant = "Lidl"), *threeTo("Decathlon"))
+        open()
+        tap("Transactions")
+        tap("Decathlon")
+        tap("2.00 PLN")
+        tap("Merchant: Decathlon")
+        tap("Lidl")
+        see("Category: Prezenty")
+        tap("Save")
+
+        see("Merchant: Decathlon")
+        assertEquals(listOf("Lidl", "Lidl"), expensesOnOtherPhone().map { it.merchant })
+        assertEquals(2, ledgerOnOtherPhone().toReview.size)
+    }
+
+    // @id:banks/reviewing/reviews-a-payer
+    @Test
+    fun `decides all money from a new Payer at once`() {
+        otherUserAdds(*threeTo("Pracodawca", Direction.In), *threeTo("Moje konto", Direction.In))
+        open()
+        tap("Transactions")
+        tap("Pracodawca")
+        screen.onNodeWithText("Refund").assertDoesNotExist()
+        screen.onNodeWithText("Always ask me").assertDoesNotExist()
+        pickCategory("Wynagrodzenie")
+        tap("Save")
+        tap("Moje konto")
+        tap("Own Transfer")
+        screen.onNodeWithText("Category").assertDoesNotExist()
+        tap("Save")
+
+        assertEquals(List(3) { "Pracodawca" to "wynagrodzenie" }, incomesOnOtherPhone().map { it.payer to it.categoryId })
+        assertEquals(3, ledgerOnOtherPhone().ownTransfers.size)
+    }
+
+    // @id:transactions/income/takes-the-payers-category
+    @Test
+    fun `picks a known Payer for a new name at the bank`() {
+        otherUserAdds(income("1.00", yesterday, payer = "Pracodawca"), *threeTo("PRACA SP Z O O", Direction.In))
+        open()
+        tap("Transactions")
+        tap("PRACA SP Z O O")
+        tap("Payer: PRACA SP Z O O")
+        tap("Pracodawca")
+        see("Category: Wynagrodzenie")
+        tap("Save")
+
+        assertEquals(List(4) { "Pracodawca" to "wynagrodzenie" }, incomesOnOtherPhone().map { it.payer to it.categoryId })
+    }
+
+    // @id:banks/reviewing/similar-names-together
+    @Test
+    fun `gives a new Merchant the similar names that the User ticks`() {
+        otherUserAdds(*threeTo("ZABKA Z1"), bankTransaction("7.00", "ZABKA Z2"), bankTransaction("8.00", "Zabka Polska Fundacja"))
+        open()
+        tap("Transactions")
+        tap("ZABKA Z1")
+        screen.onNodeWithText("7.00 PLN").assertDoesNotExist()
+        tap("ZABKA Z2 (1)")
+        see("7.00 PLN")
+        tap("Merchant: ZABKA Z1")
+        addMerchantToList("Żabka")
+        pickCategory("Zakupy spożywcze")
+        tap("Save")
+
+        val ledger = ledgerOnOtherPhone()
+        assertEquals(List(4) { "Żabka" to "zakupy-spozywcze" }, ledger.expenses.values.map { it.merchant to it.categoryId })
+        assertEquals(1, ledger.merchantVersions.size)
+        assertEquals(mapOf("8.00" to "Zabka Polska Fundacja"), waitingOnOtherPhone())
+    }
+
+    // @id:banks/reviewing/money-back-one-by-one
+    @Test
+    fun `says how many others an Income or a Refund from a Merchant decides`() {
+        otherUserAdds(jacket.copy(date = yesterday), *threeTo("Zalando", Direction.In))
+        open()
+        tap("Transactions")
+        tap("+1.00 PLN")
+        see("Also decides 2 others from Zalando")
+        tap("Refund")
+        screen.onAllNodesWithText("Also decides", substring = true).assertCountEquals(0)
+        tap("Pick the Expense it belongs to")
+        tap("Ubrania")
+        tap("Save")
+        assertEquals(2, ledgerOnOtherPhone().toReview.size)
+
+        tap("+2.00 PLN")
+        see("Also decides 1 other from Zalando")
+        pickCategory("Odsetki")
+        tap("Save")
+        assertEquals(List(2) { "odsetki" }, incomesOnOtherPhone().map { it.categoryId })
+        assertTrue(ledgerOnOtherPhone().toReview.isEmpty())
+    }
+
+    // @id:banks/reviewing/settles-what-still-waits
+    @Test
+    fun `makes Expenses of what waits when another User decides about its Merchant`() {
+        otherUserAdds(*threeTo("Kino Muza"))
+        open()
+        tap("Transactions")
+        tap("Kino Muza")
+
+        otherUserAdds(expense("9.00", today, "wyjscia", by = "Ben", savedAt = Instant.now()).copy(merchant = "Kino Muza"))
+        leaveFor(Duration.ofSeconds(1))
+
+        screen.onAllNodesWithText("To review", substring = true).assertCountEquals(0)
+        tap("3.00 PLN")
+        see("BeSave recognised it")
+        assertEquals(4, categoriesOnOtherPhone().size)
     }
 
     // @id:banks/reviewing/changes-others-if-asked
     @Test
     fun `asks during a Review whether to change others too`() {
-        otherUserAdds(*decathlon, bankTransaction("7.00", "DECATHLON", day = yesterday))
+        otherUserAdds(*decathlon, bankTransaction("7.00", "DECATHLON SPORT", day = yesterday))
         open()
         tap("Transactions")
         tap("7.00 PLN")
+        tap("Decathlon")
         giveHobbyAndChangeOnlyUbrania(before = "Category: Ubrania")
     }
 
@@ -923,6 +1102,8 @@ class BanksAppTest : WholeAppTest() {
         tap("Transactions")
 
         tap("Kino Muza")
+        seePart("Is it already in the transaction ledger?")
+        tap("45.00 PLN")
         tap("Already in the transaction ledger")
         see("It will not be counted, and it does not come back with the next import.")
         tap("Dismiss")
@@ -1051,6 +1232,9 @@ class BanksAppTest : WholeAppTest() {
 
     private val jacket = expense("200.00", today, "ubrania").copy(merchant = "Zalando")
     private val moneyFromZalando = bankTransaction("80.00", "Zalando", Direction.In, day = today)
+
+    private fun threeTo(name: String, direction: Direction = Direction.Out) =
+        Array(3) { bankTransaction("${it + 1}.00", name, direction, day = yesterday) }
 
     /** An imported Expense and one typed in by hand. */
     private val decathlon = bankTransaction("10.00", "Decathlon", day = yesterday).let {

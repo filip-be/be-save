@@ -6,7 +6,7 @@ Users want their spending in BeSave without typing it in, and a bank already kno
 
 BeSave imports when the app is opened, at most every six hours, and whenever the User pulls to refresh. Each new Bank Transaction becomes part of the Ledger, marked with its Bank Account.
 
-BeSave does with it what the Users decided about the same Merchant or Payer. If Orlen is a [Merchant](../merchants/managing-merchants.md) with the Category "Paliwo", a new payment to it is an Expense in "Paliwo". If the last transfer to a savings account was an Own Transfer, so is the next. Money moved between two Bank Accounts is always an Own Transfer, shown once on each. Everything else waits for a [Review](reviewing.md).
+BeSave does with it what the Users decided about the same Merchant or Payer. If Orlen is a [Merchant](../merchants/managing-merchants.md) with the Category "Paliwo", a new payment to it is an Expense in "Paliwo". If the last transfer to a savings account was an Own Transfer, so is the next. Money moved between two Bank Accounts is always an Own Transfer, shown once on each. Everything else waits for a [Review](reviewing.md), or until the Users decide about its Merchant or Payer elsewhere.
 
 An imported Transaction shows its Bank Account and the bank, what the bank wrote about it, and the original amount if it was not in PLN. It can be edited and deleted like any other.
 

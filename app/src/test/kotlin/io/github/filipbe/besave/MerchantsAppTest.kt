@@ -31,7 +31,7 @@ class MerchantsAppTest : WholeAppTest() {
         open()
 
         tap("Transactions")
-        tap("7.00 PLN")
+        tap("ZABKA POLSKA")
         see("Is “ZABKA POLSKA” one of these Merchants?")
         seeNoMerchantField()
         tap("Żabka")
@@ -237,13 +237,38 @@ class MerchantsAppTest : WholeAppTest() {
         assertEquals("kosmetyki", next("Rossmann")?.categoryId)
     }
 
+    // @id:merchants/managing-merchants/always-asks
+    // @id:banks/reviewing/decides-payment-services-one-by-one
+    @Test
+    fun `switches Always ask me on in the first Review`() {
+        val payments = listOf("7.00", "8.00").map { bankTransaction(it, "Empik", day = yesterday) }
+        otherUserAdds(*payments.toTypedArray(), bankTransaction("9.00", "EMPIK GO", day = yesterday), bankTransaction("6.00", "Alegro", day = yesterday))
+        open()
+        tap("Transactions")
+        tap("Empik")
+        tap("EMPIK GO (1)")
+        tap("Always ask me")
+        screen.onNodeWithText("Category").assertDoesNotExist()
+        tap("Merchant: Empik")
+        addMerchantToList("Salony Empik")
+        tap("Save")
+
+        tap("9.00 PLN")
+        pickCategory("Hobby")
+        tap("Save")
+        assertEquals(listOf("Salony Empik" to "hobby"), expensesAt())
+        assertEquals(3, ledgerOnOtherPhone().toReview.size)
+        openMerchant("Salony Empik")
+        for (name in listOf("Empik", "EMPIK GO")) see(name)
+    }
+
     private fun openOrlenPaczka() {
         otherUserAdds(reviewed("Orlen", "paliwo"))
         otherUserAdds(reviewed("InPost", "prezenty"))
         otherUserAdds(bankTransaction("7.00", "Orlen Paczka", day = yesterday))
         open()
         tap("Transactions")
-        tap("7.00 PLN")
+        tap("Orlen Paczka")
     }
 
     /** The question is then the only place for the Merchant. */

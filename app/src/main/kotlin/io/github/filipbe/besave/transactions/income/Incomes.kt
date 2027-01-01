@@ -1,6 +1,7 @@
 package io.github.filipbe.besave.transactions.income
 
 import io.github.filipbe.besave.banks.isSameName
+import io.github.filipbe.besave.categories.isActive
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.latestLast
 import io.github.filipbe.besave.ledger.newId
@@ -37,7 +38,7 @@ fun Ledger.withUsualCategory(draft: IncomeDraft): IncomeDraft =
 /** The Category that an Income from the [payer] gets, or null if a User has to pick one. The latest decision counts that was not for only one. */
 fun Ledger.usualCategoryIdOf(payer: String): String? =
     decisionsToRepeat.filterIsInstance<Income>().filter { isSameName(it.payer, payer) }.maxWithOrNull(latestLast)
-        ?.categoryId?.takeIf { categories[it]?.retired == false }
+        ?.categoryId?.takeIf(::isActive)
 
 /**
  * The Payers whose names contain what the User [typed], the most used first.

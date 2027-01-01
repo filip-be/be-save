@@ -5,11 +5,13 @@ import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.STARTING_DATE_ID
 import io.github.filipbe.besave.banks.StartingDate
 import io.github.filipbe.besave.banks.importing.findDecisionsToRepeat
+import io.github.filipbe.besave.banks.importing.nameAtTheBank
 import io.github.filipbe.besave.categories.Category
 import io.github.filipbe.besave.categories.CategoryGroup
 import io.github.filipbe.besave.merchants.Merchant
 import io.github.filipbe.besave.merchants.MerchantName
 import io.github.filipbe.besave.merchants.joinsAmong
+import io.github.filipbe.besave.merchants.nameId
 import io.github.filipbe.besave.merchants.unsavedMerchants
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
@@ -82,6 +84,12 @@ data class Ledger(
 
     /** What the Users decided and BeSave may do again. */
     val decisionsToRepeat: List<Transaction> by lazy { findDecisionsToRepeat() }
+
+    // Found at once, because a whole year of Bank Transactions can wait.
+
+    val decisionsByName by lazy { decisionsToRepeat.groupBy { nameId(nameAtTheBank(it)) } }
+
+    val decisionsByAccount by lazy { decisionsToRepeat.groupBy { bankTransactions[it.id]?.otherAccount } }
 
     /** What the banks reported, whatever was decided about it later. */
     val bankTransactions by lazy { bankTransactionVersions.latest() }

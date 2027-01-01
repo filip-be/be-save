@@ -5,6 +5,7 @@ import io.github.filipbe.besave.TODAY
 import io.github.filipbe.besave.bankTransaction
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.importing.recognise
+import io.github.filipbe.besave.banks.importing.recogniseWaiting
 import io.github.filipbe.besave.editExpense
 import io.github.filipbe.besave.expense
 import io.github.filipbe.besave.income
@@ -33,22 +34,23 @@ class ReviewTest {
 
     private val payment = bankTransaction("45.00", "Kino Muza")
 
-    // @id:banks/reviewing/decides-all-with-the-same-name
     @Test
-    fun `decides all that wait with the same name and direction`() {
+    fun `decides all that wait with the same name and direction, also when one without an amount in PLN is reviewed`() {
         val second = bankTransaction("30.00", "KINO MUZA")
-        val third = bankTransaction("20.00", "Kino Muza")
         val moneyBack = bankTransaction("20.00", "Kino Muza", Direction.In)
-        val withoutPLN = bankTransaction("20.00", "Kino Muza", currency = "XYZ", amountPLN = null)
-        val ledger = ledgerOf(payment, second, third, moneyBack, withoutPLN)
+        val withoutPLN = List(2) { bankTransaction("20.00", "Kino Muza", currency = "XYZ", amountPLN = null) }
+        val ledger = ledgerOf(payment, second, moneyBack, *withoutPLN.toTypedArray())
 
-        assertEquals(listOf(2, 2), listOf(Decision.Expense, Decision.OwnTransfer).map { ledger.alsoDecided(payment, it) })
-        val decided = ledger + ledger.decide(payment, outing(), NOON)
+        for (decision in listOf(Decision.Expense, Decision.OwnTransfer)) {
+            assertEquals(setOf(payment, second), ledger.waitingLike(withoutPLN[0], decision).toSet())
+        }
+        val decided = ledger + ledger.decide(withoutPLN[0], outing(), NOON)
 
-        assertEquals(setOf(payment.id, second.id, third.id), decided.expenses.keys)
+        assertEquals(setOf(withoutPLN[0].id, payment.id, second.id), decided.expenses.keys)
         assertEquals(setOf("wyjscia"), decided.expenses.values.map { it.categoryId }.toSet())
-        assertEquals(setOf("45.00", "30.00", "20.00"), decided.expenses.values.map { it.amountPLN.toString() }.toSet())
-        assertEquals(setOf(moneyBack.id, withoutPLN.id), decided.toReview.keys)
+        assertEquals(setOf(moneyBack.id, withoutPLN[1].id), decided.toReview.keys)
+        // Not if it is for only this one.
+        assertEquals(setOf(withoutPLN[0].id), (ledger + ledger.decide(withoutPLN[0], outing(), NOON, onlyThis = true)).expenses.keys)
     }
 
     @Test
@@ -68,20 +70,11 @@ class ReviewTest {
             val shoes = bankTransaction("200.00", name)
             val ledger = ledgerOf(book, shoes)
 
-            assertEquals(setOf(shoes.id), (ledger + ledger.decide(book, expense("45.00", categoryId = "hobby"), NOON)).toReview.keys)
+            assertTrue(ledger.findReviews().joint.isEmpty())
+            val decided = ledger + ledger.decide(book, expense("45.00", categoryId = "hobby"), NOON)
+            assertEquals(setOf(shoes.id), decided.toReview.keys)
+            assertTrue(decided.recogniseWaiting().isEmpty())
         }
-    }
-
-    @Test
-    fun `changes only one Transaction when it was decided before`() {
-        val decided = ledgerOf(payment).let { it + it.decide(payment, outing(), NOON) }
-        val late = bankTransaction("30.00", "Kino Muza")
-        val ledger = decided + ledgerWith(listOf(late))
-
-        val changed = ledger + ledger.decide(ledger.expenses.getValue(payment.id), ownTransfer(), NOON)
-
-        assertEquals(setOf(payment.id), changed.ownTransfers.keys)
-        assertEquals(setOf(late.id), changed.toReview.keys)
     }
 
     @Test

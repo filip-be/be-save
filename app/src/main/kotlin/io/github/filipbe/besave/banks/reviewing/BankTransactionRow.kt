@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.filipbe.besave.R
@@ -15,6 +16,20 @@ import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.format
 import io.github.filipbe.besave.transactions.formatIn
 import io.github.filipbe.besave.transactions.formatPLN
+
+/** All waiting Bank Transactions of one Merchant or Payer. */
+@Composable
+fun JointReviewRow(review: JointReview, onOpen: (JointReview) -> Unit) {
+    val count = review.bankTransactions.size
+    val total = review.bankTransactions.sumOf { it.amountPLN!! }.formatPLN()
+    ListItem(
+        modifier = Modifier.clickable { onOpen(review) },
+        supportingContent = { Text(pluralStringResource(R.plurals.waiting_together, count, count, review.bankTransactions.first().date.format())) },
+        trailingContent = { Text(if (review.direction == Direction.In) "+$total" else total, style = MaterialTheme.typography.bodyLarge) },
+    ) {
+        Text(review.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
 
 /** A Bank Transaction that waits for a Review. */
 @Composable

@@ -19,33 +19,42 @@ import io.github.filipbe.besave.ADD_BUTTON_SPACE
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.BankTransaction
 import io.github.filipbe.besave.banks.reviewing.BankTransactionRow
+import io.github.filipbe.besave.banks.reviewing.JointReview
+import io.github.filipbe.besave.banks.reviewing.JointReviewRow
+import io.github.filipbe.besave.banks.reviewing.findReviews
 import io.github.filipbe.besave.ledger.Ledger
 import java.time.YearMonth
 
-/** Everything in the Ledger, newest first, below the Bank Transactions that wait for a Review, each month under its heading. */
+/**
+ * Everything in the Ledger, newest first, below what waits for a Review: new Merchants and Payers, and then each month
+ * of what has to be decided one by one under its heading.
+ */
 @Composable
 fun TransactionList(
     ledger: Ledger,
-    onReview: (BankTransaction) -> Unit,
+    onReview: (JointReview) -> Unit,
+    onReviewOne: (BankTransaction) -> Unit,
     onOpen: (Transaction) -> Unit,
     monthToReview: @Composable (YearMonth) -> Unit,
 ) {
     val transactions = remember(ledger) { ledger.transactions.newestFirst() }
-    val toReview = remember(ledger) { ledger.toReview.values.sortedByDescending { it.date } }
+    val reviews = remember(ledger) { ledger.findReviews() }
+    val waiting = ledger.toReview.size
 
     // A list even when it is empty, because only something that scrolls can be pulled to refresh.
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = ADD_BUTTON_SPACE)) {
-        if (toReview.isNotEmpty()) {
+        if (waiting > 0) {
             item {
-                Text(stringResource(R.string.to_review, toReview.size), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.to_review, waiting), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
             }
-            toReview.groupBy { YearMonth.from(it.date) }.forEach { (month, waiting) ->
+            items(reviews.joint, key = { it.id }) { JointReviewRow(it, onReview) }
+            reviews.single.forEach { (month, bankTransactions) ->
                 item { monthToReview(month) }
-                items(waiting, key = { it.id }) { BankTransactionRow(ledger, it, onReview) }
+                items(bankTransactions, key = { it.id }) { BankTransactionRow(ledger, it, onReviewOne) }
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         }
-        if (transactions.isEmpty() && toReview.isEmpty()) {
+        if (transactions.isEmpty() && waiting == 0) {
             item { Text(stringResource(R.string.no_transactions), Modifier.padding(16.dp)) }
         }
         items(transactions, key = { it.id }) { TransactionRow(ledger, it, onOpen) }

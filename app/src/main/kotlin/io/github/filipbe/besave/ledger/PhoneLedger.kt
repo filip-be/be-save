@@ -4,6 +4,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.filipbe.besave.banks.importing.recogniseWaiting
 import io.github.filipbe.besave.categories.starterLedger
 import java.io.File
 import java.io.FileOutputStream
@@ -42,10 +43,15 @@ class PhoneLedger(folder: File) {
         }
     }
 
-    /** Saves new versions. They are safely on the phone when this returns. */
+    /**
+     * Saves new versions, whether from a User, a bank or another phone, and what BeSave can now decide of all that waits.
+     * They are safely on the phone when this returns.
+     */
     @Synchronized
     fun add(versions: Ledger) {
-        val merged = ledger + versions
+        val received = ledger + versions
+        val recognised = received.recogniseWaiting()
+        val merged = if (recognised.isEmpty()) received else received + ledgerWith(recognised)
         val current = ledger.files()
         for ((name, content) in merged.files()) {
             if (content != current[name]) replace(File(ledgerFolder, name), content.toJson())

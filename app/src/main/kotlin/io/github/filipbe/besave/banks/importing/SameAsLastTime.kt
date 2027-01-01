@@ -1,7 +1,7 @@
 package io.github.filipbe.besave.banks.importing
 
 import io.github.filipbe.besave.banks.BankTransaction
-import io.github.filipbe.besave.banks.isSameName
+import io.github.filipbe.besave.categories.isActive
 import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.idFrom
@@ -39,16 +39,15 @@ fun Ledger.recognise(bankTransaction: BankTransaction): Transaction? {
     }
 }
 
-private fun Ledger.isActive(categoryId: String) = categories[categoryId]?.retired == false
+/** The same for all that wait. A decision can settle them later, for example because another User made it on their phone. */
+fun Ledger.recogniseWaiting(): List<Transaction> = toReview.values.mapNotNull(::recognise)
 
 /**
  * The Users' latest decision about the same name, or an Own Transfer about the same account number. Only those go by
  * the number, because a Payment Service uses one account for many Merchants, whose names it may give.
  */
 private fun Ledger.lastDecisionLike(new: BankTransaction): Transaction? {
-    val aboutNumber = decisionsToRepeat.filter {
-        new.otherAccount != null && it.direction == new.direction && bankTransactions[it.id]?.otherAccount == new.otherAccount && counts(it, new.name)
-    }
+    val aboutNumber = new.otherAccount?.let(decisionsByAccount::get).orEmpty().filter { it.direction == new.direction && counts(it, new.name) }
     return listOfNotNull(
         lastDecisionAbout(new.name, new.direction),
         aboutNumber.maxWithOrNull(latestLast) as? OwnTransfer,
@@ -56,9 +55,10 @@ private fun Ledger.lastDecisionLike(new: BankTransaction): Transaction? {
 }
 
 /** The Users' latest decision about money to or from [name] that was not for only one. */
-fun Ledger.lastDecisionAbout(name: String, direction: Direction): Transaction? = decisionsToRepeat
-    .filter { it.direction == direction && isSameName(nameAtTheBank(it), name) && counts(it, name) }
-    .maxWithOrNull(latestLast)
+fun Ledger.lastDecisionAbout(name: String, direction: Direction): Transaction? {
+    if (name.isBlank()) return null
+    return decisionsByName[nameId(name)].orEmpty().filter { it.direction == direction && counts(it, name) }.maxWithOrNull(latestLast)
+}
 
 /** What was decided about payments to [name] before a User took it out of its Merchant is forgotten. */
 private fun Ledger.counts(decision: Transaction, name: String): Boolean {
@@ -92,10 +92,10 @@ fun Ledger.nameAtTheBank(transaction: Transaction): String = bankTransactions[tr
  * the same saves the same version.
  */
 fun BankTransaction.decidedLike(earlier: Transaction, savedBy: String, savedAt: Instant): Transaction? = when (earlier) {
-    is Expense -> toExpense(earlier.categoryId, earlier.merchantId, earlier.merchant, savedBy, savedAt)
+    is Expense -> toExpense(earlier.categoryId, earlier.merchantId, earlier.merchant, savedBy, savedAt)?.copy(onlyThis = earlier.onlyThis)
     // One from before Payers were needed may have none.
-    is Income -> toIncome(earlier.categoryId, earlier.payer.ifBlank { name }, savedBy, savedAt)
-    is OwnTransfer -> toOwnTransfer(savedBy, savedAt)
+    is Income -> toIncome(earlier.categoryId, earlier.payer.ifBlank { name }, savedBy, savedAt)?.copy(onlyThis = earlier.onlyThis)
+    is OwnTransfer -> toOwnTransfer(savedBy, savedAt)?.copy(onlyThis = earlier.onlyThis)
     is Refund -> null
 }
 

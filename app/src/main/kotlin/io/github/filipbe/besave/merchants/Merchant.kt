@@ -6,6 +6,7 @@ import io.github.filipbe.besave.banks.importing.nameAtTheBank
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.banks.paymentServiceIn
 import io.github.filipbe.besave.categories.byName
+import io.github.filipbe.besave.categories.isActive
 import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.InstantAsText
 import io.github.filipbe.besave.ledger.Ledger
@@ -85,6 +86,9 @@ fun Ledger.merchantOf(expense: Expense): Merchant? {
     val name = olderNameOf(expense)
     return expense.merchantId?.let(::merchant) ?: merchant(nameId(name)) ?: merchantNamed(name)
 }
+
+/** The Category that an Expense at the Merchant gets, or null if a User has to pick one. */
+fun Ledger.usualCategoryId(merchantId: String?): String? = merchantId?.let(::merchant)?.categoryId?.takeIf(::isActive)
 
 /** What the Users call the Merchant of an [expense] now. */
 fun Ledger.merchantNameOf(expense: Expense): String {
