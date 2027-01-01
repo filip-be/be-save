@@ -157,11 +157,12 @@ class TrialLogTest : WholeAppTest() {
         otherUserAdds(starterLedger.addMerchant(listOf("Żabka"), "Żabka", "zakupy-spozywcze", "Ben", Instant.now()))
         val shoes = expense("200.00", today.minusDays(9)).copy(merchant = "Zalando")
         otherUserAdds(payment("20.00", "ZABKA POLSKA"), shoes, payment("80.00", "Zalando", Direction.In), payment("50.00", "Loteria", Direction.In))
-        decisionModel.knows("zabka" to "Zakupy", "loteria" to "Inne przychody")
+        otherUserAdds(payment("70.00", "").copy(merchantCategoryCode = "5541"))
+        decisionModel.knows("zabka" to "Zakupy", "loteria" to "Inne przychody", "paliw" to "Paliwo")
         openTransactions()
 
         tap("ZABKA POLSKA")
-        tap("Zakupy spożywcze")
+        tap("Żabka")
         tap("Save")
         assertDecided("sure=no rule=name-in-doubt basis=name kind=0.950 first=zakupy-spozywcze:0.950", "answer=same")
         tap("Zalando")
@@ -171,6 +172,12 @@ class TrialLogTest : WholeAppTest() {
         tap("Inne przychody")
         tap("Save")
         assertDecided("way=in suggested=income sure=no rule=fits-nowhere-else", "answer=same")
+        tap("70.00 PLN")
+        tap("Paliwo")
+        addMerchant("Stacja Kleofasa")
+        tap("Save")
+        assertDecided("payment=", "suggested=expense sure=no rule=no-merchant basis=name", "first=paliwo:0.950", "answer=same via=review")
+        assertFalse("Kleofasa" in log()!!)
     }
 
     // @id:settings/trial-log/records-corrections
