@@ -12,6 +12,7 @@ import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.replace
+import io.github.filipbe.besave.settings.triallog.TrialLog
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -78,6 +79,7 @@ class OrderSearch(folder: File, private val phone: PhoneLedger, private val gmai
             val days = bankTransaction.shopEmailDays
             if (bankTransaction.id !in phone.ledger.toReview || !isDue(bankTransaction, SHOPS, days, now, again)) continue
             val ids = gmail.search(searchText(bankTransaction.amount, days))
+            TrialLog.shopEmails(bankTransaction, ids.size)
             remember(bankTransaction, SHOPS, Searched(now, ids))
         }
     }
@@ -90,6 +92,7 @@ class OrderSearch(folder: File, private val phone: PhoneLedger, private val gmai
 
         val ids = gmail.search(searchText(bankTransaction.amount, days, senders.joinToString(" OR ", "(", ")") { it.domain }))
         val sender = senders.singleOrNull()
+        if (sender == null) TrialLog.emails(bankTransaction, sender, ids.size)
         // Without a name at the bank, only a User can tell. The emails are read once they are shown.
         val searched = if (sender == null) Searched(now, ids) else read(ids, bankTransaction, sender, now)
         remember(bankTransaction, kind, searched)
@@ -104,8 +107,10 @@ class OrderSearch(folder: File, private val phone: PhoneLedger, private val gmai
         val unreadable = contents.filter { (_, _, content) -> content == null }
 
         val content = fitting.firstOrNull()?.third ?: return Searched(now, unreadable.map { it.first }, isUnreadable = unreadable.isNotEmpty())
+            .also { TrialLog.emails(bankTransaction, sender, ids.size, emails.size, unreadable.size) }
         // Several that say the same leave no doubt, and all belong to this payment.
         val isSure = fitting.all { it.third == content } && save(content, fitting.map { it.second }, bankTransaction, sender, now)
+        TrialLog.emails(bankTransaction, sender, ids.size, emails.size, unreadable.size, isSure)
         return Searched(now, if (isSure) emptyList() else fitting.map { it.first })
     }
 

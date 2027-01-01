@@ -38,6 +38,7 @@ import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.syncing.sync
 import io.github.filipbe.besave.overview.RefundsCountSetting
 import io.github.filipbe.besave.orders.OrderSearch
+import io.github.filipbe.besave.settings.triallog.RecordedModel
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.format
 import java.io.File
@@ -108,6 +109,7 @@ abstract class WholeAppTest {
                     val mailbox = gmail.on(phoneFolder)
                     val orderSearch = OrderSearch(phoneFolder, phone, mailbox)
                     val modelFile = ModelFile(File(phoneFolder, "model"), BASAL_MINI, Dispatchers.Unconfined) { mayCost -> mobileNetwork.takeIf { mayCost } }
+                    val decisionModel = RecordedModel(decisionModel)
                     val shopProducts = ShopProducts(phoneFolder, phone, orderSearch, decisionModel)
                     val suggesting = Suggesting(phoneFolder, phone, modelFile, decisionModel, shopProducts)
                     BeSaveViewModel(signIn, phone, remote, banks.on(phoneFolder), mailbox, orderSearch, modelFile, decisionModel, shopProducts, suggesting, textWriter, Dispatchers.Unconfined).also { model = it }

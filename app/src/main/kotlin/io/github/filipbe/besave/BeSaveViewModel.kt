@@ -47,6 +47,8 @@ import io.github.filipbe.besave.orders.GmailNotAllowedException
 import io.github.filipbe.besave.orders.GmailProblem
 import io.github.filipbe.besave.orders.GmailState
 import io.github.filipbe.besave.orders.OrderSearch
+import io.github.filipbe.besave.settings.triallog.TrialLog
+import io.github.filipbe.besave.settings.triallog.Work
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -170,6 +172,7 @@ class BeSaveViewModel(
 
     /** Ends the Bank Connections and the one to Gmail, and removes the Ledger from the phone, including changes that have not synced. */
     fun signOut() {
+        TrialLog.signOut()
         // Hides the Ledger at once, so that nobody adds to it while a slow sync ends.
         signInState = SignInState.Loading
         viewModelScope.launch {
@@ -203,7 +206,7 @@ class BeSaveViewModel(
     /** Saves a change on the phone, and then syncs it. */
     fun save(change: Ledger.(user: String, now: Instant) -> Ledger) {
         val user = (signInState as SignInState.SignedIn).user
-        phone.add(ledger.change(user, Instant.now()))
+        phone.add(ledger.change(user, Instant.now()).also { TrialLog.saved(ledger, it) })
         sync()
     }
 
@@ -218,7 +221,7 @@ class BeSaveViewModel(
         if (signInState !is SignInState.SignedIn) return
         syncState = SyncState.Syncing
         syncState = try {
-            withContext(io) { sync(phone, remote) }
+            withContext(io) { TrialLog.timed(Work.Sync) { sync(phone, remote) } }
             SyncState.Done
         } catch (_: NoConnectionException) {
             SyncState.NoConnection
@@ -250,7 +253,7 @@ class BeSaveViewModel(
     private suspend fun importNow() {
         syncNow()
         if (syncState != SyncState.Done) return
-        val failures = withContext(io) { banks.import(phone, Instant.now(), LocalDate.now()) }
+        val failures = withContext(io) { TrialLog.timed(Work.Import) { banks.import(phone, Instant.now(), LocalDate.now()) } }
         bankProblem = BankProblem.NotImported(failures).takeIf { failures.isNotEmpty() }
         syncNow()
         findOrders(again = true)
@@ -272,6 +275,7 @@ class BeSaveViewModel(
 
     /** Lets the User choose accounts if the bank is new, and goes on importing if it is not. */
     fun finishBankLogin(login: PendingLogin, redirect: BankRedirect, onNewBank: (BankConnection) -> Unit) = reachBanks {
+        TrialLog.bankLogin(redirect)
         connecting(login.bank) {
             val connection = withContext(io) { banks.finishLogin(login, redirect, Instant.now()) }
             when {
@@ -329,6 +333,7 @@ class BeSaveViewModel(
                     work()
                 } finally {
                     reachingBanks = false
+                    TrialLog.banks(banks.access, bankProblem)
                 }
             }
         }
@@ -375,7 +380,7 @@ class BeSaveViewModel(
                 if (!isSynced || signInState !is SignInState.SignedIn || gmail.state == GmailState.NotConnected) return@withLock
                 val before = ledger
                 searchProblem = try {
-                    withContext(io) { orderSearch.run(Instant.now(), again) }
+                    withContext(io) { TrialLog.timed(Work.FindOrders) { orderSearch.run(Instant.now(), again) } }
                     null
                 } catch (_: GmailNotAllowedException) {
                     null // The User is asked to allow it again instead.
@@ -404,6 +409,7 @@ class BeSaveViewModel(
                     gmailProblem = problem(e)
                 } finally {
                     askingGoogle = false
+                    TrialLog.gmail(gmail.state, gmailProblem)
                 }
             }
         }
@@ -413,7 +419,8 @@ class BeSaveViewModel(
 
     fun downloadModel(mayCost: Boolean = false) {
         viewModelScope.launch {
-            modelFile.download(mayCost)
+            TrialLog.timed(Work.DownloadModel) { modelFile.download(mayCost) }
+            TrialLog.model(modelFile.state)
             suggest()
         }
     }
@@ -423,18 +430,19 @@ class BeSaveViewModel(
         suggestScope.launch {
             askingModel.withLock {
                 if (signInState is SignInState.SignedIn) withContext(io) { suggesting.run() }
+                if (TrialLog.isOn) TrialLog.waiting(ledger, findSuggestions().values)
             }
         }
     }
 
     /** What BeSave suggests about what waits now, by the ids of the Reviews. */
-    suspend fun findSuggestions(): Map<String, Suggestion> = withContext(io) { ledger.findSuggestions(suggesting.answers, shopProducts.items()) }
+    suspend fun findSuggestions(): Map<String, Suggestion> = withContext(io) { ledger.findSuggestions(suggesting.answers, shopProducts.items()).also { TrialLog.shown(ledger, suggesting.answers, it) } }
 
     /** Saves the Suggestions that a User has [seen] and agreed to. Many of them take a moment. */
     fun accept(seen: List<Suggestion>) {
         val user = (signInState as SignInState.SignedIn).user
         viewModelScope.launch {
-            withContext(io) { phone.change { it.accept(seen, suggesting.answers, user, Instant.now(), shopProducts.items()) } }
+            withContext(io) { phone.change { it.accept(seen, suggesting.answers, user, Instant.now(), shopProducts.items()).also { changes -> TrialLog.saved(it, changes, seen) } } }
             sync()
         }
     }

@@ -335,4 +335,10 @@
     <string name="model_needs_space">There is not enough free space on this phone. The model takes %s.</string>
     <string name="model_wrong_file">What arrived was not the right file, so BeSave deleted it. Try again.</string>
     <string name="model_not_loaded">The download stopped: %s</string>
+
+    <!-- The trial log -->
+    <string name="trial_log">Record a trial log</string>
+    <string name="trial_log_what">Writes a file on this phone about how good the suggestions are, how long everything takes and what fails, without names, amounts or anything your banks and emails say.</string>
+    <string name="trial_log_share">Share the log</string>
+    <string name="trial_log_read">Read it first</string>
 </resources>

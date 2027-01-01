@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.replace
+import io.github.filipbe.besave.settings.triallog.TrialLog
+import io.github.filipbe.besave.settings.triallog.Work
 import java.io.File
 import java.io.IOException
 import kotlinx.serialization.json.Json
@@ -43,6 +45,7 @@ class Suggesting(
         products.begin()
         change(answers.only(phone.ledger.run { findWaiting(products.items()).map(::questionsFor) }))
         var step = nextStep() ?: return
+        val started = TrialLog.begin(Work.Suggest)
         try {
             while (true) {
                 step()
@@ -52,6 +55,7 @@ class Suggesting(
             // The model does not work here. The Users decide without it.
         } finally {
             model.close()
+            started.end()
         }
     }
 

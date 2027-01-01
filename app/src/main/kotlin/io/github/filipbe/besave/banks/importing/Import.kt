@@ -15,6 +15,8 @@ import io.github.filipbe.besave.banks.withAccount
 import io.github.filipbe.besave.banks.withEnded
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.ledger.ledgerWith
+import io.github.filipbe.besave.settings.triallog.TrialLog
+import io.github.filipbe.besave.settings.triallog.Work
 import io.github.filipbe.besave.transactions.PLN
 import java.io.IOException
 import java.math.BigDecimal
@@ -58,7 +60,7 @@ class Import(
         var failure: ImportFailure? = null
         for (account in connection.accounts.filter { it.isImported }) {
             try {
-                importFrom(account, connection.isSoonAfterLogin(now), now, today, userAddress)
+                TrialLog.timed(Work.ReadAccount) { importFrom(account, connection.isSoonAfterLogin(now), now, today, userAddress) }
             } catch (_: SessionEndedException) {
                 connections.change { it.withEnded(connection.sessionId, now) }
                 return null // The User is asked to log in again instead.

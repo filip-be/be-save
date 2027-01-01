@@ -108,6 +108,10 @@ _Avoid_: Approval, inbox, categorisation
 What BeSave thinks the waiting Bank Transactions of a new Merchant or Payer are, or a single one. It counts for nothing until a User accepts it in a Review.
 _Avoid_: Guess, prediction, automatic category
 
+**Trial Log**:
+What BeSave writes down on one phone about how well it works while a User tries it out, without names or amounts.
+_Avoid_: Debug log, journal, analytics
+
 **Order**:
 What one online payment was for, as an email says: who got how much and, if known, what was bought there.
 _Avoid_: Purchase, basket, receipt
