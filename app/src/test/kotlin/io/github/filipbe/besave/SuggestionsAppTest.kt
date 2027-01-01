@@ -166,6 +166,25 @@ class SuggestionsAppTest : WholeAppTest() {
         assertEquals("Orlen" to "paliwo", expensesOnOtherPhone().single().let { it.merchant to it.categoryId })
     }
 
+    // @id:banks/suggestions/payment-without-a-name
+    @Test
+    fun `asks for a Payer if the money has no name, however sure the Category is`() {
+        otherUserAdds(bankTransaction("3.00", direction = Direction.In, day = yesterday, description = "Odsetki"))
+        decisionModel.knows("odsetki" to "Odsetki")
+        openTransactions()
+        screen.onNodeWithText("Accept: Odsetki").assertDoesNotExist()
+        screen.onNodeWithText("Accept 1 Suggestion").assertDoesNotExist()
+
+        tap("Perhaps: Odsetki")
+        tap("Odsetki")
+        tap("Save")
+        see("Pick a Payer")
+        assertTrue(incomesOnOtherPhone().isEmpty())
+        addPayer("Bank")
+        tap("Save")
+        assertEquals("Bank" to "odsetki", incomesOnOtherPhone().single().let { it.payer to it.categoryId })
+    }
+
     // @id:merchants/managing-merchants/needs-an-answer
     @Test
     fun `still asks who a similar name is if an Own Transfer that it suggests is an Expense`() {

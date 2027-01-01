@@ -156,8 +156,8 @@ private fun Ledger.hasOpenQuestion(suggestion: Suggestion, isInDoubt: Boolean): 
     val isByModel = waiting.refundOf == null && !waiting.isOwnTransfer
     return when {
         waiting.first.amountPLN == null || suggestion.asksAlways -> true
-        // Every Expense has a Merchant, and nobody says which one.
-        suggestion.decision == Decision.Expense && waiting.name.isBlank() -> true
+        // Every Expense has a Merchant, and every Income a Payer, and nobody says which one.
+        waiting.name.isBlank() && suggestion.decision in setOf(Decision.Expense, Decision.Income) -> true
         isInDoubt && suggestion.decision != Decision.OwnTransfer -> true
         // "Fits nowhere else" is also what the model says about money back from any shop.
         suggestion.decision == Decision.Income && suggestion.categories.first().id == OTHER_INCOME_CATEGORY_ID -> true

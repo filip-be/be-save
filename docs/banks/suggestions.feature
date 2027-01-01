@@ -35,11 +35,16 @@ Feature: Suggestions
       | "Shopee"       | whether to always ask about it  |
 
   @id:banks/suggestions/payment-without-a-name
-  Scenario: BeSave does not know who got the money
-    Given a payment without a name waits for a Review, and the bank reports that it was at a petrol station
+  Scenario Outline: BeSave does not know whose name to save
+    Given <what> waits for a Review
     When I look at the list
-    Then BeSave suggests "Paliwo", but not to accept with one tap
-    And when I open it, I have to pick a Merchant
+    Then BeSave suggests <Category>, but not to accept with one tap
+    And when I open it, I have to pick a <name>
+
+    Examples:
+      | what                                                                     | Category  | name     |
+      | a payment without a name that the bank says was at a petrol station      | "Paliwo"  | Merchant |
+      | money that came in without a name, for which the bank wrote "Odsetki"    | "Odsetki" | Payer    |
 
   @id:banks/suggestions/similar-new-names
   Scenario: Two new names that may be one Merchant
