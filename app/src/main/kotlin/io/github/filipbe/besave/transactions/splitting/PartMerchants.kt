@@ -18,7 +18,9 @@ fun Ledger.ownMerchantName(expense: Expense, part: Part) =
 /** This [part] of the [expense] in the version [before], or null if the User has changed who got it or what for. */
 private fun Ledger.unchanged(before: Dated?, expense: Expense, part: Part): Part? {
     val earlier = (before as? Expense)?.parts?.find { it.id == part.id } ?: return null
-    return earlier.takeIf { it.categoryId == part.categoryId && isAtSameMerchant(before.shareOf(it), expense.shareOf(part)) }
+    // To go along with the whole Expense is something else than to have the same Merchant of its own.
+    val isOwnAsBefore = earlier.merchant.isBlank() == part.merchant.isBlank()
+    return earlier.takeIf { it.categoryId == part.categoryId && isOwnAsBefore && isAtSameMerchant(before.shareOf(it), expense.shareOf(part)) }
 }
 
 /** The Merchant that this [part] has of its own, or null if it has none or a new one. */

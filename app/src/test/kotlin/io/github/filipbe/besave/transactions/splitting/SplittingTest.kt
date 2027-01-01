@@ -412,6 +412,21 @@ class SplittingTest {
     }
 
     @Test
+    fun `keeps a Part at the Merchant that only the whole Expense had`() {
+        val (ledger, expense) = withMydlarnia()
+        val whole = newExpense(ledger.allAtMydlarnia(expense), "Anna", YESTERDAY_NOON)
+        val before = ledger + ledger.decide(null, whole, YESTERDAY_NOON)
+
+        assertEquals(listOf("Allegro", "Mydlarnia", ""), before.edited(whole, ledger.toDraft(expense)).merchantsOf(whole))
+    }
+
+    @Test
+    fun `lets a Part go back to the Merchant of the whole Expense, also if that is the one it had`() {
+        val (ledger, expense) = withMydlarnia()
+        assertEquals(listOf("Mydlarnia", "", ""), ledger.edited(expense, ledger.allAtMydlarnia(expense)).merchantsOf(expense))
+    }
+
+    @Test
     fun `offers an Expense for money back from the Merchant of one of its Parts first`() {
         val (before, expense) = withMydlarnia()
         val ledger = before + ledgerWith(listOf(expense("5.00", TODAY)))
@@ -430,6 +445,16 @@ class SplittingTest {
 
     /** The first Part of the [expense] was a present. */
     private fun Ledger.withPresent(expense: Expense) = toDraft(expense).let { it.copy(parts = listOf(it.parts[0].copy(categoryId = "prezenty"), it.parts[1])) }
+
+    /** The whole [expense] is at the Merchant that only its first Part had, and the Part has none of its own. */
+    private fun Ledger.allAtMydlarnia(expense: Expense): ExpenseDraft {
+        val draft = toDraft(expense)
+        val soap = draft.parts[0]
+        return draft.copy(merchant = soap.merchant, merchantId = soap.merchantId).withPart(soap.copy(merchant = "", merchantId = null))
+    }
+
+    /** That of the whole [expense], and then those that its Parts have of their own. */
+    private fun Ledger.merchantsOf(expense: Expense) = expenses.getValue(expense.id).run { listOf(merchant) + parts.map { it.merchant } }
 
     private fun draft(amount: String, categoryId: String?, merchant: String = "") = PartDraft(amount = amount, categoryId = categoryId, merchant = merchant)
 
