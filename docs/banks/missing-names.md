@@ -4,7 +4,7 @@ Some banks leave out who was paid in their list, such as Alior for BLIK payments
 
 ## How it works
 
-Bank Transactions that wait for a Review are listed by month. If some of a month have no name and their bank can be asked, the month has a button such as "Get 14 missing names". BeSave then asks the bank about them one by one. What becomes familiar through its name is handled like last time, as in an [import](importing.md). The rest waits for its Review, now with a name.
+Bank Transactions that have to be [reviewed one by one](reviewing.md) are listed by month. If some of a month have no name and their bank can be asked, the month has a button such as "Get 14 missing names". BeSave then asks the bank about them one by one. What becomes familiar through its name is handled like last time, as in an [import](importing.md). The rest waits for its Review, now with the others of its Merchant or Payer.
 
 If the bank refuses, BeSave stops and offers a new login. After it, BeSave reads the list again, because the bank may call its payments something else by now, and goes on with that month. If the bank still refuses, BeSave says so and does not offer it again.
 

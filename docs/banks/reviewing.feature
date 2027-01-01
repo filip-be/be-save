@@ -22,16 +22,72 @@ Feature: Reviewing
 
   @id:banks/reviewing/decides-all-with-the-same-name
   Scenario: Several payments to the same new Merchant
-    Given three payments to "Kino Muza" wait for a Review
-    When I pick the Category "Wyjścia" for one of them
-    Then I am told before saving that this also decides 2 others
-    And all three are Expenses in "Wyjścia"
+    Given three payments to the new Merchant "Kino Muza"
+    When I review "Kino Muza"
+    Then I see all three before I decide
+    And with the Category "Wyjścia", all three are Expenses in it
+    And the next payment to "Kino Muza" becomes one without a Review
+
+  @id:banks/reviewing/most-payments-first
+  Scenario: What to review first
+    Given 2 payments to "Kino Muza", 30 to "Piekarnia" and 12 from "Pracodawca", all of them new
+    When I look at what waits for a Review
+    Then "Piekarnia" is first, then "Pracodawca", then "Kino Muza", each with its number of Bank Transactions
+
+  @id:banks/reviewing/decides-one-separately
+  Scenario Outline: One payment to a new Merchant is different
+    Given three payments to the new Merchant "Decathlon"
+    When I open one of them in the Review of "Decathlon" and <decide otherwise>
+    And I pick the Category "Hobby" for "Decathlon"
+    Then that one is <result>, and the other two are Expenses in "Hobby"
+    And the next payment to "Decathlon" becomes an Expense in "Hobby"
+
+    Examples:
+      | decide otherwise              | result                   |
+      | give it the Category "Prezenty" | an Expense in "Prezenty" |
+      | dismiss it                    | dismissed                |
+
+  @id:banks/reviewing/separate-decision-teaches-nothing
+  Scenario: Only one payment to a new Merchant is decided
+    Given I decided one of three payments to the new Merchant "Decathlon" separately
+    When another payment to "Decathlon" is imported
+    Then it waits in the Review of "Decathlon" with the other two
+
+  @id:banks/reviewing/reviews-a-payer
+  Scenario Outline: Several transfers from the same new Payer
+    Given three transfers from the new Payer "<name>"
+    When I review "<name>" and say that they are <decision>
+    Then all three are <decision>, and so is the next one
+
+    Examples:
+      | name        | decision                     |
+      | Pracodawca  | an Income in "Wynagrodzenie" |
+      | Moje konto  | an Own Transfer              |
+
+  @id:banks/reviewing/similar-names-together
+  Scenario: A new Merchant with several names
+    Given payments to the new names "ZABKA Z1", "ZABKA Z2" and "Zabka Polska Fundacja"
+    When I review "ZABKA Z1" and tick only "ZABKA Z2" of the similar names
+    And I pick the Category "Zakupy spożywcze"
+    Then the payments to both names are Expenses in it, at one Merchant
+    And "Zabka Polska Fundacja" still waits for a Review
+
+  @id:banks/reviewing/money-back-one-by-one
+  Scenario Outline: Money from a Merchant
+    Given Expenses at "Zalando", and three times money from "Zalando" that waits
+    When I open one of them and say that it is <decision>
+    Then <the others>
+
+    Examples:
+      | decision                | the others                                          |
+      | a Refund of an Expense  | the other two still wait for a Review               |
+      | an Income in "Odsetki"  | the other two are Incomes in "Odsetki" as well      |
 
   @id:banks/reviewing/changes-others-if-asked
   Scenario Outline: A Merchant that belongs to another Category after all
     Given an imported Expense at "Decathlon" in "Ubrania", and one in "Prezenty" that I typed in
     And <what> at "Decathlon"
-    When I give it the Category "Hobby"
+    When I give it the Category "Hobby" from now on
     Then I am asked whether to change the others too, 1 in "Prezenty" and 1 in "Ubrania"
     And if I tick only "Ubrania", the one in "Prezenty" stays as it was
     And the change is in the History
@@ -44,8 +100,9 @@ Feature: Reviewing
   @id:banks/reviewing/leaves-others-alone
   Scenario: Only this one is different
     Given two Expenses at "Decathlon" in "Ubrania"
-    When I move one of them to "Hobby" and leave the other
+    When I move one of them to "Hobby" and say that only this one is different
     Then the other one is still in "Ubrania"
+    And the next payment to "Decathlon" becomes an Expense in "Ubrania"
 
   @id:banks/reviewing/decides-payment-services-one-by-one
   Scenario: Several payments through the same Payment Service

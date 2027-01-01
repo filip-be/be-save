@@ -21,11 +21,15 @@ Money that a User spent, got back, received or moved on a given day, in PLN. It 
 _Avoid_: Payment, entry, record
 
 **Expense**:
-Money spent, in exactly one Category.
+Money spent, in exactly one Category unless it is divided into Parts.
 _Avoid_: Cost, purchase
 
+**Part**:
+A share of one Expense with its own amount, Merchant and Category, such as what one seller got from a payment to Allegro. The Parts of an Expense add up to its amount.
+_Avoid_: Split, item, position
+
 **Refund**:
-Money from one Expense that came back, in part or in full. It has its own date and shares the Category of its Expense.
+Money from one Expense that came back, in part or in full. It has its own date and shares the Category of its Expense, or of the Part it belongs to.
 _Avoid_: Return, income, negative expense
 
 **Income**:
@@ -41,7 +45,7 @@ Every saved version of a Transaction, with who saved it and when.
 _Avoid_: Journal, log, audit trail
 
 **Merchant**:
-Who an Expense was paid to, such as Biedronka or a landlord. In Polish "kontrahent".
+Who an Expense or a Part was paid to, such as Biedronka, a landlord or a seller on Allegro. One Merchant can have many names at the banks, and a Category for its next payments. In Polish "kontrahent".
 _Avoid_: Shop, payee, recipient, vendor
 
 **Payer**:
@@ -49,7 +53,7 @@ Who an Income came from, such as an employer. In Polish "płatnik".
 _Avoid_: Sender, source, employer
 
 **Payment Service**:
-A company that a payment goes through on its way to a Merchant, or a marketplace with many of them, such as PayU or Allegro. Its name does not say what the payment was for.
+A company that a payment goes through on its way to a Merchant, or a marketplace with many of them, such as PayU or Allegro. Its name does not say what the payment was for, so BeSave asks unless an Order says who got the money.
 _Avoid_: Payment operator, intermediary
 
 **Category**:
@@ -97,5 +101,17 @@ Bringing new Bank Transactions from a bank into the Ledger. Syncing, in contrast
 _Avoid_: Bank sync, pull, fetch
 
 **Review**:
-A User deciding what a Bank Transaction is, when BeSave cannot tell from an earlier one.
+A User deciding what Bank Transactions are, when BeSave cannot tell from earlier ones: all those of a new Merchant or Payer at once, or a single one.
 _Avoid_: Approval, inbox, categorisation
+
+**Suggestion**:
+What BeSave thinks the waiting Bank Transactions of a new Merchant or Payer are, or a single one. It counts for nothing until a User accepts it in a Review.
+_Avoid_: Guess, prediction, automatic category
+
+**Order**:
+What one online payment was for, as an email says: who got how much and, if known, what was bought there.
+_Avoid_: Purchase, basket, receipt
+
+**Payment Notice**:
+An email from a Payment Service that names who gets a payment and how much, or that money goes back.
+_Avoid_: Confirmation, receipt
