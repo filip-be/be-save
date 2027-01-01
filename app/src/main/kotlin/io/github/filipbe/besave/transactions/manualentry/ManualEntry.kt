@@ -51,11 +51,19 @@ fun Ledger.toDraft(expense: Expense) = ExpenseDraft(
     parts = partDraftsOf(expense),
 )
 
-/** As long as the User has picked no Category, it is the one of the Merchant. The same goes for each Part. */
-fun Ledger.withUsualCategories(draft: ExpenseDraft) = draft.copy(
-    categoryId = draft.categoryId ?: usualCategoryId(draft.merchantId),
-    parts = draft.parts.map { it.copy(categoryId = it.categoryId ?: usualCategoryId(it.merchantId)) },
-)
+/**
+ * As long as the User has picked no Category, it is the one of the Merchant. In a divided Expense that goes for each Part
+ * with a Merchant of its own. The first Part has what the whole Expense would have until it gets one.
+ */
+fun Ledger.withUsualCategories(draft: ExpenseDraft): ExpenseDraft {
+    val usualId = usualCategoryId(draft.merchantId)
+    if (draft.parts.isEmpty()) return draft.copy(categoryId = draft.categoryId ?: usualId)
+    val parts = draft.parts.mapIndexed { index, part ->
+        val isLikeWhole = index == 0 && part.merchant.isEmpty()
+        part.copy(categoryId = part.categoryId ?: if (isLikeWhole) usualId else usualCategoryId(part.merchantId))
+    }
+    return draft.copy(parts = parts)
+}
 
 /** Everything that keeps a new Expense, or an edit of [edited], from being saved. */
 fun Ledger.problemsWith(draft: ExpenseDraft, edited: Expense?, today: LocalDate): List<Problem> = listOfNotNull(

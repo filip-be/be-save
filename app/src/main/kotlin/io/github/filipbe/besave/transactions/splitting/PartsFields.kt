@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.merchants.MerchantField
-import io.github.filipbe.besave.merchants.usualCategoryId
 import io.github.filipbe.besave.transactions.AmountField
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryField
@@ -38,38 +37,43 @@ import io.github.filipbe.besave.transactions.refunds.refundsOf
 import java.math.BigDecimal
 import java.time.Instant
 
-/** The Parts of a divided [draft], how much is left to divide, and a way back to one Category. */
+/**
+ * The Parts that the User has [picked], how much is left to divide, and a way back to one Category. The [draft] also has
+ * the Categories that follow from the Merchants.
+ */
 @Composable
 fun PartsFields(
     ledger: Ledger,
+    picked: ExpenseDraft,
     draft: ExpenseDraft,
     edited: Expense?,
     problems: List<Problem>,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onChange: (ExpenseDraft) -> Unit,
 ) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    val left = draft.left?.takeIf { it.signum() != 0 }
+    val left = picked.left?.takeIf { it.signum() != 0 }
     fun isRefunded(part: PartDraft) = edited != null && ledger.refundsOf(edited, part.id).isNotEmpty()
 
-    draft.parts.forEachIndexed { index, part ->
+    picked.parts.forEachIndexed { index, part ->
         key(part.id) {
             PartFields(
                 ledger = ledger,
                 part = part,
+                categoryId = draft.parts[index].categoryId,
                 number = index + 1,
-                rest = left.takeIf { part.amount.isBlank() && draft.parts.any { it.amount.isNotBlank() } },
+                rest = left.takeIf { part.amount.isBlank() && picked.parts.any { it.amount.isNotBlank() } },
                 editedCategoryId = edited?.parts?.find { it.id == part.id }?.categoryId,
                 problems = problems.filterIsInstance<PartProblem>().filter { it.partId == part.id }.map { it.problem },
                 onSaveCategory = onSaveCategory,
-                onRemove = { onChange(draft.copy(parts = draft.parts - part)) }.takeUnless { isRefunded(part) },
-            ) { onChange(draft.withPart(it)) }
+                onRemove = { onChange(picked.copy(parts = picked.parts - part)) }.takeUnless { isRefunded(part) },
+            ) { onChange(picked.withPart(it)) }
         }
     }
     if (left != null && problems.none { it is PartsProblem }) Text(describe(PartsProblem.NotAddingUp(left)))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton({ onChange(draft.copy(parts = draft.parts + PartDraft())) }) { Text(stringResource(R.string.add_part)) }
-        if (draft.parts.none(::isRefunded)) {
-            TextButton({ onChange(draft.copy(parts = emptyList())) }) { Text(stringResource(R.string.join_parts)) }
+        OutlinedButton({ onChange(picked.copy(parts = picked.parts + PartDraft())) }) { Text(stringResource(R.string.add_part)) }
+        if (picked.parts.none(::isRefunded)) {
+            TextButton({ onChange(picked.copy(parts = emptyList())) }) { Text(stringResource(R.string.join_parts)) }
         }
     }
 }
@@ -79,6 +83,7 @@ fun PartsFields(
 private fun PartFields(
     ledger: Ledger,
     part: PartDraft,
+    categoryId: String?,
     number: Int,
     rest: BigDecimal?,
     editedCategoryId: String?,
@@ -101,7 +106,7 @@ private fun PartFields(
             ledger = ledger,
             forIncome = false,
             editedId = editedCategoryId,
-            pickedId = part.categoryId ?: ledger.usualCategoryId(part.merchantId),
+            pickedId = categoryId,
             problem = CategoryMissing.takeIf { it in problems },
             onSaveCategory = onSaveCategory,
         ) { onChange(part.copy(categoryId = it)) }

@@ -119,6 +119,40 @@ class SplittingAppTest : WholeAppTest() {
         for (text in listOf("Kokos", "Mydlarnia")) see(text)
     }
 
+    // @id:transactions/splitting/category-of-a-part
+    @Test
+    fun `gives a Part the Category of its Merchant as long as the User has picked none`() {
+        otherUserAdds(expense("5.00", yesterday, "zakupy-spozywcze").copy(merchant = "Lidl"), expense("6.00", yesterday, "kosmetyki").copy(merchant = "Mydlarnia"))
+        open()
+        tap("Add Expense")
+        fill("Amount in PLN", "100")
+        pickMerchant("Lidl")
+        tap("Divide into Parts")
+        see("Category: Zakupy spożywcze")
+        pickCategory("Prezenty")
+        openMerchantOfPart(1)
+        tap("Mydlarnia")
+        see("Category: Kosmetyki")
+        fill("Part 1 in PLN", "60")
+        tap("Take the remaining 40.00 PLN")
+        tap("Save")
+
+        val parts = expensesOnOtherPhone().single { it.parts.isNotEmpty() }.parts
+        assertEquals(listOf("Mydlarnia" to "kosmetyki", "" to "prezenty"), parts.map { it.merchant to it.categoryId })
+    }
+
+    @Test
+    fun `saves nothing if a divided Expense is opened and not changed`() {
+        otherUserAdds(order.copy(merchant = "Lidl"), expense("5.00", yesterday, "zakupy-spozywcze").copy(merchant = "Lidl"))
+        open()
+        openOrder()
+        tap("Edit")
+        tap("Save")
+
+        see("Add Refund")
+        assertEquals(2, model.ledger.expenseVersions.size)
+    }
+
     // @id:transactions/splitting/during-a-review
     @Test
     fun `divides a payment that waits for a Review`() {

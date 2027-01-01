@@ -39,7 +39,7 @@ fun Ledger.partDraftsOf(expense: Expense): List<PartDraft> =
         PartDraft(it.id, it.amountPLN.toPlainString(), it.categoryId, ownMerchantName(expense, it), it.note, merchantId)
     }
 
-/** The first Part begins with the Category that the whole Expense had. */
+/** The first Part begins with the Category that the User has picked for the whole Expense. */
 fun ExpenseDraft.divided() = copy(parts = listOf(PartDraft(categoryId = categoryId), PartDraft()))
 
 fun ExpenseDraft.withPart(part: PartDraft) = copy(parts = parts.map { if (it.id == part.id) part else it })

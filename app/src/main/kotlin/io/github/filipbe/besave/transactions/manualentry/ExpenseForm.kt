@@ -91,10 +91,10 @@ fun ExpenseForm(
                         problem = CategoryMissing.takeIf { it in problems },
                         onSaveCategory = onSaveCategory,
                     ) { picked = picked.copy(categoryId = it) }
-                    TextButton({ picked = picked.copy(parts = draft.divided().parts) }) { Text(stringResource(R.string.divide)) }
+                    TextButton({ picked = picked.divided() }) { Text(stringResource(R.string.divide)) }
                 }
             } else {
-                PartsFields(ledger, picked, edited, problems, onSaveCategory) { picked = it }
+                PartsFields(ledger, picked, draft, edited, problems, onSaveCategory) { picked = it }
             }
             problems.filterIsInstance<PartsProblem>().forEach { ProblemText(it) }
 
