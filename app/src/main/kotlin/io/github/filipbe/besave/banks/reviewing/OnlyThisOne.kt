@@ -89,7 +89,7 @@ fun Ledger.keeps(before: Dated?, decision: Transaction): Boolean = when (decisio
 }
 
 /** Two Merchants can be called the same, and a new one has no id yet. */
-private fun Ledger.isAtSameMerchant(before: Expense, decision: Expense) =
+fun Ledger.isAtSameMerchant(before: Expense, decision: Expense) =
     otherSideOf(before) == decision.merchant && (decision.merchantId == null || merchant(decision.merchantId) == merchantOf(before))
 
 /** Whether BeSave would have made something else of it. */

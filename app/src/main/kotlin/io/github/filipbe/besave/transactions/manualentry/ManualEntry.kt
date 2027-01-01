@@ -103,7 +103,7 @@ fun newExpense(draft: ExpenseDraft, user: String, now: Instant): Expense {
         savedAt = addedAt,
         deleted = false,
         merchantId = draft.merchantId,
-        parts = draft.parts.map { it.toPart(draft.merchant) },
+        parts = draft.parts.map { it.toPart(draft) },
     )
 }
 

@@ -20,6 +20,7 @@ import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.syncing.sync
 import io.github.filipbe.besave.ledger.toJson
 import io.github.filipbe.besave.ledgerOf
+import io.github.filipbe.besave.merchants.addMerchant
 import io.github.filipbe.besave.merchants.editMerchant
 import io.github.filipbe.besave.merchants.findMerchants
 import io.github.filipbe.besave.merchants.joinMerchants
@@ -394,6 +395,20 @@ class SplittingTest {
         val joined = (ledger + ledgerWith(listOf(rossmann))).let { it + it.joinMerchants(mydlarnia, it.merchantNamed("Rossmann")!!, "Anna", NOON) }
         assertEquals("Rossmann", joined.shown())
         assertEquals("kosmetyki", joined.expenses.getValue(expense.id).parts[0].categoryId)
+    }
+
+    @Test
+    fun `tells two Merchants apart that are called the same`() {
+        val (before, expense) = withMydlarnia()
+        val ledger = before + before.addMerchant(listOf("MYDLARNIA 2"), "Mydlarnia", "kosmetyki", "Anna", NOON)
+        val other = ledger.merchantNamed("MYDLARNIA 2")!!
+        val draft = ledger.toDraft(expense)
+        val moved = draft.withPart(draft.parts[0].copy(merchantId = other.id))
+        assertEquals(other.id, ledger.edited(expense, moved).expenses.getValue(expense.id).parts[0].merchantId)
+
+        // The whole Expense can be at one of them, and its Part at the other one.
+        val whole = moved.copy(merchant = "Mydlarnia", merchantId = ledger.merchantNamed("Mydlarnia")!!.id)
+        assertEquals("Mydlarnia" to other.id, ledger.edited(expense, whole).expenses.getValue(expense.id).parts[0].let { it.merchant to it.merchantId })
     }
 
     @Test

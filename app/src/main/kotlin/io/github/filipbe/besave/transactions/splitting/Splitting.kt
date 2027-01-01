@@ -3,6 +3,7 @@ package io.github.filipbe.besave.transactions.splitting
 import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.newId
+import io.github.filipbe.besave.merchants.merchantOf
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.Expense
@@ -33,7 +34,10 @@ data class PartDraft(
 
 /** With what their Merchants are called now. */
 fun Ledger.partDraftsOf(expense: Expense): List<PartDraft> =
-    expense.parts.map { PartDraft(it.id, it.amountPLN.toPlainString(), it.categoryId, ownMerchantName(expense, it), it.note, it.merchantId) }
+    expense.parts.map {
+        val merchantId = if (it.merchant.isBlank()) null else merchantOf(expense.shareOf(it))?.id
+        PartDraft(it.id, it.amountPLN.toPlainString(), it.categoryId, ownMerchantName(expense, it), it.note, merchantId)
+    }
 
 /** The first Part begins with the Category that the whole Expense had. */
 fun ExpenseDraft.divided() = copy(parts = listOf(PartDraft(categoryId = categoryId), PartDraft()))
@@ -69,9 +73,10 @@ private fun Ledger.amountProblem(draft: PartDraft, edited: Expense?): AmountProb
     return if (amount < refunded) AmountProblem.AlreadyRefunded(refunded) else null
 }
 
-/** The Part that the User filled in, for an Expense at [merchant]. It has no Merchant of its own if that is the same one. */
-fun PartDraft.toPart(merchant: String): Part {
-    val own = this.merchant.trim().takeUnless { isSameName(it, merchant) }.orEmpty()
+/** The Part that the User filled in. It has no Merchant of its own if that is the one of the [whole] Expense, and not only called the same. */
+fun PartDraft.toPart(whole: ExpenseDraft): Part {
+    val isSame = isSameName(merchant, whole.merchant) && (merchantId == null || merchantId == whole.merchantId)
+    val own = if (isSame) "" else merchant.trim()
     return Part(id, parseAmount(amount)!!.toLedgerAmount(), categoryId!!, own, note.trim(), merchantId.takeIf { own.isNotEmpty() })
 }
 
