@@ -30,4 +30,6 @@ sealed interface DateProblem : Problem {
 
 data object MerchantMissing : Problem
 
+data object PayerMissing : Problem
+
 data object CategoryMissing : Problem

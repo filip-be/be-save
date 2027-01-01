@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,7 +24,6 @@ import io.github.filipbe.besave.transactions.AmountField
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.DateField
 import io.github.filipbe.besave.transactions.DateProblem
-import io.github.filipbe.besave.transactions.NameField
 import java.time.LocalDate
 
 /** An Own Transfer comes only from a bank, so the form always begins with what is known. */
@@ -39,7 +39,13 @@ fun OwnTransferForm(start: OwnTransferDraft, today: () -> LocalDate, onSave: (Ow
     ) {
         AmountField(draft.amount, problems.firstNotNullOfOrNull { it as? AmountProblem }) { draft = draft.copy(amount = it) }
         DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { draft = draft.copy(date = it) }
-        NameField(stringResource(R.string.other_side), draft.otherSide, suggestions = emptyList()) { draft = draft.copy(otherSide = it) }
+        OutlinedTextField(
+            value = draft.otherSide,
+            onValueChange = { draft = draft.copy(otherSide = it) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.other_side)) },
+            singleLine = true,
+        )
         Button(
             onClick = {
                 tried = true

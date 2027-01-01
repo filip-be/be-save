@@ -835,6 +835,23 @@ class BanksAppTest : WholeAppTest() {
         assertEquals("Kino Muza", expensesOnOtherPhone().single().merchant)
     }
 
+    // @id:transactions/income/needs-a-payer
+    @Test
+    fun `asks for a Payer of money without a name`() {
+        otherUserAdds(bankTransaction("45.00", direction = Direction.In, day = yesterday))
+        open()
+        tap("Transactions")
+        tap("+45.00 PLN")
+        pickCategory("Odsetki")
+        tap("Save")
+        see("Pick a Payer")
+        assertTrue(incomesOnOtherPhone().isEmpty())
+
+        addPayer("Bank")
+        tap("Save")
+        assertEquals("Bank", incomesOnOtherPhone().single().payer)
+    }
+
     // @id:banks/reviewing/decides-all-with-the-same-name
     @Test
     fun `says how many others a Review decides`() {

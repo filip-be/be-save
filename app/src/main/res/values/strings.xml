@@ -44,7 +44,7 @@
     <string name="category">Category</string>
     <string name="date">Date</string>
     <string name="merchant">Merchant</string>
-    <string name="payer">Payer (optional)</string>
+    <string name="payer">Payer</string>
     <string name="note">Note (optional)</string>
     <string name="retired_category">%s (retired)</string>
     <string name="no_transactions">No Transactions yet</string>
@@ -58,6 +58,7 @@
     <string name="date_before_expense">The date is before the Expense, which is from %s</string>
     <string name="category_missing">Pick a Category</string>
     <string name="merchant_missing">Pick a Merchant</string>
+    <string name="payer_missing">Pick a Payer</string>
     <string name="delete_expense_title">Delete this Expense?</string>
     <string name="delete_refund_title">Delete this Refund?</string>
     <string name="delete_income_title">Delete this Income?</string>
@@ -173,7 +174,7 @@
     <string name="is_it_the_same">Is “%s” one of these Merchants?</string>
     <string name="someone_else">Someone else</string>
     <string name="search_or_add">Search or add</string>
-    <string name="add_merchant">Add “%s”</string>
+    <string name="add_name">Add “%s”</string>
     <string name="always_ask">Always ask me</string>
     <string name="always_ask_why">For names that do not say what was bought. Each payment then waits for a Review.</string>
     <string name="no_category">No Category</string>

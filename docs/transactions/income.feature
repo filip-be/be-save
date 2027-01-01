@@ -35,3 +35,33 @@ Feature: Income
       | of 1.234 PLN       | an amount has at most two decimals  |
       | dated tomorrow     | the date cannot be in the future    |
       | without a Category | an Income needs a Category          |
+
+  @id:transactions/income/needs-a-payer
+  Scenario Outline: An Income without a Payer is not saved
+    Given <an Income without one>
+    When I save it without picking a Payer
+    Then I am told to pick one
+    And nothing is saved
+
+    Examples:
+      | an Income without one                                  |
+      | a new Income with an amount and a Category             |
+      | an Income from before, which has no Payer, that I edit |
+      | money without a name that waits for a Review           |
+
+  @id:transactions/income/takes-the-payers-category
+  Scenario Outline: The Category of a picked Payer
+    Given the last Income from "Pracodawca" was in "Wynagrodzenie"
+    When I add an Income, <pick a Category or not> and pick "Pracodawca"
+    Then the form has the Category <category>
+
+    Examples:
+      | pick a Category or not | category         |
+      | pick no Category       | "Wynagrodzenie"  |
+      | pick "Inne przychody"  | "Inne przychody" |
+
+  @id:transactions/income/lists-each-payer-once
+  Scenario: Each Payer is listed once, the most used first
+    Given an Income from "Praca dorywcza", two from "Pracodawca" and one from "pracodawca"
+    When I search for "prac" among the Payers for a new Income
+    Then "Pracodawca" is first, and "Praca dorywcza" second

@@ -18,7 +18,7 @@ These are decided one by one:
 - Payments to a Merchant that always asks, such as a marketplace or a Payment Service, unless BeSave knows from an email who got the money.
 - Money from a name that is also a Merchant's, new or known, because it is probably a Refund, and each Refund belongs to its own Expense. If the User says that it is an Income or an Own Transfer, the rest of the money from that name follows, and the form says how many before the User saves.
 
-In such a Review, money that went out is an Expense or an Own Transfer. Money that came in is an Income, a Refund of an Expense the User picks, or an Own Transfer. Something that is already in the Ledger, such as an Expense typed in by hand, can be dismissed. Amount, day and Merchant come from the bank, and the User can correct them. If the bank gives no name, the User picks a Merchant for an Expense.
+In such a Review, money that went out is an Expense or an Own Transfer. Money that came in is an Income, a Refund of an Expense the User picks, or an Own Transfer. Something that is already in the Ledger, such as an Expense typed in by hand, can be dismissed. Amount, day and the Merchant or Payer come from the bank, and the User can correct them. If the bank gives no name, the User picks a Merchant for an Expense and a Payer for an Income.
 
 A decision can be changed later by editing the Transaction. BeSave then asks whether only this one is different or the next ones are too. In the second case, others of the same Merchant or Payer, also Parts, may have another Category. BeSave lists their Categories, with how many there are in each, and the User ticks the ones to change.
 

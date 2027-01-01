@@ -322,7 +322,7 @@ class BeSaveAppTest : WholeAppTest() {
         screen.onNodeWithText("Paliwo").assertDoesNotExist()
         tap("Wynagrodzenie")
         fill("Amount in PLN", "5000")
-        fill("Payer (optional)", "Pracodawca")
+        addPayer("Pracodawca")
         tap("Save")
 
         tap("Transactions")
@@ -333,10 +333,56 @@ class BeSaveAppTest : WholeAppTest() {
         assertEquals("5000.00", incomesOnOtherPhone().single().amountPLN.toString())
     }
 
+    // @id:transactions/income/takes-the-payers-category
+    @Test
+    fun `picks a known Payer, and their Category unless the User has picked one`() {
+        otherUserAdds(income("5000.00", yesterday, payer = "Pracodawca"), income("3.00", yesterday, "odsetki", payer = "Bank"))
+        open()
+        tap("Add Expense")
+        tap("Income")
+        fill("Amount in PLN", "5200")
+        tap("Payer")
+        fill("Search or add", "prac")
+        screen.onNodeWithText("Bank").assertDoesNotExist()
+        tap("Pracodawca")
+        see("Category: Wynagrodzenie")
+
+        // What the form filled in goes with the Payer, and what the User picked stays.
+        tap("Payer: Pracodawca")
+        tap("Bank")
+        see("Category: Odsetki")
+        tap("Category: Odsetki")
+        tap("Inne przychody")
+        tap("Payer: Bank")
+        tap("Pracodawca")
+        see("Category: Inne przychody")
+        tap("Save")
+        tap("Only this one")
+        assertEquals("Pracodawca" to "inne-przychody", incomesOnOtherPhone().single { it.date == today }.let { it.payer to it.categoryId })
+    }
+
+    // @id:transactions/income/needs-a-payer
+    @Test
+    fun `asks for a Payer when an Income from before is edited`() {
+        otherUserAdds(income("5000.00", yesterday))
+        open()
+        tap("Transactions")
+        tap("+5,000.00 PLN")
+        tap("Edit")
+        fill("Amount in PLN", "5200")
+        tap("Save")
+        see("Pick a Payer")
+        assertEquals("5000.00", incomesOnOtherPhone().single().amountPLN.toString())
+
+        addPayer("Pracodawca")
+        tap("Save")
+        assertEquals("5200.00" to "Pracodawca", incomesOnOtherPhone().single().let { it.amountPLN.toString() to it.payer })
+    }
+
     // @id:transactions/income/edits-and-deletes
     @Test
     fun `corrects and deletes an Income another User added`() {
-        otherUserAdds(income("5000.00", today, by = "Ben"))
+        otherUserAdds(income("5000.00", today, payer = "Pracodawca", by = "Ben"))
         open()
 
         tap("Transactions")
@@ -355,6 +401,7 @@ class BeSaveAppTest : WholeAppTest() {
         assertTrue(incomesOnOtherPhone().isEmpty())
     }
 
+    // @id:transactions/income/needs-a-payer
     // @id:transactions/income/refuses-wrong-input
     @Test
     fun `says what is wrong with an Income and saves nothing`() {
@@ -363,7 +410,10 @@ class BeSaveAppTest : WholeAppTest() {
         tap("Income")
         tap("Save")
         see("Pick a Category")
+        see("Pick a Payer")
         pickCategory("Odsetki")
+        addPayer("Bank")
+        screen.onNodeWithText("Pick a Payer").assertDoesNotExist()
 
         for ((amount, problem) in mapOf(
             "0" to "The amount has to be above zero",
@@ -483,6 +533,7 @@ class BeSaveAppTest : WholeAppTest() {
         tap("Add Expense")
         tap("Income")
         fill("Amount in PLN", "500")
+        addPayer("Pracodawca")
         pickNewCategory("Premia", group = "Przychody")
         tap("Save")
 

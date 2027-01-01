@@ -88,8 +88,9 @@ class DocsScreenshots : WholeAppTest() {
         open()
         tap("Add Expense")
         tap("Income")
-        fill("Amount in PLN", "180.00")
-        pickCategory("Inne przychody")
+        fill("Amount in PLN", "3450.00")
+        tap("Payer")
+        tap("Pracodawca")
         shoot("transactions/income")
     }
 
@@ -281,7 +282,7 @@ class DocsScreenshots : WholeAppTest() {
 
     private val earlierTransactions = (1L..11).flatMap {
         val date = TODAY.minusMonths(it)
-        listOf(expense("${1900 + it * 137 % 600}.00", date, "czynsz"), income("3400.00", date))
+        listOf(expense("${1900 + it * 137 % 600}.00", date, "czynsz"), income("3400.00", date, payer = "Pracodawca"))
     }.toTypedArray()
 
     private fun shopping(amount: String, day: Int, categoryId: String, merchant: String, by: String = "Anna"): Expense {

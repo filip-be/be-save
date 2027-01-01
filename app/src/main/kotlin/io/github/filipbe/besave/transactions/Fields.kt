@@ -3,9 +3,12 @@ package io.github.filipbe.besave.transactions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -14,13 +17,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -38,7 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -186,40 +187,52 @@ private fun CategoryChoices(
     }
 }
 
-/** A Payer, or the other side of an Own Transfer. Shows [suggestions] while the User types, but takes any name. */
+/**
+ * A full list of names over the form, which is searched for what the User [typed]. If the right one is missing, they can
+ * add the name [toAdd], unless that is empty.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NameField(label: String, name: String, suggestions: List<String>, onChange: (String) -> Unit) {
-    var suggesting by remember { mutableStateOf(false) }
-    val others = suggestions - name
-    val expanded = suggesting && others.isNotEmpty()
-    val focus = LocalFocusManager.current
-
-    ExposedDropdownMenuBox(expanded, onExpandedChange = { suggesting = it }) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = {
-                onChange(it)
-                suggesting = true
-            },
-            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
-            label = { Text(label) },
-            singleLine = true,
-        )
-        ExposedDropdownMenu(expanded, onDismissRequest = { suggesting = false }) {
-            others.forEach { suggestion ->
-                DropdownMenuItem(
-                    text = { Text(suggestion) },
-                    onClick = {
-                        onChange(suggestion)
-                        suggesting = false
-                        focus.clearFocus()
-                    },
-                )
+fun NameList(typed: String, onType: (String) -> Unit, toAdd: String, onAdd: () -> Unit, onClose: () -> Unit, found: LazyListScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+    ) {
+        Column(Modifier.fillMaxSize()) { // So that the search stays in its place, however few it finds.
+            OutlinedTextField(
+                value = typed,
+                onValueChange = onType,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                label = { Text(stringResource(R.string.search_or_add)) },
+                singleLine = true,
+            )
+            LazyColumn {
+                if (toAdd.isNotEmpty()) {
+                    item {
+                        ListItem(
+                            onClick = onAdd,
+                            leadingContent = { Icon(painterResource(R.drawable.add), contentDescription = null) },
+                            colors = nameListColors(),
+                        ) { Text(stringResource(R.string.add_name, toAdd)) }
+                    }
+                }
+                found()
             }
         }
     }
 }
+
+/** A name that was found, and [next], which is what happens to its next Transaction. */
+@Composable
+fun FoundName(name: String, next: String?, isPicked: Boolean, onPick: () -> Unit) = ListItem(
+    selected = isPicked,
+    onClick = onPick,
+    supportingContent = next?.let { { Text(it) } },
+    colors = nameListColors(),
+) { Text(name) }
+
+@Composable
+private fun nameListColors() = ListItemDefaults.colors(containerColor = Color.Transparent)
 
 // Material's date pickers count days in UTC, whatever the phone's time zone.
 
@@ -251,5 +264,6 @@ private fun describe(problem: Problem) = when (problem) {
     is DateProblem.AfterRefund -> stringResource(R.string.date_after_refund, problem.date.format())
     is DateProblem.BeforeExpense -> stringResource(R.string.date_before_expense, problem.date.format())
     MerchantMissing -> stringResource(R.string.merchant_missing)
+    PayerMissing -> stringResource(R.string.payer_missing)
     CategoryMissing -> stringResource(R.string.category_missing)
 }

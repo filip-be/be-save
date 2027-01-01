@@ -167,6 +167,14 @@ abstract class WholeAppTest {
         see("Merchant: $name")
     }
 
+    /** Adds a Payer from the list that a form shows. */
+    protected fun addPayer(name: String) {
+        tap("Payer")
+        fill("Search or add", name)
+        tap("Add “$name”")
+        see("Payer: $name")
+    }
+
     protected fun pickCategory(name: String) {
         tap("Category")
         tap(name)
