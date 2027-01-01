@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only for the trial of the model, which goes away once BeSave makes Suggestions. -->
+<resources>
+    <string name="model_trial">Trial of the model</string>
+    <string name="model_trial_why">BeSave asks a model on this phone about what you have already decided, and counts how often it is right. It changes nothing and sends nothing. With many Merchants, this can take an hour. Keep BeSave open, or stop at any time and read the numbers so far.</string>
+    <string name="model_trial_run">Try the model</string>
+    <string name="model_trial_stop">Stop</string>
+    <string name="model_trial_stopped">The trial stopped: %s</string>
+    <string name="model_trial_asked">Questions so far: %1$d of %2$d. A new Merchant takes two of them.</string>
+    <string name="model_trial_time">Seconds for each question: %1$s in the middle, %2$s at most. The first one, with loading the model: %3$s</string>
+    <string name="model_trial_memory">Memory of the whole app: up to %d MB</string>
+    <string name="model_trial_kind">Expense or Income, or Own Transfer</string>
+    <string name="model_trial_expenses">Categories of Expenses</string>
+    <string name="model_trial_incomes">Categories of Income</string>
+    <string name="model_trial_right">Right: %1$d of %2$d. Among the first three: %3$d</string>
+    <string name="model_trial_sure">Sure from %1$s on: %2$d, of which wrong: %3$d</string>
+    <string name="model_trial_lowest">At most 5%% wrong from %1$s on: %2$d</string>
+    <string name="model_trial_never_sure">Never sure enough for one wrong answer in twenty</string>
+    <string name="model_trial_wrong">%1$s: %2$s, not %3$s (%4$s)</string>
+    <string name="model_trial_not_moved">Expense or Income</string>
+    <string name="model_trial_kinds">Payments with a kind of shop, of those without an account number, which are mostly by card</string>
+    <string name="model_trial_kinds_of">%1$s: %2$d of %3$d</string>
+    <string name="model_trial_drafts">Drafts of what belongs in a Category</string>
+    <string name="model_trial_draft">Let Gemini Nano write</string>
+    <string name="model_trial_no_drafts">This phone has no Gemini Nano.</string>
+    <string name="model_trial_bought">Categories of what was bought</string>
+    <string name="model_trial_emails">Products in the emails of shops</string>
+    <string name="model_trial_emails_why">BeSave reads at most %1$d emails in your Gmail that may be about payments to new Merchants, and the model looks for the products in those of up to %2$d shops. Only this phone shows what it finds, and nothing is saved.</string>
+    <string name="model_trial_read_emails">Find the products</string>
+    <string name="model_trial_email">%1$s, email “%2$s”. Lines asked about: %3$d, in %4$s s</string>
+    <string name="model_trial_no_products">No products found</string>
+    <string name="model_trial_email_says">The email lists for programs: %s</string>
+    <string name="model_trial_no_emails">No new Merchant has exactly one fitting email of a shop.</string>
+</resources>

@@ -25,6 +25,8 @@ import androidx.lifecycle.Lifecycle
 import io.github.filipbe.besave.access.applock.AppLock
 import io.github.filipbe.besave.access.applock.UserCheck
 import io.github.filipbe.besave.access.signin.SignIn
+import io.github.filipbe.besave.banks.suggesting.BASAL_MINI
+import io.github.filipbe.besave.banks.suggesting.ModelFile
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.LocalFolder
@@ -36,12 +38,14 @@ import io.github.filipbe.besave.overview.RefundsCountSetting
 import io.github.filipbe.besave.orders.OrderSearch
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.format
+import java.io.File
 import java.io.IOException
 import java.time.Duration
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -70,6 +74,8 @@ abstract class WholeAppTest {
 
     protected val banks = FakeBanks()
     protected val gmail = FakeGmail()
+    protected val decisionModel = FakeModel()
+    protected val textWriter = FakeTextWriter()
     protected lateinit var model: BeSaveViewModel
 
     /** The page that the app opened last. */
@@ -86,6 +92,9 @@ abstract class WholeAppTest {
         gmail.close()
     }
 
+    /** The phone has no Wi-Fi, and nobody answers here. */
+    private val mobileNetwork = OkHttpClient.Builder().addInterceptor { throw IOException("Nobody answers") }.build()
+
     private var starts by mutableIntStateOf(0)
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -96,7 +105,8 @@ abstract class WholeAppTest {
                     val phone = PhoneLedger(phoneFolder)
                     val mailbox = gmail.on(phoneFolder)
                     val orderSearch = OrderSearch(phoneFolder, phone, mailbox)
-                    BeSaveViewModel(signIn, phone, remote, banks.on(phoneFolder), mailbox, orderSearch, Dispatchers.Unconfined).also { model = it }
+                    val modelFile = ModelFile(File(phoneFolder, "model"), BASAL_MINI, Dispatchers.Unconfined) { mayCost -> mobileNetwork.takeIf { mayCost } }
+                    BeSaveViewModel(signIn, phone, remote, banks.on(phoneFolder), mailbox, orderSearch, modelFile, decisionModel, textWriter, Dispatchers.Unconfined).also { model = it }
                 }
                 BeSaveTheme {
                     // Android animates ripples in real time, which would make each screenshot different.
@@ -113,6 +123,12 @@ abstract class WholeAppTest {
                 }
             }
         }
+    }
+
+    /** As if the phone had downloaded it. */
+    protected fun haveModel() = File(phoneFolder, "model").run {
+        mkdirs()
+        File(this, "model.gguf").writeText("A stand-in")
     }
 
     protected fun openAgain() {

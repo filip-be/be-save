@@ -25,12 +25,26 @@ android {
         version = release(37) { minorApiLevel = 2 }
     }
 
+    // Both are preinstalled on the runners of GitHub Actions. Elsewhere Gradle downloads them.
+    ndkVersion = "30.0.16248370"
+    externalNativeBuild.cmake {
+        path = file("src/main/cpp/CMakeLists.txt")
+        version = "4.1.2"
+    }
+
     defaultConfig {
         applicationId = "io.github.filipbe.besave"
         minSdk = 37
         targetSdk = 37
         versionName = "$majorMinor.$build"
         versionCode = versionCodeOf(versionName!!)
+
+        externalNativeBuild.cmake {
+            // Emulators for other processors still get the app, only without the model.
+            abiFilters += "arm64-v8a"
+            // Optimised also in the debug build, because the model would take minutes to answer without it.
+            arguments += "-DCMAKE_BUILD_TYPE=Release"
+        }
 
         buildConfigField("String", "ENTRA_DIRECTORY_ID", "\"${setting("ENTRA_DIRECTORY_ID")}\"")
         buildConfigField("String", "ENTRA_APP_ID", "\"${setting("ENTRA_APP_ID")}\"")
@@ -69,6 +83,7 @@ dependencies {
     }
     implementation(libs.okhttp)
     implementation(libs.play.services.auth)
+    implementation(libs.mlkit.genai.prompt)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)

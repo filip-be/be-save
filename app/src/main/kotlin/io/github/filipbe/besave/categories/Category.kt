@@ -34,7 +34,12 @@ data class Category(
     val retired: Boolean,
     override val savedBy: String,
     override val savedAt: Instant,
+    /** Null as long as no User has said it, see [Category.description]. */
+    val whatBelongs: String? = null,
 ) : Version
+
+/** What belongs in it, in the Users' words, or what BeSave says about a starter Category. Empty if nobody said it. */
+val Category.description: String get() = whatBelongs ?: STARTER_TEXTS[id].orEmpty()
 
 /** The names are shared by all Users and are mostly Polish, whatever the phone's language. */
 val byName: Comparator<Any> = Collator.getInstance(Locale.forLanguageTag("pl"))

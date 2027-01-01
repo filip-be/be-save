@@ -99,7 +99,7 @@ fun CategoriesScreen(ledger: Ledger, onSave: (Ledger.(user: String, now: Instant
             ledger = ledger,
             category = null,
             initialGroup = current.group,
-            onSave = { name, group -> save { user, now -> addCategory(name, group, user, now) } },
+            onSave = { draft -> save { user, now -> addCategory(draft, user, now) } },
             onCancel = ::close,
         )
 
@@ -108,7 +108,7 @@ fun CategoriesScreen(ledger: Ledger, onSave: (Ledger.(user: String, now: Instant
             ledger = ledger,
             category = current.category,
             initialGroup = ledger.groups.getValue(current.category.groupId),
-            onSave = { name, group -> save { user, now -> editCategory(current.category, name, group, user, now) } },
+            onSave = { draft -> save { user, now -> editCategory(current.category, draft, user, now) } },
             onCancel = ::close,
         ) {
             if (current.category.retired) {
@@ -150,19 +150,22 @@ fun CategoryDialog(
     ledger: Ledger,
     category: Category?,
     initialGroup: CategoryGroup,
-    onSave: (name: String, group: CategoryGroup) -> Unit,
+    onSave: (CategoryDraft) -> Unit,
     onCancel: () -> Unit,
     actions: @Composable () -> Unit = {},
 ) {
     val name = rememberTextFieldState(category?.name.orEmpty())
+    val whatBelongs = rememberTextFieldState(category?.description.orEmpty())
     var group by remember { mutableStateOf(initialGroup) }
     var problem by remember { mutableStateOf<NameProblem?>(null) }
 
     EditDialog(title, onCancel, onSave = {
         problem = ledger.categoryNameProblem(name.text.toString(), group, category)
-        if (problem == null) onSave(name.text.toString(), group)
+        if (problem == null) onSave(CategoryDraft(name.text.toString(), group, whatBelongs.text.toString()))
     }) {
         NameField(name, problem, missing = R.string.name_missing_category)
+        WhatBelongsField(whatBelongs)
+        if (category == null && !initialGroup.isForIncome) KindsOfShopsFor(name.text.toString(), whatBelongs)
         Text(stringResource(R.string.category_group), style = MaterialTheme.typography.labelMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ledger.groupsOnTheSideOf(initialGroup).forEach {

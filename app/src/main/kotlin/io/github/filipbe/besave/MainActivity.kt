@@ -25,6 +25,11 @@ import io.github.filipbe.besave.banks.EnableBanking
 import io.github.filipbe.besave.banks.NbpRates
 import io.github.filipbe.besave.banks.PublicAddress
 import io.github.filipbe.besave.banks.bankToken
+import io.github.filipbe.besave.banks.suggesting.BASAL_MINI
+import io.github.filipbe.besave.banks.suggesting.LlamaModel
+import io.github.filipbe.besave.banks.suggesting.ModelFile
+import io.github.filipbe.besave.banks.suggesting.clientOverWifi
+import io.github.filipbe.besave.categories.GeminiNano
 import io.github.filipbe.besave.ledger.AzureFiles
 import io.github.filipbe.besave.ledger.LocalFolder
 import io.github.filipbe.besave.ledger.PhoneLedger
@@ -36,6 +41,7 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<BeSaveViewModel> {
@@ -87,11 +93,13 @@ private fun beSaveViewModel(context: Context): BeSaveViewModel {
     val banks = banks(context.filesDir)
     val gmail = Gmail(context.filesDir, GoogleGmailAccess(context), "https://gmail.googleapis.com".toHttpUrl())
     val orderSearch = OrderSearch(context.filesDir, phone, gmail)
+    val modelFile = ModelFile(File(context.filesDir, "model"), BASAL_MINI) { mayCost -> if (mayCost) OkHttpClient() else clientOverWifi(context) }
+    val model = LlamaModel(modelFile.file)
     if (BuildConfig.DEBUG) {
-        return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks, gmail, orderSearch)
+        return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks, gmail, orderSearch, modelFile, model, GeminiNano())
     }
     val signIn = MicrosoftSignIn(context)
-    return BeSaveViewModel(signIn, phone, AzureFiles(BuildConfig.LEDGER_URL.toHttpUrl(), signIn::storageToken), banks, gmail, orderSearch)
+    return BeSaveViewModel(signIn, phone, AzureFiles(BuildConfig.LEDGER_URL.toHttpUrl(), signIn::storageToken), banks, gmail, orderSearch, modelFile, model, GeminiNano())
 }
 
 private fun banks(folder: File): Banks {

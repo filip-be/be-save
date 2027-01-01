@@ -4,6 +4,8 @@
 # Android builds
 .gradle/
 .kotlin/
+.cxx/
+app/src/test/jniLibs/
 build/
 local.properties
 

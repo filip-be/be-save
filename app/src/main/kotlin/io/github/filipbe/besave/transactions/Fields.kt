@@ -142,12 +142,12 @@ fun CategoryField(
             ledger = ledger,
             category = null,
             initialGroup = initialGroup,
-            onSave = { name, group ->
+            onSave = { draft ->
                 if (addingTo != null) { // Not a second fast tap.
                     addingTo = null
                     picking = false
                     val id = newId()
-                    onSaveCategory { user, now -> addCategory(name, group, user, now, id) }
+                    onSaveCategory { user, now -> addCategory(draft, user, now, id) }
                     onPick(id)
                 }
             },

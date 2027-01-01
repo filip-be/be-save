@@ -26,7 +26,7 @@ class ManagingCategoriesTest {
         val group = withGroup.groups.values.single { it.name == "Zwierzęta" }
         assertFalse("A group without Categories is not offered", group in withGroup.pickableCategories(forIncome = false))
 
-        val ledger = withGroup + addCategory("Weterynarz", group, "Anna", NOON)
+        val ledger = withGroup + addCategory(CategoryDraft("Weterynarz", group), "Anna", NOON)
 
         assertEquals(listOf("Weterynarz"), ledger.pickableCategories(forIncome = false).getValue(group).map { it.name })
     }
@@ -47,7 +47,7 @@ class ManagingCategoriesTest {
         val ledger = ledgerOf(expense("50.00", lastMonth, "wyjscia"))
         val category = ledger.categories.getValue("wyjscia")
 
-        val renamed = ledger + ledger.editCategory(category, "Kino i koncerty", groupOf(ledger, category), "Anna", NOON)
+        val renamed = ledger + ledger.editCategory(category, CategoryDraft("Kino i koncerty", groupOf(ledger, category), category.description), "Anna", NOON)
 
         assertEquals("Kino i koncerty", renamed.lastMonthsGroups().single().categories.single().category.name)
     }
@@ -57,7 +57,7 @@ class ManagingCategoriesTest {
     fun `moves a Category with its past`() {
         val ledger = ledgerOf(expense("100.00", lastMonth, "podroze"))
 
-        val moved = ledger + ledger.editCategory(ledger.categories.getValue("podroze"), "Podróże", transport, "Anna", NOON)
+        val moved = ledger + ledger.categories.getValue("podroze").let { ledger.editCategory(it, CategoryDraft(it.name, transport, it.description), "Anna", NOON) }
 
         val group = moved.lastMonthsGroups().single()
         assertEquals("Transport", group.group.name)
@@ -92,7 +92,7 @@ class ManagingCategoriesTest {
 
     @Test
     fun `a Category keeps its own name but cannot take it to a group that has it`() {
-        val ledger = starterLedger + addCategory("Paliwo", starterLedger.groups.getValue("dom"), "Anna", NOON)
+        val ledger = starterLedger + addCategory(CategoryDraft("Paliwo", starterLedger.groups.getValue("dom")), "Anna", NOON)
         val fuel = ledger.categories.getValue("paliwo")
 
         assertNull(ledger.categoryNameProblem("PALIWO", transport, fuel))
@@ -100,6 +100,28 @@ class ManagingCategoriesTest {
             NameProblem.Taken("Paliwo", ledger.groups.getValue("dom")),
             ledger.categoryNameProblem("Paliwo", ledger.groups.getValue("dom"), fuel),
         )
+    }
+
+    // @id:categories/managing-categories/says-what-belongs
+    @Test
+    fun `keeps what a User says, also if it is nothing`() {
+        val added = starterLedger + addCategory(CategoryDraft("Kot", transport, " karma, żwirek "), "Anna", NOON)
+        assertEquals("karma, żwirek", added.categories.values.single { it.name == "Kot" }.description)
+
+        val fuel = starterLedger.categories.getValue("paliwo")
+        assertEquals("stacje paliw", fuel.description)
+        fun edited(text: String, of: Category = fuel) =
+            (starterLedger + starterLedger.editCategory(of, CategoryDraft("Tankowanie", transport, text), "Anna", NOON)).categories.getValue("paliwo")
+
+        assertEquals("Orlen", edited("Orlen").description)
+        assertEquals("", edited("").description)
+        assertEquals("", edited("", of = edited("")).description)
+        assertNull("BeSave's own text can still get better", edited(fuel.description).whatBelongs)
+    }
+
+    @Test
+    fun `says what belongs in each starter Category`() {
+        assertEquals(starterLedger.categories.keys, STARTER_TEXTS.keys)
     }
 
     @Test

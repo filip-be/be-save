@@ -4,12 +4,14 @@ import android.app.Application
 import android.content.Intent
 import android.content.Intent.ACTION_VIEW
 import android.content.Intent.CATEGORY_BROWSABLE
+import android.content.pm.PackageManager
 import androidx.core.net.toUri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.filipbe.besave.banks.BANK_REDIRECT
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,5 +29,15 @@ class MainActivityTest {
 
         assertEquals(MainActivity::class.java.name, back.resolveActivity(app.packageManager)?.className)
         ActivityScenario.launch<MainActivity>(back.setPackage(app.packageName)).use { }
+    }
+
+    /** ML Kit sends its statistics through it. */
+    @Test
+    fun `has nothing that would send statistics to Google`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val services = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_SERVICES).services.orEmpty()
+
+        assertEquals(emptyList<String>(), services.map { it.name }.filter { "TransportBackendDiscovery" in it })
+        assertTrue("The test looks at the right place", services.any { "mlkit" in it.name })
     }
 }

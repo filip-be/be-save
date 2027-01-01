@@ -6,6 +6,9 @@ import io.github.filipbe.besave.ledger.nextSavedAt
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
+/** What a User filled in about a Category. */
+data class CategoryDraft(val name: String, val group: CategoryGroup, val whatBelongs: String = "")
+
 sealed interface NameProblem {
     data object Missing : NameProblem
 
@@ -50,24 +53,27 @@ fun Ledger.renameGroup(group: CategoryGroup, name: String, user: String, now: In
     )
 )
 
-fun addCategory(name: String, group: CategoryGroup, user: String, now: Instant, id: String = newId()) = Ledger(
+fun addCategory(draft: CategoryDraft, user: String, now: Instant, id: String = newId()) = Ledger(
     categoryVersions = setOf(
         Category(
             id = id,
             version = newId(),
             replaces = null,
-            groupId = group.id,
-            name = name.trim(),
+            groupId = draft.group.id,
+            name = draft.name.trim(),
             retired = false,
             savedBy = user,
             savedAt = now.truncatedTo(ChronoUnit.MILLIS),
+            whatBelongs = draft.whatBelongs.trim().ifEmpty { null },
         )
     )
 )
 
-/** Renames a Category, moves it to another group, or both. */
-fun Ledger.editCategory(category: Category, name: String, group: CategoryGroup, user: String, now: Instant) =
-    saveCategory(category.copy(name = name.trim(), groupId = group.id), user, now)
+/** Renames a Category, moves it to another group or says something else about what belongs there, or all of that. */
+fun Ledger.editCategory(category: Category, draft: CategoryDraft, user: String, now: Instant): Ledger {
+    val whatBelongs = draft.whatBelongs.trim().takeIf { it != category.description } ?: category.whatBelongs
+    return saveCategory(category.copy(name = draft.name.trim(), groupId = draft.group.id, whatBelongs = whatBelongs), user, now)
+}
 
 fun Ledger.retireCategory(category: Category, user: String, now: Instant) =
     saveCategory(category.copy(retired = true), user, now)
