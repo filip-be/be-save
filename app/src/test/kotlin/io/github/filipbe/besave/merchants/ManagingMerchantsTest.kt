@@ -549,9 +549,9 @@ class ManagingMerchantsTest {
         val start = ledgerOf().paidTo("Orlen", "paliwo").let { it + it.giveName("ORLEN PACZKA", it.called("Orlen").id, "Anna", NOON) }
         val payment = start.expenses.values.single()
 
-        offline(start, { takeNameOut("ORLEN PACZKA", "Anna", it) }, { decide(payment, paid("Orlen", "wakacje-i-podroze"), it) }) { ledger, _ ->
+        offline(start, { takeNameOut("ORLEN PACZKA", "Anna", it) }, { decide(payment, paid("Orlen", "noclegi"), it) }) { ledger, _ ->
             assertTrue(ledger.isNewName("ORLEN PACZKA"))
-            assertEquals("Orlen" to "wakacje-i-podroze", ledger.next("Orlen"))
+            assertEquals("Orlen" to "noclegi", ledger.next("Orlen"))
         }
     }
 

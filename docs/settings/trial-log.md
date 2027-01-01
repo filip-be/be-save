@@ -27,7 +27,7 @@ In the settings, the User switches on "Record a trial log". From then on BeSave 
 Each line is a time on the phone's clock, an event and any number of `fact=value`, without spaces inside a value:
 
 ```
-2026-12-29T18:03:11.123 ended work=question n=41 ms=2310 options=25 chars=1253
+2026-12-29T18:03:11.123 ended work=question n=41 ms=2310 options=28 chars=1386
 ```
 
 Facts that are not known are left out. A failure is written as `failed=BankException:429:ASPSP_RATE_LIMIT_EXCEEDED`, the kind of the error with the code of the answer and that of the service. What caused it follows after `<`.

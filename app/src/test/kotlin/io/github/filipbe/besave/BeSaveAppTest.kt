@@ -31,7 +31,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The whole app as a User sees it. */
-@Config(qualifiers = "w411dp-h3000dp")
+@Config(qualifiers = "w411dp-h4000dp")
 class BeSaveAppTest : WholeAppTest() {
     // ---- Manual entry
 
@@ -459,19 +459,19 @@ class BeSaveAppTest : WholeAppTest() {
 
         tap("Categories")
         tap("Add a Category Group")
-        fill("Name", "Zwierzęta")
+        fill("Name", "Ogród")
         tap("Save")
-        tap("Add a Category to Zwierzęta")
-        fill("Name", "Weterynarz")
+        tap("Add a Category to Ogród")
+        fill("Name", "Rośliny")
         tap("Save")
 
         tap("Overview")
         tap("Add Expense")
         fill("Amount in PLN", "80")
-        addMerchant("Lecznica")
-        pickCategory("Weterynarz")
+        addMerchant("Szkółka drzew")
+        pickCategory("Rośliny")
         tap("Save")
-        see("Zwierzęta")
+        see("Ogród")
     }
 
     // @id:categories/managing-categories/refuses-empty-and-taken-names

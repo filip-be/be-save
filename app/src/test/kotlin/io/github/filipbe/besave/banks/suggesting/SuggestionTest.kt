@@ -205,7 +205,7 @@ class SuggestionTest {
 
     @Test
     fun `is not sure without an amount in PLN, or about money from a Merchant`() {
-        model.knows("a" to "Inne przychody", "hotel" to "Wakacje i podróże")
+        model.knows("a" to "Inne przychody", "hotel" to "Noclegi")
         val shop = ledgerOf().let { it + it.addMerchant(listOf("Zalando"), "Zalando", "ubrania-i-obuwie", "Anna", NOON) }
         val waiting = listOf(bankTransaction("10.00", "Hotel", currency = "XYZ", amountPLN = null), bankTransaction("10.00", "Zalando", Direction.In))
 
@@ -417,7 +417,7 @@ class SuggestionTest {
                 1 -> toReview.values.randomOrNull(random)?.let { dismiss(it, user, now) } ?: Ledger()
                 2 -> findReviews().joint.filter { it.direction == Direction.Out && it.merchant == null }.randomOrNull(random)?.let { askAbout(it.names, null, user, now) } ?: Ledger()
                 3 -> merchantNamed("Alfa")?.let { takeNameOut("Alfa", user, now) } ?: Ledger()
-                4 -> merchantNamed("Barka")?.let { editMerchant(it, "Barka", "wakacje-i-podroze", false, user, now) } ?: Ledger()
+                4 -> merchantNamed("Barka")?.let { editMerchant(it, "Barka", "noclegi", false, user, now) } ?: Ledger()
                 5 -> ledgerWith(listOf(payments.random(random)).filter { it.id !in bankTransactions })
                 6 -> toReview.values.filter { it.direction == Direction.Out && it.id !in orders }.randomOrNull(random)?.let { payment ->
                     val got = sellers.shuffled(random).take(random.nextInt(1, 3))

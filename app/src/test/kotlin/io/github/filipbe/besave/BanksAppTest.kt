@@ -571,10 +571,10 @@ class BanksAppTest : WholeAppTest() {
         tap("85.00 PLN")
         see("20.00 EUR")
         goBack()
-        pickCategory("Wakacje i podróże")
+        pickCategory("Noclegi")
         tap("Save")
 
-        tap("Wakacje i podróże")
+        tap("Noclegi")
         see("85.00 PLN")
         see("20.00 EUR")
     }
@@ -586,7 +586,7 @@ class BanksAppTest : WholeAppTest() {
         open()
         tap("Transactions")
         tap("20.00 XYZ")
-        pickCategory("Wakacje i podróże")
+        pickCategory("Noclegi")
         tap("Save")
         see("Enter an amount, such as 42.50")
         fill("Amount in PLN", "31.40")

@@ -17,7 +17,9 @@ A Category can say what belongs in it, such as "karma, żwirek, weterynarz" for 
 | Transport | Paliwo, Bilety, Serwis auta, Leasing auta |
 | Zdrowie | Lekarz i kosmetyczka, Leki |
 | Osobiste | Ubrania i obuwie, Kosmetyki, Elektronika, Szkolenia i egzaminy, Prezenty |
-| Rozrywka | Hobby, Wyjścia, Wakacje i podróże, Subskrypcje |
+| Rozrywka | Hobby, Wyjścia, Subskrypcje |
+| Wakacje | Bilety lotnicze, Noclegi |
+| Pies | Weterynarz, Karma i akcesoria |
 | Inne | Inne |
 | Przychody | Wynagrodzenie, Odsetki, Inne przychody |
 

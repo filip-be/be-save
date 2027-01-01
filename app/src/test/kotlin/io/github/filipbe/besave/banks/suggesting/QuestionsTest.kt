@@ -28,7 +28,7 @@ class QuestionsTest {
         ledger.categoryOf(card).run {
             assertEquals("Płatność kartą, odbiorca: zabka z1234 k.1\nRodzaj sklepu: supermarkety i sklepy spożywcze", state)
             assertEquals("Co najpewniej sprzedaje ten odbiorca? Wybierz kategorię wydatku.", text)
-            assertEquals(25, options.size)
+            assertEquals(28, options.size)
             assertEquals(listOf("Czynsz: wspólnota, spółdzielnia, wynajem", "Internet i telefon: operatorzy, abonament"), options.take(2).map { it.second })
         }
 

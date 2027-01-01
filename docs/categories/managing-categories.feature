@@ -9,8 +9,8 @@ Feature: Managing categories
 
   @id:categories/managing-categories/adds-a-category
   Scenario: Adding a Category to a new group
-    When I add the Category Group "Zwierzęta" with the Category "Weterynarz"
-    Then I can pick "Weterynarz" for an Expense
+    When I add the Category Group "Ogród" with the Category "Rośliny"
+    Then I can pick "Rośliny" for an Expense
 
   @id:categories/managing-categories/renaming-changes-past-transactions
   Scenario: Renaming a Category also renames it in the past
@@ -20,8 +20,8 @@ Feature: Managing categories
 
   @id:categories/managing-categories/moving-changes-past-totals
   Scenario: Moving a Category also moves its past Transactions
-    Given an Expense of 100.00 PLN from last month in "Rozrywka > Wakacje i podróże"
-    When I move "Wakacje i podróże" to the Category Group "Transport"
+    Given an Expense of 100.00 PLN from last month in "Wakacje > Bilety lotnicze"
+    When I move "Bilety lotnicze" to the Category Group "Transport"
     Then last month's Overview counts the 100.00 PLN in "Transport"
 
   @id:categories/managing-categories/retired-category-keeps-its-past

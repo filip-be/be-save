@@ -29,9 +29,9 @@ Tried on a PC with 94 made-up names and products, and the 18 Categories for Expe
 - Of 75 made-up payments, it recognised 16 of 25 marketplaces and Payment Services, and took one of 50 shops for one. So it only proposes to always ask about a new Merchant.
 - It cannot tell money back from a shop from an Income: it was at least 90% sure about 13 of 30 made-up refunds, always with the Category for all that fits nowhere else. So nothing in that Category is ever sure.
 - The model is only as good as the texts that say what belongs in each Category. Without them, it was right in 73 cases instead of 81.
-- The Categories that BeSave starts with became 25 for Expenses, with new texts. Of 166 other names of shops, firms and people, the model was right in 146, and in 133 of 136 once it also knew the kind of shop. None of the 163 where it was at least 90% sure was wrong.
+- The Categories that BeSave starts with became 28 for Expenses, with new texts. Of 188 other names of shops, firms and people, the model was right in 164, and in 153 of 158 once it also knew the kind of shop. None of the 201 where it was at least 90% sure was wrong.
 - Each Category has only about 50 characters in a question for its name and text, however many there are.
-- More Categories take more time, because all of them are in each question. How many they want to keep is up to the Users. On a PC, with 25 starter Categories and then made-up ones, asked about well-known shops by their names only:
+- More Categories take more time, because all of them are in each question. How many they want to keep is up to the Users. On a PC, with 25 of the starter Categories and then made-up ones, asked about well-known shops by their names only:
 
   | Categories | Length in tokens | Seconds | Right |
   | --- | --- | --- | --- |

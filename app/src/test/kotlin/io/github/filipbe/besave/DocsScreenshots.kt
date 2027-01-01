@@ -161,7 +161,7 @@ class DocsScreenshots : WholeAppTest() {
             "120.00", "HOTEL BERLIN", day = TODAY.withDayOfMonth(20), currency = "EUR", amountPLN = "510.00",
             bankAccount = everyday, description = "Płatność kartą 20.12.2026 Berlin DE",
         )
-        val decision = expense("510.00", hotel.date, "wakacje-i-podroze", id = hotel.id)
+        val decision = expense("510.00", hotel.date, "noclegi", id = hotel.id)
             .copy(addedAt = hotel.addedAt, replaces = hotel.version, merchant = "Hotel Berlin", savedAt = NOON)
         val waiting = listOf("45.00" to 23, "18.50" to 16, "45.00" to 9).map { (amount, day) -> waiting(amount, "KINO MUZA", day) } +
             waiting("26.00", "KINO MUZA BAR", 16) + listOf(22, 15).map { waiting("12.40", "PIEKARNIA U ANI", it) }

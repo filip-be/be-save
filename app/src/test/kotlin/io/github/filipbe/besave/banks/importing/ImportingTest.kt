@@ -241,14 +241,14 @@ class ImportingTest {
             everyday.payments += Payment("180.00", "Orlen", "1")
 
             mine.import()
-            mine.save { (imported("180.00") as Expense).let { editExpense(it, it.toDraft().copy(categoryId = "wakacje-i-podroze"), "Anna", NOON) } }
+            mine.save { (imported("180.00") as Expense).let { editExpense(it, it.toDraft().copy(categoryId = "noclegi"), "Anna", NOON) } }
             sync(mine.phone, remote)
             if (syncsFirst) sync(theirs.phone, remote)
             theirs.import(NOON.plusSeconds(3600))
             for (phone in listOf(theirs, mine)) sync(phone.phone, remote)
 
             for (phone in listOf(mine, theirs)) {
-                assertEquals("wakacje-i-podroze", (phone.phone.ledger.imported("180.00") as Expense).categoryId)
+                assertEquals("noclegi", (phone.phone.ledger.imported("180.00") as Expense).categoryId)
                 assertEquals(2, phone.phone.ledger.transactions.size)
             }
         }
@@ -548,7 +548,7 @@ class ImportingTest {
         everyday.payments += Payment("180.00", "Orlen", "1")
         repeat(2) { everyday.payments += Payment("45.00", "Kino Muza", null) }
         repeat(2) { everyday.payments += Payment("12.00", "Piekarnia", "2") }
-        val decisions = listOf("paliwo", "wakacje-i-podroze").map { expense("50.00", categoryId = it).copy(merchant = "Orlen") }
+        val decisions = listOf("paliwo", "noclegi").map { expense("50.00", categoryId = it).copy(merchant = "Orlen") }
 
         val shown = listOf(listOf(0, 1, 0), listOf(1, 0, 1)).map { order ->
             val remote = LocalFolder(folder.newFolder())
