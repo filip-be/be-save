@@ -34,11 +34,47 @@ Feature: Suggestions
       | "ZABKA POLSKA" | whether it is "Żabka"           |
       | "Shopee"       | whether to always ask about it  |
 
+  @id:banks/suggestions/payment-without-a-name
+  Scenario Outline: BeSave does not know whose name to save
+    Given <what> waits for a Review
+    When I look at the list
+    Then BeSave suggests <Category>, but not to accept with one tap
+    And when I open it, I have to pick a <name>
+
+    Examples:
+      | what                                                                     | Category  | name     |
+      | a payment without a name that the bank says was at a petrol station      | "Paliwo"  | Merchant |
+      | money that came in without a name, for which the bank wrote "Odsetki"    | "Odsetki" | Payer    |
+
+  @id:banks/suggestions/similar-new-names
+  Scenario: Two new names that may be one Merchant
+    Given payments to the new names "KINO MUZA" and "KINO MUZA BAR" wait for a Review
+    When I look at the list
+    Then neither has a Suggestion to accept with one tap, because they may belong together
+
+  @id:banks/suggestions/changed-meanwhile
+  Scenario: Another User was faster
+    Given a payment waits on my phone with a sure Suggestion
+    And another User has decided about it, which my phone receives while I look at the Suggestions
+    When I accept the Suggestions
+    Then the other User's decision stays
+
   @id:banks/suggestions/unsure-refund
   Scenario: Money back that fits no Expense exactly
     Given I spent 200.00 PLN at "Zalando" and 80.00 PLN from it wait for a Review
     When I look at the list
     Then BeSave suggests a Refund of that Expense, but not as a sure one
+
+  @id:banks/suggestions/unsure-income
+  Scenario Outline: Money back from a shop with a new name
+    Given I have paid "Zalando" before, but never "Decathlon"
+    When 80.00 PLN from <name> wait for a Review and BeSave takes them for an Income
+    Then it has no Suggestion to accept with one tap
+
+    Examples:
+      | name             |
+      | "ZALANDO POLSKA" |
+      | "DECATHLON"      |
 
   @id:banks/suggestions/counts-only-once-accepted
   Scenario: A Suggestion that nobody accepted

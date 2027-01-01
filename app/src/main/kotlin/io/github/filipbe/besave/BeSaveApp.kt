@@ -20,6 +20,7 @@ import io.github.filipbe.besave.access.applock.UserCheck
 import io.github.filipbe.besave.access.signin.SignInScreen
 import io.github.filipbe.besave.access.signin.SignInState
 import io.github.filipbe.besave.categories.LocalKindsOfShops
+import io.github.filipbe.besave.categories.LocalTextWriter
 import io.github.filipbe.besave.ledger.syncing.connections
 import io.github.filipbe.besave.overview.RefundsCountSetting
 import java.time.LocalDate
@@ -57,7 +58,7 @@ fun BeSaveApp(
         lock.locked -> LockScreen(check, lock::unlock)
 
         else -> states.SaveableStateProvider("ledger") {
-            CompositionLocalProvider(LocalKindsOfShops provides model::kindsOfShopsFor) {
+            CompositionLocalProvider(LocalKindsOfShops provides model::kindsOfShopsFor, LocalTextWriter provides model.textWriter) {
                 LedgerScreens(model, signedIn.user, refundsCount, onSignIn, today)
             }
         }

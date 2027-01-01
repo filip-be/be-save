@@ -26,6 +26,11 @@ import io.github.filipbe.besave.banks.startOn
 import io.github.filipbe.besave.banks.suggesting.DecisionModel
 import io.github.filipbe.besave.banks.suggesting.ModelFile
 import io.github.filipbe.besave.banks.suggesting.ModelState
+import io.github.filipbe.besave.banks.suggesting.ShopProducts
+import io.github.filipbe.besave.banks.suggesting.Suggesting
+import io.github.filipbe.besave.banks.suggesting.Suggestion
+import io.github.filipbe.besave.banks.suggesting.accept
+import io.github.filipbe.besave.banks.suggesting.findSuggestions
 import io.github.filipbe.besave.banks.suggesting.kindsOfShopsFor
 import io.github.filipbe.besave.categories.TextWriter
 import io.github.filipbe.besave.ledger.AccessRefusedException
@@ -72,7 +77,9 @@ class BeSaveViewModel(
     val gmail: Gmail,
     val orderSearch: OrderSearch,
     val modelFile: ModelFile,
-    val decisionModel: DecisionModel,
+    private val decisionModel: DecisionModel,
+    val shopProducts: ShopProducts,
+    val suggesting: Suggesting,
     val textWriter: TextWriter,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
@@ -127,6 +134,10 @@ class BeSaveViewModel(
     private val searchScope = viewModelScope + SupervisorJob(viewModelScope.coroutineContext.job)
     private val searching = Mutex()
 
+    /** Holds the work of the model, which signing out stops. */
+    private val suggestScope = viewModelScope + SupervisorJob(viewModelScope.coroutineContext.job)
+    private val askingModel = Mutex()
+
     init {
         viewModelScope.launch {
             withContext(io) {
@@ -135,6 +146,8 @@ class BeSaveViewModel(
                 gmail.open()
                 orderSearch.open()
                 modelFile.open()
+                shopProducts.open()
+                suggesting.open()
             }
             enterAs { signIn.currentUser() }
         }
@@ -160,7 +173,7 @@ class BeSaveViewModel(
         // Hides the Ledger at once, so that nobody adds to it while a slow sync ends.
         signInState = SignInState.Loading
         viewModelScope.launch {
-            for (scope in listOf(bankScope, searchScope)) scope.stopAll()
+            for (scope in listOf(bankScope, searchScope, suggestScope)) scope.stopAll()
             bankProblem = null
             gmailProblem = null
             searchProblem = null
@@ -169,6 +182,8 @@ class BeSaveViewModel(
                     phone.clear()
                     banks.disconnect()
                     orderSearch.clear()
+                    shopProducts.clear()
+                    suggesting.clear()
                 }
                 try {
                     gmail.disconnect()
@@ -193,7 +208,10 @@ class BeSaveViewModel(
     }
 
     fun sync() {
-        viewModelScope.launch { syncNow() }
+        viewModelScope.launch {
+            syncNow()
+            suggest() // Another phone may have imported something, or changed a Category.
+        }
     }
 
     private suspend fun syncNow(): Unit = syncing.withLock {
@@ -334,9 +352,13 @@ class BeSaveViewModel(
         try {
             gmail.disconnect()
         } finally {
-            searchScope.stopAll()
+            for (scope in listOf(searchScope, suggestScope)) scope.stopAll()
             searchProblem = null
-            withContext(io) { orderSearch.clear() }
+            withContext(io) {
+                orderSearch.clear()
+                shopProducts.clear()
+            }
+            suggest() // About the names alone.
         }
     }
 
@@ -345,12 +367,12 @@ class BeSaveViewModel(
         if (gmail.state != GmailState.NotConnected) askGoogle(GmailProblem::NotChecked) { gmail.check() }
     }
 
-    /** Looks for emails about what waits, once the Ledger has synced. What it finds is synced too. */
+    /** Looks for emails about what waits, once the Ledger has synced. What it finds is synced too, and BeSave makes Suggestions about the rest. */
     private fun findOrders(again: Boolean = false) {
         searchScope.launch {
             searching.withLock {
                 val isSynced = syncing.withLock { syncState == SyncState.Done } // Another phone may have found them already.
-                if (!isSynced || signInState !is SignInState.SignedIn || gmail.state == GmailState.NotConnected) return@launch
+                if (!isSynced || signInState !is SignInState.SignedIn || gmail.state == GmailState.NotConnected) return@withLock
                 val before = ledger
                 searchProblem = try {
                     withContext(io) { orderSearch.run(Instant.now(), again) }
@@ -364,6 +386,7 @@ class BeSaveViewModel(
                 }
                 if (ledger != before) syncNow()
             }
+            suggest()
         }
     }
 
@@ -389,7 +412,31 @@ class BeSaveViewModel(
     // ---- The model
 
     fun downloadModel(mayCost: Boolean = false) {
-        viewModelScope.launch { modelFile.download(mayCost) }
+        viewModelScope.launch {
+            modelFile.download(mayCost)
+            suggest()
+        }
+    }
+
+    /** Asks the model about what waits, in the background and as long as anything is left to ask. */
+    private fun suggest() {
+        suggestScope.launch {
+            askingModel.withLock {
+                if (signInState is SignInState.SignedIn) withContext(io) { suggesting.run() }
+            }
+        }
+    }
+
+    /** What BeSave suggests about what waits now, by the ids of the Reviews. */
+    suspend fun findSuggestions(): Map<String, Suggestion> = withContext(io) { ledger.findSuggestions(suggesting.answers, shopProducts.items()) }
+
+    /** Saves the Suggestions that a User has [seen] and agreed to. Many of them take a moment. */
+    fun accept(seen: List<Suggestion>) {
+        val user = (signInState as SignInState.SignedIn).user
+        viewModelScope.launch {
+            withContext(io) { phone.change { it.accept(seen, suggesting.answers, user, Instant.now(), shopProducts.items()) } }
+            sync()
+        }
     }
 
     /** Kinds of shops that may belong in a new [category], see [kindsOfShopsFor]. None as long as the model is not here. */

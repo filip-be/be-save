@@ -22,16 +22,21 @@ import io.github.filipbe.besave.banks.reviewing.BankTransactionRow
 import io.github.filipbe.besave.banks.reviewing.JointReview
 import io.github.filipbe.besave.banks.reviewing.JointReviewRow
 import io.github.filipbe.besave.banks.reviewing.findReviews
+import io.github.filipbe.besave.banks.suggesting.AcceptAll
+import io.github.filipbe.besave.banks.suggesting.Suggestion
+import io.github.filipbe.besave.banks.suggesting.SuggestionLine
 import io.github.filipbe.besave.ledger.Ledger
 import java.time.YearMonth
 
 /**
  * Everything in the Ledger, newest first, below what waits for a Review: new Merchants and Payers, and then each month
- * of what has to be decided one by one under its heading.
+ * of what has to be decided one by one under its heading. The [suggestions] are about what waits, by the ids of the Reviews.
  */
 @Composable
 fun TransactionList(
     ledger: Ledger,
+    suggestions: Map<String, Suggestion>,
+    onAccept: (List<Suggestion>) -> Unit,
     onReview: (JointReview) -> Unit,
     onReviewOne: (BankTransaction) -> Unit,
     onOpen: (Transaction) -> Unit,
@@ -41,16 +46,20 @@ fun TransactionList(
     val reviews = remember(ledger) { ledger.findReviews() }
     val waiting = ledger.toReview.size
 
+    @Composable
+    fun Suggested(id: String) = suggestions[id]?.let { SuggestionLine(it, onAccept) }
+
     // A list even when it is empty, because only something that scrolls can be pulled to refresh.
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = ADD_BUTTON_SPACE)) {
         if (waiting > 0) {
             item {
                 Text(stringResource(R.string.to_review, waiting), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                AcceptAll(suggestions.values.filter { it.isSure }, onAccept)
             }
-            items(reviews.joint, key = { it.id }) { JointReviewRow(ledger, it, onReview) }
+            items(reviews.joint, key = { it.id }) { JointReviewRow(ledger, it, { Suggested(it.id) }, onReview) }
             reviews.single.forEach { (month, bankTransactions) ->
                 item { monthToReview(month) }
-                items(bankTransactions, key = { it.id }) { BankTransactionRow(ledger, it, onOpen = onReviewOne) }
+                items(bankTransactions, key = { it.id }) { BankTransactionRow(ledger, it, suggestion = { Suggested(it.id) }, onOpen = onReviewOne) }
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         }

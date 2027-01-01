@@ -70,5 +70,11 @@
  "question": "Czy odbiorca to platforma, na której sprzedaje wielu sprzedawców?",
  "options": ["tak", "nie"],
  "probabilities": [0.0456, 0.9544]
+},
+{
+ "state": "Płatność kartą, odbiorca: shopee",
+ "question": "Kim jest ten odbiorca?",
+ "options": ["Sklep, lokal, firma usługowa lub osoba", "Platforma, na której sprzedaje wielu sprzedawców, np. Allegro", "Operator płatności internetowych, np. PayU"],
+ "probabilities": [0.1486, 0.8199, 0.0316]
 }
 ]

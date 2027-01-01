@@ -24,6 +24,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
+import io.github.filipbe.besave.categories.Category
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.transactions.AmountField
 import io.github.filipbe.besave.transactions.AmountProblem
@@ -36,13 +37,14 @@ import io.github.filipbe.besave.transactions.PayerMissing
 import java.time.Instant
 import java.time.LocalDate
 
-/** Adds an Income, or edits the [edited] one, beginning with [start]. Problems show up after the first try to save. */
+/** Adds an Income, or edits the [edited] one, beginning with [start]. BeSave finds the [likely] Categories. Problems show up after the first try to save. */
 @Composable
 fun IncomeForm(
     ledger: Ledger,
     edited: Income?,
     today: () -> LocalDate,
     start: IncomeDraft = edited?.toDraft() ?: IncomeDraft(date = today()),
+    likely: List<Category> = emptyList(),
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onSave: (IncomeDraft) -> Unit,
 ) {
@@ -73,6 +75,7 @@ fun IncomeForm(
                 pickedId = draft.categoryId,
                 problem = CategoryMissing.takeIf { it in problems },
                 onSaveCategory = onSaveCategory,
+                likely = likely,
             ) { picked = picked.copy(categoryId = it) }
 
             DateField(draft.date, problems.firstNotNullOfOrNull { it as? DateProblem }) { picked = picked.copy(date = it) }

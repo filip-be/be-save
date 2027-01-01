@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.banks.BankTransaction
+import io.github.filipbe.besave.banks.suggesting.Suggestion
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.merchants.isNewName
@@ -65,8 +66,8 @@ import java.time.LocalDate
 /**
  * Decides what a Bank Transaction is, or changes or corrects an earlier decision. [before] is the version that the User
  * started from. The form is the one for [decision], and begins with what is already known. If a User opened it in the
- * Review of its Merchant or Payer, it is decided [separately] from the others there. [emails] offers what else may
- * say what it was for.
+ * Review of its Merchant or Payer, it is decided [separately] from the others there. The [suggestion] is about a waiting
+ * one. [emails] offers what else may say what it was for.
  */
 @Composable
 fun ReviewScreen(
@@ -74,6 +75,7 @@ fun ReviewScreen(
     before: Dated,
     decision: Decision,
     separately: Boolean,
+    suggestion: Suggestion?,
     today: () -> LocalDate,
     onSwitch: (Decision) -> Unit,
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
@@ -136,26 +138,27 @@ fun ReviewScreen(
                     merchantId = known?.id,
                     parts = ledger.partDraftsOf(bankTransaction),
                 )
-                ExpenseForm(ledger, edited, today, start, newName, alsoDecides, onSaveCategory) { draft ->
+                ExpenseForm(ledger, edited, today, start, newName, alsoDecides, suggestion?.categories.orEmpty(), suggestion?.sureCategoryId, onSaveCategory) { draft ->
                     save(draft != start || edited == null) { user, now -> newExpense(draft, user, now).copy(onlyThis = separately) }
                 }
             }
 
             Decision.Income -> {
                 val edited = before as? Income
-                val start = edited?.toDraft() ?: IncomeDraft(amount, date, payer = name)
-                IncomeForm(ledger, edited, today, start, onSaveCategory) { draft ->
+                val start = edited?.toDraft() ?: IncomeDraft(amount, date, suggestion?.sureCategoryId, name)
+                IncomeForm(ledger, edited, today, start, suggestion?.categories.orEmpty(), onSaveCategory) { draft ->
                     save(draft != edited?.toDraft()) { user, now -> newIncome(draft, user, now) }
                 }
             }
 
             Decision.Refund -> {
-                var expenseId by rememberSaveable { mutableStateOf((before as? Refund)?.expenseId ?: ledger.refundedExpense(bankTransaction)?.id) }
+                var expenseId by rememberSaveable { mutableStateOf((before as? Refund)?.expenseId ?: suggestion?.refundOf?.expense?.id ?: ledger.refundedExpense(bankTransaction)?.id) }
                 val expense = ledger.expenses[expenseId]
                 ExpenseField(ledger, expense, name, date) { expenseId = it.id }
                 if (expense != null) {
                     val edited = (before as? Refund)?.takeIf { it.expenseId == expense.id }
-                    RefundForm(ledger, expense, edited, today, edited?.let(ledger::toDraft) ?: RefundDraft(amount, date)) { draft ->
+                    val partId = suggestion?.refundOf?.takeIf { it.expense.id == expense.id }?.partId
+                    RefundForm(ledger, expense, edited, today, edited?.let(ledger::toDraft) ?: RefundDraft(amount, date, partId)) { draft ->
                         save(draft != edited?.let(ledger::toDraft)) { user, now -> newRefund(draft, expense, user, now) }
                     }
                 }

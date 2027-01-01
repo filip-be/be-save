@@ -17,9 +17,9 @@ import androidx.compose.ui.unit.dp
 import io.github.filipbe.besave.R
 import io.github.filipbe.besave.overview.Choices
 
-/** The settings of this phone, with those of [gmail] at the end. */
+/** The settings of this phone, with the [others] at the end. */
 @Composable
-fun SettingsScreen(gmail: @Composable () -> Unit) {
+fun SettingsScreen(others: @Composable () -> Unit) {
     val context = LocalContext.current
     val settings = remember { Settings(context) }
 
@@ -44,6 +44,6 @@ fun SettingsScreen(gmail: @Composable () -> Unit) {
             isChosen = { it == settings.theme },
             onChoose = settings::change,
         )
-        gmail()
+        others()
     }
 }

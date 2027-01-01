@@ -105,6 +105,9 @@
     <string name="what_belongs">What belongs here</string>
     <!-- Polish, like the Categories. -->
     <string name="what_belongs_example">karma, żwirek, weterynarz</string>
+    <string name="draft">Write a draft</string>
+    <string name="drafting">Writing…</string>
+    <string name="no_draft">This phone could not write a draft now.</string>
     <string name="tap_what_belongs">Tap what belongs here</string>
     <string name="retire">Retire</string>
     <string name="bring_back">Bring back</string>
@@ -291,13 +294,36 @@
     <string name="money_back_from">Money back from a payment of %1$s on %2$s</string>
     <string name="is_it_this_order">Was it for this? An email from %1$s of %2$s says:</string>
     <string name="yes_this_order">Yes, it was</string>
+    <string name="keep_products">Yes, keep it for everyone</string>
+    <string name="only_in_your_email">Only in your Gmail: %s</string>
     <string name="email_from">Email from %s</string>
     <string name="email_only_here">Only this phone shows it, and BeSave does not save it.</string>
     <string name="emails_not_read">The emails about it could not be read: %s</string>
     <string name="from_now_on_title">From now on?</string>
     <string name="from_now_on_question">“%2$s” will go for the next ones with “%1$s” too. If a payment is different, open it and decide it separately.</string>
 
+    <!-- Suggestions -->
+    <string name="perhaps">Perhaps: %s</string>
+    <string name="accept">Accept</string>
+    <string name="accept_one">Accept: %s</string>
+    <plurals name="accept_suggestions">
+        <item quantity="one">Accept %d Suggestion</item>
+        <item quantity="other">Accept %d Suggestions</item>
+    </plurals>
+    <plurals name="accept_suggestions_title">
+        <item quantity="one">Accept this Suggestion?</item>
+        <item quantity="other">Accept these %d Suggestions?</item>
+    </plurals>
+    <plurals name="payments">
+        <item quantity="one">%d Bank Transaction</item>
+        <item quantity="other">%d Bank Transactions</item>
+    </plurals>
+    <string name="refund_of_payment">Refund for the payment of %1$s on %2$s</string>
+    <string name="likely_categories">Likely Categories</string>
+
     <!-- The model -->
+    <string name="suggestions">Suggestions</string>
+    <string name="model_why">A model on this phone can suggest what new payments are, so that you only have to agree. It sends nothing away.</string>
     <string name="download_model">Download the model (%s)</string>
     <string name="download_model_rest">Download the rest (%s)</string>
     <string name="download_model_anyway">Download anyway</string>

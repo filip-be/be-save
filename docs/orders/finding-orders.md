@@ -17,7 +17,7 @@ What the first two say becomes the Order of the payment, and everyone sees it in
 
 A Payment Notice can name a marketplace such as OLX, and only the item instead of its seller. The payment is then decided by itself, and the Review shows the item.
 
-An email of another shop may have the same amount only by chance. So the Review shows its sender, subject and text only on the phone whose Gmail has it, to help that User decide, and nothing of it is saved. It is shown as plain text, so that nothing in it is loaded or can be tapped.
+An email of another shop may have the same amount only by chance. So the Review shows its sender, subject and text only on the phone whose Gmail has it, to help that User decide. Nothing of it becomes part of the Ledger, unless the User says that it is the right one and [keeps what was bought](../banks/suggestions.md). It is shown as plain text, so that nothing in it is loaded or can be tapped.
 
 PayU also writes when money goes back, with the amount and day of the original payment. BeSave then suggests a [Refund](../transactions/refunds.md) of exactly that Expense to every User, and one of them confirms it. If there is no such Expense, or more than one, it is an ordinary Review. The bank may date the original payment up to three days later or one day earlier than PayU. The money can take days to arrive, so that email may be up to two weeks older.
 
@@ -41,7 +41,7 @@ If Google ends the permission, BeSave asks for it again with one tap, and catche
 - BeSave does not look for emails of payments that are already decided.
 - BeSave asks Gmail only for emails with the amount of a waiting payment, with each import and at most every six hours in between, until the last day on which they can arrive is over. For other shops, it looks from three days before the payment to two weeks after it, because some write only when they send the goods.
 - The Order keeps the sellers' names, what was bought and the amounts. BeSave never keeps the email, and does not read out the sections with addresses and phone numbers. A shop can put such things into what a Payment Notice says that the payment was for, or into its own name. BeSave removes the email addresses, phone numbers, streets and postcodes that it recognises there, but cannot recognise all of them. Streets and postcodes stay in names, because they can be a part of them. To know which emails belong to a payment already, it keeps a code for each that says nothing about it.
-- The phone remembers which searches are over, and Gmail's internal numbers of the emails that a User may still have to look at. They are deleted with the connection to Gmail.
+- The phone remembers which searches are over, Gmail's internal numbers of the emails that a User may still have to look at, and the products that it found in emails of other shops. They are deleted with the connection to Gmail.
 - The connection to Gmail stays on the phone of its User, and nobody else can use it. Orders are part of the Ledger.
 - If BeSave does not understand an email from Allegro or one of the services, it says so, and the payment waits as it would without it. Its Review shows the email as text. PayU's email about money back, Tpay's and Autopay's are known only in Polish.
 - Disconnecting Gmail keeps the Orders that were already found, and does not change what other Users connected.

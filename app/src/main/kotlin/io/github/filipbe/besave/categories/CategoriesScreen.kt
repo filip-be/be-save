@@ -165,6 +165,7 @@ fun CategoryDialog(
     }) {
         NameField(name, problem, missing = R.string.name_missing_category)
         WhatBelongsField(whatBelongs)
+        if (!initialGroup.isForIncome) DraftButton(name.text.toString(), whatBelongs)
         if (category == null && !initialGroup.isForIncome) KindsOfShopsFor(name.text.toString(), whatBelongs)
         Text(stringResource(R.string.category_group), style = MaterialTheme.typography.labelMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

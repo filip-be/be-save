@@ -52,11 +52,12 @@ fun Ledger.toDraft(expense: Expense) = ExpenseDraft(
 )
 
 /**
- * As long as the User has picked no Category, it is the one of the Merchant. In a divided Expense that goes for each Part
- * with a Merchant of its own. The first Part has what the whole Expense would have until it gets one.
+ * As long as the User has picked no Category, it is the one of the Merchant, or else [sureId]. In a divided Expense, each
+ * Part with a Merchant of its own has that of its Merchant. The first Part has what the whole Expense would have until
+ * it gets one.
  */
-fun Ledger.withUsualCategories(draft: ExpenseDraft): ExpenseDraft {
-    val usualId = usualCategoryId(draft.merchantId)
+fun Ledger.withUsualCategories(draft: ExpenseDraft, sureId: String? = null): ExpenseDraft {
+    val usualId = usualCategoryId(draft.merchantId) ?: sureId
     if (draft.parts.isEmpty()) return draft.copy(categoryId = draft.categoryId ?: usualId)
     val parts = draft.parts.mapIndexed { index, part ->
         val isLikeWhole = index == 0 && part.merchant.isEmpty()

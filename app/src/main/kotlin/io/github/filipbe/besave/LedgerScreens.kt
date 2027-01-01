@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -53,16 +54,14 @@ import io.github.filipbe.besave.banks.reviewing.QuestionDialog
 import io.github.filipbe.besave.banks.reviewing.ReviewScreen
 import io.github.filipbe.besave.banks.reviewing.decide
 import io.github.filipbe.besave.banks.reviewing.decisionIn
-import io.github.filipbe.besave.banks.reviewing.decisionsAbout
 import io.github.filipbe.besave.banks.reviewing.deleteOwnTransfer
 import io.github.filipbe.besave.banks.reviewing.dismiss
 import io.github.filipbe.besave.banks.reviewing.findReviews
 import io.github.filipbe.besave.banks.reviewing.likelyDecisionAbout
 import io.github.filipbe.besave.banks.reviewing.questionsAbout
 import io.github.filipbe.besave.banks.reviewing.similarTo
-import io.github.filipbe.besave.banks.suggesting.ModelState
-import io.github.filipbe.besave.banks.suggesting.trial.EmailTrialSection
-import io.github.filipbe.besave.banks.suggesting.trial.ModelTrialSection
+import io.github.filipbe.besave.banks.suggesting.ModelDownload
+import io.github.filipbe.besave.banks.suggesting.Suggestion
 import io.github.filipbe.besave.categories.CategoriesScreen
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
@@ -79,7 +78,10 @@ import io.github.filipbe.besave.orders.GmailBanner
 import io.github.filipbe.besave.orders.GmailSettings
 import io.github.filipbe.besave.orders.GmailState
 import io.github.filipbe.besave.orders.orderFrom
+import io.github.filipbe.besave.orders.orderWith
+import io.github.filipbe.besave.orders.saysWhatWasBought
 import io.github.filipbe.besave.orders.sellersSharing
+import io.github.filipbe.besave.orders.usedSources
 import io.github.filipbe.besave.overview.Choices
 import io.github.filipbe.besave.overview.OverviewScreen
 import io.github.filipbe.besave.overview.RefundsCountSetting
@@ -168,6 +170,7 @@ fun LedgerScreens(
     today: () -> LocalDate,
 ) {
     val ledger = model.ledger
+    val suggestions by produceState(emptyMap<String, Suggestion>(), ledger, model.suggesting.answers, model.shopProducts.found) { value = model.findSuggestions() }
     var screens by rememberSaveable { mutableStateOf(listOf<Screen>(Screen.Overview)) }
     val screen = screens.last()
     val states = rememberSaveableStateHolder()
@@ -307,8 +310,10 @@ fun LedgerScreens(
                     Screen.Transactions -> Refreshable(model) {
                         TransactionList(
                             ledger = ledger,
+                            suggestions = suggestions,
+                            onAccept = model::accept,
                             onReview = { open(Screen.ReviewTogether(it.id)) },
-                            onReviewOne = { open(Screen.Review(it.version, ledger.likelyDecisionAbout(it))) },
+                            onReviewOne = { open(Screen.Review(it.version, suggestions[it.id]?.decision ?: ledger.likelyDecisionAbout(it))) },
                             onOpen = { open(Screen.OneTransaction(it.id)) },
                         ) { month ->
                             MonthToReview(ledger, access, month, model.reachingBanks, model::getNames) { connection, wanted ->
@@ -381,6 +386,8 @@ fun LedgerScreens(
                                 ledger = ledger,
                                 review = review,
                                 similar = remember(reviews, review) { reviews.similarTo(review) },
+                                suggestion = suggestions[review.id],
+                                shopItems = remember(ledger, model.shopProducts.found) { model.shopProducts.items() },
                                 onSaveCategory = model::save,
                                 onOpen = { open(Screen.Review(it.version, ledger.likelyDecisionAbout(it), separately = true)) },
                                 onAskAlways = { names, name, known -> finish(screen) { model.save { user, now -> askAbout(names, known, user, now, name) } } },
@@ -396,6 +403,7 @@ fun LedgerScreens(
                             before = before,
                             decision = screen.decision,
                             separately = screen.separately,
+                            suggestion = suggestions[before.id].takeIf { before is BankTransaction },
                             today = today,
                             onSwitch = { switchTo(screen.copy(decision = it)) },
                             onSaveCategory = model::save,
@@ -404,7 +412,15 @@ fun LedgerScreens(
                             onClose = { finish(screen) {} },
                             emails = {
                                 if (before is BankTransaction && model.gmail.state != GmailState.NotConnected) {
-                                    EmailsAbout(before, model::emailsAbout) { picked -> useEmail(screen, before, picked) }
+                                    EmailsAbout(
+                                        bankTransaction = before,
+                                        used = ledger.usedSources,
+                                        read = model::emailsAbout,
+                                        // An Order that names the products already is worth more.
+                                        productsIn = { email -> if (ledger.orders[before.id]?.saysWhatWasBought == true) emptyList() else model.shopProducts.productsIn(email, before) },
+                                        onPick = { useEmail(screen, before, it) },
+                                        onKeep = { email, items -> model.save { user, now -> ledgerWith(listOf(orderWith(items, email.source, before, user, now))) } },
+                                    )
                                 }
                             },
                         )
@@ -451,10 +467,7 @@ fun LedgerScreens(
                             onBack = model::finishConnectingGmail,
                             onDisconnect = model::disconnectGmail,
                         )
-                        ModelTrialSection(model.modelFile, model::downloadModel, model.decisionModel, model.textWriter, ledger)
-                        if (model.gmail.state != GmailState.NotConnected) {
-                            EmailTrialSection(model.modelFile.state == ModelState.Ready, model.decisionModel, ledger, model.orderSearch::countEmailsAbout, model::emailsAbout)
-                        }
+                        ModelDownload(model.modelFile, model::downloadModel)
                     }
 
                     is Screen.EditIncome -> {

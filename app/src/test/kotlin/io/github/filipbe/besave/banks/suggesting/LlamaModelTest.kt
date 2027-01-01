@@ -1,5 +1,14 @@
 package io.github.filipbe.besave.banks.suggesting
 
+import io.github.filipbe.besave.NOON
+import io.github.filipbe.besave.bankTransaction
+import io.github.filipbe.besave.ledger.BESAVE
+import io.github.filipbe.besave.ledger.newId
+import io.github.filipbe.besave.ledgerOf
+import io.github.filipbe.besave.orders.Item
+import io.github.filipbe.besave.orders.Order
+import io.github.filipbe.besave.orders.Seller
+import io.github.filipbe.besave.transactions.Direction
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
@@ -54,6 +63,37 @@ class LlamaModelTest {
 
         assertEquals(CODES.size, probabilities.size)
         assertEquals(200, best(probabilities))
+    }
+
+    /** The examples in docs/banks/suggestions.feature. */
+    @Test
+    fun `it suggests what the scenarios say`() = runBlocking {
+        val waiting = mapOf(
+            bankTransaction("45.00", "Pizzeria Da Grasso") to "Restauracje",
+            bankTransaction("20.00", "JAN KOWALSKI 0231").copy(merchantCategoryCode = "5912") to "Leki",
+            bankTransaction("6000.00", "ACME SP. Z O.O.", Direction.In, otherAccount = "123", description = "Pensja") to "Wynagrodzenie",
+            bankTransaction("200.00", description = "Wypłata z bankomatu") to "OwnTransfer",
+            bankTransaction("80.00", "DECATHLON", Direction.In, description = "Zwrot") to "Inne przychody",
+            bankTransaction("20.00", "Shopee") to "always asks",
+            bankTransaction("129.00", "ABC SP. Z O.O.") to "Ubrania",
+        )
+        val toOnlineSeller = bankTransaction("30.00", "ALLEGRO")
+        val seller = Seller("Telefony Nowak", "30.00".toBigDecimal(), listOf(Item("Papier toaletowy", 1, "30.00".toBigDecimal())))
+        val order = Order(toOnlineSeller.id, newId(), null, NOON, listOf(seller), refundOf = null, sources = setOf("made up"), BESAVE, NOON)
+        val ledger = ledgerOf(*waiting.keys.toTypedArray(), toOnlineSeller, order)
+        val shopItems = mapOf(waiting.keys.last().id to listOf(Item("Buty trekkingowe")))
+        var answers = Answers()
+        for (questions in ledger.findWaiting(shopItems).map(ledger::questionsFor)) {
+            while (!questions.areIn(answers)) answers = answers.withNext(questions, model)!!
+        }
+
+        val suggestions = ledger.findSuggestions(answers, shopItems).values
+        val suggested = suggestions.associate { suggestion ->
+            val what = if (suggestion.asksAlways) "always asks" else suggestion.categories.firstOrNull()?.name ?: suggestion.decision.name
+            suggestion.waiting.first to what
+        }
+        assertEquals(waiting + (toOnlineSeller to "Zakupy spożywcze"), suggested)
+        assertEquals(listOf(true, false), listOf("Pizzeria Da Grasso", "DECATHLON").map { name -> suggestions.first { it.waiting.name == name }.isSure })
     }
 
     /** Also from llama-cpp-python. If the state could end its part of the prompt, the first option would get 0.40. */

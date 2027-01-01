@@ -183,6 +183,29 @@ class DocsScreenshots : WholeAppTest() {
     }
 
     @Test
+    fun suggestions() {
+        val payments = listOf("45.00" to 23, "18.50" to 16, "45.00" to 9).map { (amount, day) -> waiting(amount, "KINO MUZA", day) } +
+            listOf(22, 15).map { waiting("12.40", "PIEKARNIA U ANI", it) } + waiting("64.00", "ZIELONY ZAKĄTEK", 20)
+        val moneyBack = bankTransaction("150.00", "RESERVED", Direction.In, day = TODAY.withDayOfMonth(22), bankAccount = everyday)
+        otherUserAdds(Ledger(bankAccountVersions = setOf(everyday, savings)))
+        otherUserAdds(*decemberTransactions, moneyBack, *payments.toTypedArray())
+        haveModel()
+        decisionModel.knows("kino" to "Wyjścia", "piekarnia" to "Zakupy spożywcze")
+        val knows = decisionModel.likely
+        decisionModel.likely = { state, options ->
+            fun option(name: String) = options.find { it.startsWith(name) }
+            if ("zakątek" !in state || option("Prezenty") == null) knows(state, options)
+            else mapOf(option("Prezenty")!! to 0.5, option("Hobby")!! to 0.3, option("Wyposażenie")!! to 0.1)
+        }
+        open()
+        tap("Transactions")
+        shoot("banks/suggestions")
+
+        tap("ZIELONY ZAKĄTEK")
+        shoot("banks/suggestions-likely")
+    }
+
+    @Test
     fun merchants() {
         val names = listOf("BIEDRONKA 1234", "BIEDRONKA 77 WARSZAWA").map { bankTransaction("20.00", it, bankAccount = everyday) }
         val shop = expense("20.00", names[0].date, "zakupy-spozywcze").copy(merchant = "Biedronka")

@@ -251,10 +251,6 @@ echo "9865d535e7497f5195a17292808d50969757ab390a5e8fbda5e9c17a3361f0b5  basal-2.
 
 It is not a version of the app: `--latest=false` leaves the newest app as the latest release, and the workflow counts only tags that begin with `v`. Never change or delete the release, because phones may still need it. A new model gets a release with another name.
 
-#### 14. Try the model
-
-In a [release](#10-release) on each phone, open Settings in BeSave and download the model. Then tap Try the model, keep BeSave open, and read off the numbers. Do the same with the drafts on a phone that has Gemini Nano, and with the products in the emails of shops where Gmail is connected.
-
 ### If a User gets a code by email instead of Google
 
 Entra sometimes offers an invited Gmail user a code, [also in other directories](https://learn.microsoft.com/en-us/answers/questions/6100044/entra-b2b-workforce-tenant-google-federation-is-co). We don't know why. A sign-up flow fixed it, and Google kept working after the flow was gone:
