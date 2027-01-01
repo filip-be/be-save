@@ -18,6 +18,14 @@ Needs JDK 21 and the Android SDK, which Android Studio installs. If Gradle canno
 
 The debug build skips the sign-in and keeps the "remote" files in a folder on the phone, so it runs without Azure.
 
+### Try a pull request on a phone
+
+CI builds the debug app for every pull request. Sign in to GitHub on the phone, open the CI run and its Summary, and install `app-debug.apk` from Artifacts.
+
+- It is called "BeSave debug", installs next to the real app and keeps a Ledger of its own on the phone. Use it to try the screens, not for real data.
+- Each CI run signs with a new key, so uninstall the previous debug app first. That deletes its Ledger.
+- If Android asks which app opens after a bank's login, choose the one where you started.
+
 ## Screenshots in the docs
 
 [DocsScreenshots](app/src/test/kotlin/io/github/filipbe/besave/DocsScreenshots.kt) draws the screenshots in `docs/` with made-up data. It needs no phone, and is skipped unless asked for:
