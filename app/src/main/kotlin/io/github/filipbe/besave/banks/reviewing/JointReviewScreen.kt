@@ -66,8 +66,11 @@ fun JointReviewScreen(
     val decisions = decisionsAbout(review.bankTransactions.first()) - Decision.Refund // Each belongs to its own Expense.
     var decision by rememberSaveable { mutableStateOf(decisions.first()) }
     val isNewMerchant = decision == Decision.Expense && review.merchant == null
-    // If a new name looks like known Merchants, the User first says whether it is one of them.
-    var name by rememberSaveable { mutableStateOf(if (isNewMerchant && ledger.similarMerchants(review.name).isNotEmpty()) "" else review.name) }
+    // If a new name that got money looks like known Merchants, the User first says whether it is one of them.
+    var name by rememberSaveable {
+        val isNewName = review.direction == Direction.Out && review.merchant == null
+        mutableStateOf(if (isNewName && ledger.similarMerchants(review.name).isNotEmpty()) "" else review.name)
+    }
     var merchantId by rememberSaveable { mutableStateOf(review.merchant?.id) }
     var pickedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var ticked by rememberSaveable { mutableStateOf(emptySet<String>()) }
