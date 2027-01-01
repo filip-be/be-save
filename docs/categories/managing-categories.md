@@ -12,12 +12,14 @@ A Category can say what belongs in it, such as "karma, żwirek, weterynarz" for 
 
 | Category Group | Categories |
 | --- | --- |
-| Dom | Czynsz, Prąd i gaz, Internet i telefon, Wyposażenie |
-| Jedzenie | Zakupy spożywcze, Restauracje |
-| Transport | Paliwo, Bilety, Serwis auta |
-| Zdrowie | Lekarz, Leki |
-| Osobiste | Ubrania, Kosmetyki, Prezenty |
-| Rozrywka | Hobby, Wyjścia, Podróże, Subskrypcje |
+| Dom | Czynsz, Kredyt hipoteczny, Opłaty eksploatacyjne, Internet i telefon, Ubezpieczenie, Sprzątanie, Wyposażenie |
+| Jedzenie | Zakupy spożywcze, Na gramy, Restauracje |
+| Transport | Paliwo, Bilety, Serwis auta, Leasing auta |
+| Zdrowie | Lekarz i kosmetyczka, Leki |
+| Osobiste | Ubrania i obuwie, Kosmetyki, Elektronika, Szkolenia i egzaminy, Prezenty |
+| Rozrywka | Hobby, Wyjścia, Subskrypcje |
+| Wakacje | Bilety lotnicze, Noclegi |
+| Pies | Weterynarz, Karma i akcesoria |
 | Inne | Inne |
 | Przychody | Wynagrodzenie, Odsetki, Inne przychody |
 

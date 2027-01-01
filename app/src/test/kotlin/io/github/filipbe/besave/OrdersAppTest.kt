@@ -229,7 +229,7 @@ class OrdersAppTest : WholeAppTest() {
         tap("Transactions")
         tap("PayU")
         see("Money back from a payment of 200.00 PLN on ${fifth.date.format()}")
-        see("Ubrania")
+        see("Ubrania i obuwie")
         assertTrue(refundsOnOtherPhone().isEmpty())
         assertEquals(1, ledgerOnOtherPhone().orders.size)
 

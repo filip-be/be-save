@@ -43,7 +43,7 @@ class SyncTest {
 
         for (phone in listOf(mine, theirs)) {
             assertEquals(starterLedger, phone.ledger)
-            assertEquals(22, phone.ledger.categories.size)
+            assertEquals(32, phone.ledger.categories.size)
         }
     }
 

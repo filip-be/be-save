@@ -28,7 +28,8 @@ import io.github.filipbe.besave.transactions.refunds.newRefund
 import java.time.Instant
 
 // How likely an answer of the model has to be for a sure Suggestion. The trial of the model on the Users' phones decides
-// both: from there on, at most one answer in twenty was wrong. Until then they are 0.9, where no made-up case was wrong.
+// both: from there on, at most one answer in twenty was wrong. Until then they are 0.9, where no made-up case was
+// wrong with the starter Categories.
 private const val SURE_KIND = 0.9
 private const val SURE_CATEGORY = 0.9
 

@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PeriodOverviewTest {
-    private val clothes = expense("300.00", LocalDate.parse("2026-11-15"), "ubrania")
+    private val clothes = expense("300.00", LocalDate.parse("2026-11-15"), "ubrania-i-obuwie")
     private val dinner = expense("60.00", LocalDate.parse("2026-11-30"), "restauracje")
     private val ledger = ledgerOf(
         expense("80.00", LocalDate.parse("2026-10-31"), "paliwo"),

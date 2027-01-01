@@ -29,7 +29,7 @@ val TODAY: LocalDate = LocalDate.parse("2026-12-25")
 fun expense(
     amount: String,
     date: LocalDate = TODAY,
-    categoryId: String = "ubrania",
+    categoryId: String = "ubrania-i-obuwie",
     by: String = "Anna",
     savedAt: Instant = YESTERDAY_NOON,
     id: String = newId(),

@@ -44,7 +44,7 @@ class ShopProductsTest {
     private val paidOn = TODAY.minusDays(2)
     private var now = NOON
     private val model = FakeModel().apply {
-        knows("buty" to "Ubrania", "abc" to "Hobby")
+        knows("buty" to "Ubrania i obuwie", "abc" to "Hobby")
         val knows = likely
         likely = { state, options -> if (state.startsWith("Wiersz")) mapOf(options.first { it.startsWith("Tak") } to if ("Buty" in state || "Sznur" in state) 0.9 else 0.1) else knows(state, options) }
     }
@@ -60,13 +60,13 @@ class ShopProductsTest {
         val suggestions = work()
 
         assertEquals(mapOf(abc.id to listOf("Buty trekkingowe")), products.items().mapValues { (_, items) -> items.map { it.name } })
-        assertEquals("Ubrania" to false, suggestions.single().let { it.categories.first().name to it.isSure })
+        assertEquals("Ubrania i obuwie" to false, suggestions.single().let { it.categories.first().name to it.isSure })
         assertTrue("Not in the Ledger", phone.ledger.orders.isEmpty())
         assertFalse(model.isLoaded)
 
         pay("50.00", "Buty Nowak")
         gmail.emails += shopEmail("50,00", "Buty zimowe", paidOn)
-        assertEquals("Ubrania" to true, work().first { it.waiting.name == "Buty Nowak" }.let { it.categories.first().name to it.isSure })
+        assertEquals("Ubrania i obuwie" to true, work().first { it.waiting.name == "Buty Nowak" }.let { it.categories.first().name to it.isSure })
 
         val (asked, read) = model.asked.size to gmail.read.size
         work()
@@ -80,7 +80,7 @@ class ShopProductsTest {
         gmail.emails += payUNotice("129,00", "ABC SP. Z O.O.", paidOn)
         gmail.emails += shopEmail("129,00", "Buty trekkingowe", paidOn)
         val suggestion = work().single()
-        assertEquals("ABC SP. Z O.O." to "Ubrania", suggestion.waiting.name to suggestion.categories.first().name)
+        assertEquals("ABC SP. Z O.O." to "Ubrania i obuwie", suggestion.waiting.name to suggestion.categories.first().name)
         assertFalse("Buty" in phone.ledger.toString())
 
         val email = search.emailsAbout(payment).filterIsInstance<FoundEmail.OfShop>().first()
@@ -152,7 +152,7 @@ class ShopProductsTest {
         assertEquals("Hobby" to true, suggest().single().let { it.categories.first().name to it.isSure })
 
         gmail.failure = null
-        assertEquals("Ubrania" to false, suggest().single().let { it.categories.first().name to it.isSure })
+        assertEquals("Ubrania i obuwie" to false, suggest().single().let { it.categories.first().name to it.isSure })
     }
 
     @Test

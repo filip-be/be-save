@@ -22,13 +22,13 @@ class ManagingCategoriesTest {
     // @id:categories/managing-categories/adds-a-category
     @Test
     fun `offers a new Category in a new group`() {
-        val withGroup = starterLedger + addGroup("Zwierzęta ", "Anna", NOON)
-        val group = withGroup.groups.values.single { it.name == "Zwierzęta" }
+        val withGroup = starterLedger + addGroup("Ogród ", "Anna", NOON)
+        val group = withGroup.groups.values.single { it.name == "Ogród" }
         assertFalse("A group without Categories is not offered", group in withGroup.pickableCategories(forIncome = false))
 
-        val ledger = withGroup + addCategory(CategoryDraft("Weterynarz", group), "Anna", NOON)
+        val ledger = withGroup + addCategory(CategoryDraft("Rośliny", group), "Anna", NOON)
 
-        assertEquals(listOf("Weterynarz"), ledger.pickableCategories(forIncome = false).getValue(group).map { it.name })
+        assertEquals(listOf("Rośliny"), ledger.pickableCategories(forIncome = false).getValue(group).map { it.name })
     }
 
     // @id:categories/managing-categories/income-stays-apart
@@ -55,9 +55,9 @@ class ManagingCategoriesTest {
     // @id:categories/managing-categories/moving-changes-past-totals
     @Test
     fun `moves a Category with its past`() {
-        val ledger = ledgerOf(expense("100.00", lastMonth, "podroze"))
+        val ledger = ledgerOf(expense("100.00", lastMonth, "bilety-lotnicze"))
 
-        val moved = ledger + ledger.categories.getValue("podroze").let { ledger.editCategory(it, CategoryDraft(it.name, transport, it.description), "Anna", NOON) }
+        val moved = ledger + ledger.categories.getValue("bilety-lotnicze").let { ledger.editCategory(it, CategoryDraft(it.name, transport, it.description), "Anna", NOON) }
 
         val group = moved.lastMonthsGroups().single()
         assertEquals("Transport", group.group.name)

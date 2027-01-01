@@ -91,11 +91,11 @@ Feature: Reviewing
 
   @id:banks/reviewing/changes-others-if-asked
   Scenario Outline: A Merchant that belongs to another Category after all
-    Given an imported Expense at "Decathlon" in "Ubrania", and one in "Prezenty" that I typed in
+    Given an imported Expense at "Decathlon" in "Ubrania i obuwie", and one in "Prezenty" that I typed in
     And <what> at "Decathlon"
     When I give it the Category "Hobby" from now on
-    Then I am asked whether to change the others too, 1 in "Prezenty" and 1 in "Ubrania"
-    And if I tick only "Ubrania", the one in "Prezenty" stays as it was
+    Then I am asked whether to change the others too, 1 in "Prezenty" and 1 in "Ubrania i obuwie"
+    And if I tick only "Ubrania i obuwie", the one in "Prezenty" stays as it was
     And the change is in the History
 
     Examples:
@@ -105,10 +105,10 @@ Feature: Reviewing
 
   @id:banks/reviewing/leaves-others-alone
   Scenario: Only this one is different
-    Given two Expenses at "Decathlon" in "Ubrania"
+    Given two Expenses at "Decathlon" in "Ubrania i obuwie"
     When I move one of them to "Hobby" and say that only this one is different
-    Then the other one is still in "Ubrania"
-    And the next payment to "Decathlon" becomes an Expense in "Ubrania"
+    Then the other one is still in "Ubrania i obuwie"
+    And the next payment to "Decathlon" becomes an Expense in "Ubrania i obuwie"
 
   @id:banks/reviewing/decides-payment-services-one-by-one
   Scenario: Several payments through the same Payment Service

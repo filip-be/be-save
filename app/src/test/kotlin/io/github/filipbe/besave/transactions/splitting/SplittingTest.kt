@@ -287,7 +287,7 @@ class SplittingTest {
     fun `leaves the other payments to a new Merchant to their Review`() {
         val payments = List(3) { bankTransaction("100.00", "Lidl") }
         val ledger = ledgerOf(*payments.toTypedArray())
-        val draft = ExpenseDraft("100", TODAY, merchant = "Lidl", parts = listOf(draft("60", "zakupy-spozywcze"), draft("40", "ubrania", "LIDL")))
+        val draft = ExpenseDraft("100", TODAY, merchant = "Lidl", parts = listOf(draft("60", "zakupy-spozywcze"), draft("40", "ubrania-i-obuwie", "LIDL")))
         val decision = newExpense(draft, "Anna", NOON)
 
         for (onlyThis in listOf(true, false)) {
@@ -304,7 +304,7 @@ class SplittingTest {
         val whole = expense("100.00", categoryId = "zakupy-spozywcze").copy(merchant = "Lidl")
         val before = ledgerOf(whole)
 
-        val divided = before.edited(whole, before.toDraft(whole).copy(parts = listOf(draft("60", "ubrania"), draft("40", "inne"))))
+        val divided = before.edited(whole, before.toDraft(whole).copy(parts = listOf(draft("60", "ubrania-i-obuwie"), draft("40", "inne"))))
         assertEquals("zakupy-spozywcze", divided.next("Lidl"))
 
         val again = divided.expenses.getValue(whole.id)

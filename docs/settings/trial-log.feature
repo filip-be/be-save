@@ -21,7 +21,7 @@ Feature: Trial log
       | several at once            | the same             |
       | Hobby                      | the second Category  |
       | Leki                       | the third Category   |
-      | Ubrania                    | another Category     |
+      | Ubrania i obuwie           | another Category     |
       | a Category that I just add | another Category     |
       | an Own Transfer            | another kind         |
       | only one of its payments   | for one payment only |
