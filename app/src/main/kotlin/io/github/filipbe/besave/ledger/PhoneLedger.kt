@@ -59,6 +59,10 @@ class PhoneLedger(folder: File) {
         ledger = merged
     }
 
+    /** Adds what [change] makes of the Ledger as it is now, so that it cannot miss what arrives at the same time. */
+    @Synchronized
+    fun change(change: (Ledger) -> Ledger) = add(change(ledger))
+
     /** Merges remote files into the Ledger. */
     @Synchronized
     fun receive(files: Map<String, RemoteFile>) {

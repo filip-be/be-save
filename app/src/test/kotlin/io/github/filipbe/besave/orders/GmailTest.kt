@@ -5,6 +5,7 @@ import android.content.Intent
 import io.github.filipbe.besave.ledger.NoConnectionException
 import java.io.IOException
 import java.time.LocalDate
+import java.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -15,6 +16,7 @@ import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -66,11 +68,34 @@ class GmailTest {
     }
 
     @Test
-    fun `gets only the day of an email, as it is in Poland`() = runTest {
+    fun `reads an email, with its day as it is in Poland`() = runTest {
         gmail.connect()
-        answer("""{"internalDate":"1798153200000"}""") // 23:00 on Christmas Eve in London
-        assertEquals(LocalDate.parse("2026-12-25"), gmail.arrivedOn("a"))
-        assertEquals("GET /gmail/v1/users/me/messages/a?fields=internalDate HTTP/1.1", server.takeRequest().requestLine)
+        val data = Base64.getUrlEncoder().withoutPadding().encodeToString("<p>Zażółć ÿ?</p>".toByteArray())
+        answer("""{"internalDate":"1798153200000","payload":{"mimeType":"text/html","headers":[{"name":"from","value":"Sklep <a@b.example>"}],"body":{"data":"$data"}}}""")
+
+        val email = gmail.read("a")!! // It came at 23:00 on Christmas Eve in London.
+        assertEquals(LocalDate.parse("2026-12-25"), email.arrivedOn)
+        assertEquals("Sklep <a@b.example>" to listOf("Zażółć ÿ?"), email.from to waysToRead(email).first())
+        assertEquals("GET /gmail/v1/users/me/messages/a?format=full&fields=internalDate%2Cpayload HTTP/1.1", server.takeRequest().requestLine)
+    }
+
+    @Test
+    fun `leaves out an email that is gone, too long or makes no sense`() = runTest {
+        gmail.connect()
+        answer(404)
+        answer(" ".repeat(10_000_001))
+        answer("""{"internalDate":"yesterday","payload":{}}""")
+        answer("""{"payload":[]}""")
+        answer("not JSON")
+        answer("[".repeat(1_000_000))
+        repeat(6) { assertNull(gmail.read("a")) }
+
+        // A part that makes no sense is only left out.
+        answer("""{"internalDate":"1","payload":{"headers":[1],"parts":[1,{"mimeType":"text/html","body":{"data":"ż"}}]}}""")
+        assertNull(gmail.read("a")!!.html)
+
+        answer(403, """{"error":{"errors":[{"reason":"accessNotConfigured"}]}}""")
+        assertEquals("Gmail answered 403 accessNotConfigured", fails { gmail.read("a") }.message)
     }
 
     @Test

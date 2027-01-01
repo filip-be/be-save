@@ -60,9 +60,11 @@ fun JointReviewScreen(
     onSaveCategory: (Ledger.(user: String, now: Instant) -> Ledger) -> Unit,
     onOpen: (BankTransaction) -> Unit,
     onAskAlways: (names: List<String>, name: String, known: Merchant?) -> Unit,
-    onDecide: (List<BankTransaction>, decide: (user: String, now: Instant) -> Transaction) -> Unit,
+    onDecide: (List<BankTransaction>, names: List<String>, decide: (user: String, now: Instant) -> Transaction) -> Unit,
 ) = Column(Modifier.fillMaxSize().imePadding()) {
-    val decisions = decisionsAbout(review.bankTransactions.first()) - Decision.Refund // Each belongs to its own Expense.
+    val isFromEmail = review.bankTransactions.any { it.id in ledger.orders }
+    // Each Refund belongs to its own Expense, and who sells something is not one of the Users.
+    val decisions = if (isFromEmail) listOf(Decision.Expense) else decisionsAbout(review.bankTransactions.first()) - Decision.Refund
     var decision by rememberSaveable { mutableStateOf(decisions.first()) }
     val isNewMerchant = decision == Decision.Expense && review.merchant == null
     // If a new name that got money looks like known Merchants, the User first says whether it is one of them.
@@ -80,7 +82,9 @@ fun JointReviewScreen(
     val categoryId = pickedCategoryId ?: if (isExpense) ledger.usualCategoryId(merchantId) else ledger.usualCategoryIdOf(name)
     val known = merchantId?.let(ledger::merchant)
     val asks = isNewMerchant && (known?.alwaysAsk ?: alwaysAsk)
-    val bankTransactions = review.bankTransactions + similar.filter { isExpense && it.id in ticked }.flatMap { it.bankTransactions }
+    val reviews = listOf(review) + similar.filter { isExpense && it.id in ticked }
+    val bankTransactions = reviews.flatMap { it.bankTransactions }.distinct()
+    val names = reviews.flatMap { it.names }
     val problems = listOfNotNull(
         MerchantMissing.takeIf { isExpense && name.isEmpty() },
         CategoryMissing.takeIf { categoryId == null && !asks && decision != Decision.OwnTransfer },
@@ -101,7 +105,7 @@ fun JointReviewScreen(
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(review.name, style = MaterialTheme.typography.titleLarge)
-                Choices(decisions.map { it to labelOf(it) }, { it == decision }) { decision = it }
+                if (decisions.size > 1) Choices(decisions.map { it to labelOf(it) }, { it == decision }) { decision = it }
                 if (isExpense) {
                     val newName = if (isNewMerchant) review.name else ""
                     MerchantField(ledger, name, merchantId, MerchantMissing.takeIf { tried && it in problems }, newName) { pickedName, id ->
@@ -135,7 +139,9 @@ fun JointReviewScreen(
             val hint = if (review.direction == Direction.In) R.plurals.open_money else R.plurals.open_payment
             Text(pluralStringResource(hint, bankTransactions.size), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
-        items(bankTransactions, key = { it.id }) { BankTransactionRow(ledger, it, onOpen) }
+        for (one in reviews) {
+            items(one.bankTransactions, key = { one.id + it.id }) { BankTransactionRow(ledger, it, one, onOpen) }
+        }
     }
 
     // Always in sight, however many there are.
@@ -144,8 +150,8 @@ fun JointReviewScreen(
             tried = true
             when {
                 problems.isNotEmpty() -> {}
-                asks -> onAskAlways(bankTransactions.map { it.name }, name, known)
-                else -> onDecide(bankTransactions, ::decide)
+                asks -> onAskAlways(names, name, known)
+                else -> onDecide(bankTransactions, names, ::decide)
             }
         },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

@@ -267,7 +267,7 @@
     <string name="theme_dark">Dark</string>
     <string name="same_as_phone">System</string>
     <string name="gmail">Gmail</string>
-    <string name="gmail_why">Emails often say who got an online payment and what it was for. Google asks you to let BeSave read all your mail, but BeSave searches it only for the amounts of what waits for a Review.</string>
+    <string name="gmail_why">Emails often say who got an online payment and what it was for. Google asks you to let BeSave read all your mail, but BeSave searches it only for the amounts of what waits for a Review. Who got the money and what was bought goes into the shared transaction ledger.</string>
     <string name="connect_gmail">Connect Gmail</string>
     <string name="gmail_connected">Your Gmail is connected.</string>
     <string name="gmail_not_checked">BeSave could not find out whether your Gmail is still connected: %s</string>
@@ -277,4 +277,19 @@
     <string name="gmail_not_connected">Gmail was not connected.</string>
     <string name="gmail_not_connected_because">Gmail was not connected: %s</string>
     <string name="gmail_not_ended_at_google">BeSave no longer reads your Gmail, but the permission at Google remains (%s). You can remove it in your Google Account, under the connections to other apps.</string>
+    <string name="gmail_not_searched">BeSave could not search your Gmail: %s</string>
+    <plurals name="emails_unreadable">
+        <item quantity="one">BeSave does not understand an email from Allegro or a Payment Service. Its payment waits for a Review, where you can read it.</item>
+        <item quantity="other">BeSave does not understand the emails from Allegro or a Payment Service about %d payments. They wait for a Review, where you can read them.</item>
+    </plurals>
+    <string name="from_an_email">From an email</string>
+    <string name="share_of">of %s</string>
+    <string name="money_back_from">Money back from a payment of %1$s on %2$s</string>
+    <string name="is_it_this_order">Was it for this? An email from %1$s of %2$s says:</string>
+    <string name="yes_this_order">Yes, it was</string>
+    <string name="email_from">Email from %s</string>
+    <string name="email_only_here">Only this phone shows it, and BeSave does not save it.</string>
+    <string name="emails_not_read">The emails about it could not be read: %s</string>
+    <string name="from_now_on_title">From now on?</string>
+    <string name="from_now_on_question">“%2$s” will go for the next ones with “%1$s” too. If a payment is different, open it and decide it separately.</string>
 </resources>

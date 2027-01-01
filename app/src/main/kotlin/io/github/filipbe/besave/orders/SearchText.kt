@@ -10,8 +10,8 @@ import java.util.Locale
 val POLAND: ZoneId = ZoneId.of("Europe/Warsaw")
 
 /**
- * Finds the emails with an [amount] that arrived on these [days], in Gmail's search language. The [sender] can be an
- * address, a part of one or a name.
+ * Finds the emails with an [amount] that arrived on these [days], in Gmail's search language. The [sender] is
+ * a domain, or several as `(allegro.pl OR payu.com)`.
  */
 fun searchText(amount: BigDecimal, days: ClosedRange<LocalDate>, sender: String? = null): String {
     // Gmail would take plain dates in Pacific time.

@@ -1353,8 +1353,6 @@ class BanksAppTest : WholeAppTest() {
         tap("Import")
     }
 
-    private fun goBack() = screen.onNodeWithContentDescription("Back").performClick()
-
     private fun signOutForGood() {
         goBack()
         signOut()

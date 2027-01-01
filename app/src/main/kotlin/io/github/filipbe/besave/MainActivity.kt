@@ -30,6 +30,7 @@ import io.github.filipbe.besave.ledger.LocalFolder
 import io.github.filipbe.besave.ledger.PhoneLedger
 import io.github.filipbe.besave.orders.Gmail
 import io.github.filipbe.besave.orders.GoogleGmailAccess
+import io.github.filipbe.besave.orders.OrderSearch
 import io.github.filipbe.besave.overview.RefundsCountSetting
 import java.io.File
 import java.time.Duration
@@ -85,11 +86,12 @@ private fun beSaveViewModel(context: Context): BeSaveViewModel {
     val phone = PhoneLedger(context.filesDir)
     val banks = banks(context.filesDir)
     val gmail = Gmail(context.filesDir, GoogleGmailAccess(context), "https://gmail.googleapis.com".toHttpUrl())
+    val orderSearch = OrderSearch(context.filesDir, phone, gmail)
     if (BuildConfig.DEBUG) {
-        return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks, gmail)
+        return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks, gmail, orderSearch)
     }
     val signIn = MicrosoftSignIn(context)
-    return BeSaveViewModel(signIn, phone, AzureFiles(BuildConfig.LEDGER_URL.toHttpUrl(), signIn::storageToken), banks, gmail)
+    return BeSaveViewModel(signIn, phone, AzureFiles(BuildConfig.LEDGER_URL.toHttpUrl(), signIn::storageToken), banks, gmail, orderSearch)
 }
 
 private fun banks(folder: File): Banks {

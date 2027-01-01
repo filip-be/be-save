@@ -44,14 +44,13 @@ fun GmailSettings(
     onDisconnect: () -> Unit,
 ) {
     LaunchedEffect(Unit) { onOpen() }
-    val google = rememberLauncherForActivityResult(StartIntentSenderForResult()) { onBack(it.data) }
-    fun connect() = onConnect { page -> google.launch(IntentSenderRequest.Builder(page).build()) }
+    val connect = rememberConnect(onConnect, onBack)
 
     Text(stringResource(R.string.gmail), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.labelLarge)
     Text(stringResource(R.string.gmail_why))
     problem?.let { Text(describe(it), color = MaterialTheme.colorScheme.error) }
     when (state) {
-        GmailState.NotConnected -> Button(::connect, enabled = !busy) { Text(stringResource(R.string.connect_gmail)) }
+        GmailState.NotConnected -> Button(connect, enabled = !busy) { Text(stringResource(R.string.connect_gmail)) }
 
         GmailState.Connected -> {
             // Only once Gmail has answered.
@@ -62,11 +61,18 @@ fun GmailSettings(
         GmailState.Ended -> {
             Text(stringResource(R.string.gmail_ended))
             FlowRow {
-                Button(::connect, enabled = !busy) { Text(stringResource(R.string.allow_again)) }
+                Button(connect, enabled = !busy) { Text(stringResource(R.string.allow_again)) }
                 TextButton(onDisconnect, enabled = !busy) { Text(stringResource(R.string.disconnect_gmail)) }
             }
         }
     }
+}
+
+/** Lets the User allow it on Google's page, if Google has something to ask. */
+@Composable
+fun rememberConnect(onConnect: (openPage: (PendingIntent) -> Unit) -> Unit, onBack: (Intent?) -> Unit): () -> Unit {
+    val google = rememberLauncherForActivityResult(StartIntentSenderForResult()) { onBack(it.data) }
+    return { onConnect { page -> google.launch(IntentSenderRequest.Builder(page).build()) } }
 }
 
 @Composable

@@ -6,13 +6,20 @@ import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.idFrom
 import io.github.filipbe.besave.ledger.latestLast
+import io.github.filipbe.besave.merchants.Merchant
 import io.github.filipbe.besave.merchants.alwaysAsks
 import io.github.filipbe.besave.merchants.merchantNamed
+import io.github.filipbe.besave.merchants.nameFor
 import io.github.filipbe.besave.merchants.nameId
+import io.github.filipbe.besave.orders.Seller
+import io.github.filipbe.besave.orders.nameOf
+import io.github.filipbe.besave.orders.partIdOf
+import io.github.filipbe.besave.orders.sellersSharing
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
+import io.github.filipbe.besave.transactions.Part
 import io.github.filipbe.besave.transactions.Refund
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.transactions
@@ -20,23 +27,48 @@ import java.time.Instant
 
 /** What BeSave makes of a new [bankTransaction] by itself, or null if it has to wait for a Review. */
 fun Ledger.recognise(bankTransaction: BankTransaction): Transaction? {
+    val recognised = recogniseContent(bankTransaction)
+    val order = orders[bankTransaction.id]
+    if (recognised !is Expense || order == null) return recognised
+    return recognised.copy(version = idFrom(recognised.version, order.version), orderVersion = order.version)
+}
+
+private fun Ledger.recogniseContent(bankTransaction: BankTransaction): Transaction? {
     val savedAt = bankTransaction.savedAt.plusMillis(1)
     val isBetweenBankAccounts = bankTransaction.otherAccount != null &&
         bankAccounts.values.any { it.number == bankTransaction.otherAccount }
     if (isBetweenBankAccounts) return bankTransaction.toOwnTransfer(BESAVE, savedAt)
 
-    if (alwaysAsks(bankTransaction.name)) return null
+    val sellers = sellersSharing(bankTransaction)
+    if (sellers.isNotEmpty()) return bankTransaction.dividedAmong(sellers, this, savedAt)
+    val name = nameOf(bankTransaction)
+    if (alwaysAsks(name)) return null
     return when (val last = lastDecisionLike(bankTransaction)) {
         is OwnTransfer -> bankTransaction.toOwnTransfer(BESAVE, savedAt)
         is Income -> if (isActive(last.categoryId)) bankTransaction.decidedLike(last, BESAVE, savedAt) else null
         is Refund -> null // It belongs to one Expense, which only a User can tell.
         is Expense, null -> {
-            val merchant = merchantNamed(bankTransaction.name).takeIf { bankTransaction.direction == Direction.Out }
-            val categoryId = merchant?.categoryId?.takeIf(::isActive) ?: return null
+            val merchant = merchantToPay(name).takeIf { bankTransaction.direction == Direction.Out } ?: return null
             // One that nobody has saved yet has no id that others could rely on.
-            bankTransaction.toExpense(categoryId, merchant.id.takeIf { merchant in merchantVersions }, merchant.name, BESAVE, savedAt)
+            bankTransaction.toExpense(merchant.categoryId, merchant.id.takeIf { merchant in merchantVersions }, merchant.name, BESAVE, savedAt)
         }
     }
+}
+
+/** The Merchant that [name] means, if BeSave knows which Category its payments get. */
+fun Ledger.merchantToPay(name: String): Merchant? = merchantNamed(name)?.takeIf { it.categoryId != null && isActive(it.categoryId) }
+
+/** One Part for each of the [sellers], or null as long as one of them has no Category. */
+private fun BankTransaction.dividedAmong(sellers: List<Seller>, ledger: Ledger, savedAt: Instant): Expense? {
+    fun savedId(merchant: Merchant?) = merchant?.id?.takeIf { merchant in ledger.merchantVersions }
+
+    val parts = sellers.map { seller ->
+        val merchant = ledger.merchantToPay(seller.name) ?: return null
+        Part(partIdOf(id, seller), seller.amountPLN, merchant.categoryId!!, merchant.name, note = "", savedId(merchant))
+    }
+    val service = ledger.merchantNamed(name)
+    val whole = toExpense(categoryId = null, savedId(service), service?.nameFor(name) ?: name, BESAVE, savedAt) ?: return null
+    return whole.copy(version = idFrom(whole.version, parts), onlyThis = true, parts = parts)
 }
 
 /** The same for all that wait. A decision can settle them later, for example because another User made it on their phone. */
@@ -47,9 +79,12 @@ fun Ledger.recogniseWaiting(): List<Transaction> = toReview.values.mapNotNull(::
  * the number, because a Payment Service uses one account for many Merchants, whose names it may give.
  */
 private fun Ledger.lastDecisionLike(new: BankTransaction): Transaction? {
-    val aboutNumber = new.otherAccount?.let(decisionsByAccount::get).orEmpty().filter { it.direction == new.direction && counts(it, new.name) }
+    val name = nameOf(new)
+    // An Order knows better than the number who got the money.
+    val number = new.otherAccount.takeIf { new.id !in orders }
+    val aboutNumber = number?.let(decisionsByAccount::get).orEmpty().filter { it.direction == new.direction && counts(it, name) }
     return listOfNotNull(
-        lastDecisionAbout(new.name, new.direction),
+        lastDecisionAbout(name, new.direction),
         aboutNumber.maxWithOrNull(latestLast) as? OwnTransfer,
     ).maxWithOrNull(latestLast)
 }
@@ -79,12 +114,19 @@ fun Ledger.findDecisionsToRepeat(): List<Transaction> {
     }
 }
 
-/** The name that the bank sends, or what a User typed in. The User may have corrected it, but the bank will send the same one again. */
-fun Ledger.nameAtTheBank(transaction: Transaction): String = bankTransactions[transaction.id]?.name ?: when (transaction) {
+/** The name that the bank or an email gave, or what a User typed in. The User may have corrected it, but the same one will come again. */
+fun Ledger.nameAtTheBank(transaction: Transaction): String = bankTransactions[transaction.id]?.let { nameWhenDecided(it, transaction) } ?: when (transaction) {
     is Expense -> transaction.merchant
     is Refund -> expenses[transaction.expenseId]?.merchant.orEmpty()
     is Income -> transaction.payer
     is OwnTransfer -> transaction.otherSide
+}
+
+/** An Order that arrived after a User's decision does not change what the decision was about. */
+private fun Ledger.nameWhenDecided(bankTransaction: BankTransaction, decision: Transaction): String {
+    val order = orders[bankTransaction.id]
+    val isLate = order != null && decision.savedBy != BESAVE && order.savedAt > decision.savedAt
+    return if (isLate) bankTransaction.name else nameOf(bankTransaction)
 }
 
 /**
@@ -99,7 +141,7 @@ fun BankTransaction.decidedLike(earlier: Transaction, savedBy: String, savedAt: 
     is Refund -> null
 }
 
-private fun BankTransaction.toExpense(categoryId: String, merchantId: String?, merchant: String, savedBy: String, savedAt: Instant): Expense? {
+private fun BankTransaction.toExpense(categoryId: String?, merchantId: String?, merchant: String, savedBy: String, savedAt: Instant): Expense? {
     return Expense(
         id = id,
         version = idFrom(version, "expense", categoryId, merchantId, merchant, savedBy, savedAt),

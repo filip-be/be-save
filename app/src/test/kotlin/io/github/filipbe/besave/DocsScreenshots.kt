@@ -8,8 +8,12 @@ import io.github.filipbe.besave.banks.BankConnection
 import io.github.filipbe.besave.banks.BankConnections
 import io.github.filipbe.besave.banks.ConnectedAccount
 import io.github.filipbe.besave.banks.reviewing.decide
+import io.github.filipbe.besave.categories.starterLedger
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.NoConnectionException
+import io.github.filipbe.besave.merchants.addMerchant
+import io.github.filipbe.besave.orders.Basket
+import io.github.filipbe.besave.orders.allegroEmail
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
 import java.io.File
@@ -204,6 +208,40 @@ class DocsScreenshots : WholeAppTest() {
         shoot("merchants/managing-merchants-same")
         tap("Someone else")
         shoot("merchants/managing-merchants-someone-else")
+    }
+
+    @Test
+    fun orders() {
+        val pantry = "Zdrowa Spiżarnia"
+        val payments = listOf("64.80" to 22, "31.20" to 17, "112.40" to 15).map { (amount, day) -> waiting(amount, "ALLEGRO", day) }
+        val nameless = bankTransaction("38.00", day = TODAY.withDayOfMonth(20), bankAccount = everyday, description = "Płatność BLIK")
+        otherUserAdds(Ledger(bankAccountVersions = setOf(everyday)))
+        otherUserAdds(starterLedger.addMerchant(listOf("Mydlarnia"), "Mydlarnia", "kosmetyki", "Anna", NOON))
+        otherUserAdds(*decemberTransactions, nameless, *payments.toTypedArray())
+        gmail.emails += allegroEmail("64.80", Basket(pantry, "64.80", listOf(Triple("Kasza gryczana 1 kg", 4, "9.70"), Triple("Olej lniany 500 ml", 1, "26.00"))), day = payments[0].date)
+        gmail.emails += allegroEmail("31.20", Basket(pantry, "31.20", listOf(Triple("Herbata miętowa", 3, "10.40"))), day = payments[1].date)
+        gmail.emails += allegroEmail(
+            "112.40",
+            Basket("Mydlarnia", "71.50", listOf(Triple("Szampon rumiankowy 300 ml", 2, "24.00"), Triple("Mydło w kostce", 5, "4.70"))),
+            Basket(pantry, "40.90", listOf(Triple("Ryż basmati 5 kg", 1, "40.90"))),
+            day = payments[2].date,
+        )
+        gmail.emails += allegroEmail("38.00", Basket("Mydlarnia", "38.00", listOf(Triple("Krem do rąk", 2, "19.00"))), day = nameless.date)
+        open()
+        openSettings()
+        tap("Connect Gmail")
+        goBack()
+        tap("Transactions")
+        tap("Płatność BLIK")
+        shoot("orders/finding-orders-doubt")
+        goBack()
+
+        tap(pantry)
+        pickCategory("Zakupy spożywcze")
+        shoot("orders/finding-orders")
+        tap("Save")
+        tap("112.40 PLN")
+        shoot("orders/finding-orders-expense")
     }
 
     @Test

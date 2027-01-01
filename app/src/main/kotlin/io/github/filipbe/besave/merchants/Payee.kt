@@ -4,6 +4,7 @@ import io.github.filipbe.besave.banks.isSameName
 import io.github.filipbe.besave.ledger.BESAVE
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
+import io.github.filipbe.besave.orders.nameOf
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.OwnTransfer
 import io.github.filipbe.besave.transactions.splitting.isDivided
@@ -11,7 +12,7 @@ import java.time.Instant
 
 /** Who an Expense was paid to, in a form that a User has filled in. */
 class Payee(
-    /** Empty if a User typed the Expense in, or if the bank does not say. */
+    /** What the bank or an Order calls them. Empty if a User typed the Expense in, or if nobody says. */
     val bankName: String,
     /** What the User picked, or typed in to add a new one. */
     val typed: String,
@@ -30,10 +31,11 @@ class Payee(
 /**
  * Reads the [expense] that is to replace [before], which is null for a new one that a User typed in. It already has the
  * id of its Merchant if the User picked a known one, and only a name if they added it. And it is already for only this one
- * if the User decided it separately from the others that wait with the same name.
+ * if the User decided it separately from the others that wait with the same name. If several share the payment, [name] is
+ * the one that it is about.
  */
-fun Ledger.payeeOf(expense: Expense, before: Dated?): Payee {
-    val bankName = bankTransactions[before?.id]?.name.orEmpty().trim()
+fun Ledger.payeeOf(expense: Expense, before: Dated?, name: String? = null): Payee {
+    val bankName = (name ?: bankTransactions[before?.id]?.let(::nameOf)).orEmpty().trim()
     val owner = merchantNamed(bankName)
     val earlier = if (before is Expense) merchantOf(before) else owner
     val typed = expense.merchant.ifBlank { bankName }.trim()

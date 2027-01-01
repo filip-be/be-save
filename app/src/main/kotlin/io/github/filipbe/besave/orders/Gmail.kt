@@ -8,8 +8,6 @@ import androidx.compose.runtime.setValue
 import io.github.filipbe.besave.ledger.NoConnectionException
 import java.io.File
 import java.io.IOException
-import java.time.Instant
-import java.time.LocalDate
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +28,11 @@ private val WAITS = listOf(1, 2, 4, 8, 16, 32).map { it.seconds }
 private val FAREWELL = 10.seconds
 
 private const val UNAUTHORIZED = 401
+private const val NOT_FOUND = 404
+
+/** What BeSave makes of an answer that is longer than [LONGEST_ANSWER], in bytes. Pictures and other files are never in it. */
+private const val TOO_LARGE = 413
+private const val LONGEST_ANSWER = 10_000_000L
 private const val TOO_MANY_REQUESTS = 429
 private val TOO_FAST = setOf("rateLimitExceeded", "userRateLimitExceeded")
 
@@ -45,7 +48,10 @@ enum class GmailState {
 class GmailNotAllowedException : IOException("Gmail is not connected")
 
 /** Gmail refused. The [reason] is its code, which contains no private data. */
-class GmailException(status: Int, reason: String) : IOException("Gmail answered $status $reason".trim())
+class GmailException(val status: Int, reason: String) : IOException("Gmail answered $status $reason".trim())
+
+/** The [reason] contains no private data either. */
+class NonsenseException(reason: String) : IOException("The answer from Gmail makes no sense: $reason")
 
 /** The mailbox of this phone's User. BeSave remembers only whether it is connected, and Google the rest. */
 class Gmail(
@@ -114,10 +120,14 @@ class Gmail(
         return ids
     }
 
-    /** The day an email arrived. Nothing else of it leaves Gmail. */
-    suspend fun arrivedOn(id: String): LocalDate {
-        val email: ArrivalAnswer = get("messages/$id", "fields" to "internalDate")
-        return Instant.ofEpochMilli(email.internalDate).atZone(POLAND).toLocalDate()
+    /** Null if the email is gone, or if BeSave cannot make anything of it, such as one that is far too long. */
+    suspend fun read(id: String): Email? = try {
+        val answer: JsonObject = get("messages/$id", "format" to "full", "fields" to "internalDate,payload")
+        emailFrom(answer) ?: throw NonsenseException("no email")
+    } catch (e: GmailException) {
+        if (e.status == NOT_FOUND || e.status == TOO_LARGE) null else throw e
+    } catch (_: NonsenseException) {
+        null
     }
 
     private suspend inline fun <reified T> get(path: String, vararg query: Pair<String, String?>): T {
@@ -154,7 +164,7 @@ class Gmail(
     private suspend fun send(target: HttpUrl, token: String): Answer = runInterruptible(io) {
         try {
             http.newCall(Request.Builder().url(target).header("Authorization", "Bearer $token").build()).execute()
-                .use { Answer(it.code, it.body.string()) }
+                .use { if (it.body.source().request(LONGEST_ANSWER + 1)) Answer(TOO_LARGE, "") else Answer(it.code, it.body.string()) }
         } catch (e: IOException) {
             throw NoConnectionException(e)
         }
@@ -173,10 +183,11 @@ private class Answer(val status: Int, val body: String) {
     /** Says nothing about the answer itself, because it holds the User's private data. */
     inline fun <reified T> read(): T {
         if (status != 200) throw GmailException(status, reason)
+        if (isNestedTooDeeply(body)) throw NonsenseException("too deep")
         return try {
             json.decodeFromString<T>(body)
         } catch (e: IllegalArgumentException) {
-            throw IOException("The answer from Gmail makes no sense: ${e::class.simpleName}")
+            throw NonsenseException(e::class.simpleName.orEmpty())
         }
     }
 }
@@ -190,12 +201,6 @@ private data class MessagesAnswer(val messages: List<MessageAnswer> = emptyList(
 
 @Serializable
 private data class MessageAnswer(val id: String)
-
-@Serializable
-private data class ArrivalAnswer(
-    /** In milliseconds. */
-    val internalDate: Long,
-)
 
 @Serializable
 private data class ProfileAnswer(val emailAddress: String)

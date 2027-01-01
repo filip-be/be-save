@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Raise it when the files get details that earlier versions of the app would drop. */
-private const val FORMAT_VERSION = 5
+private const val FORMAT_VERSION = 6
 private const val CATEGORIES_FILE = "categories.json"
 private const val MERCHANTS_FILE = "merchants.json"
 private const val BANK_ACCOUNTS_FILE = "bank-accounts.json"
@@ -24,14 +24,14 @@ class UpdateNeededException : IOException("The app has to be updated")
 
 fun isLedgerFile(name: String) = LEDGER_FILE.matches(name)
 
-/** The Ledger split into its files. The Starting Date is with the Bank Accounts. Categories, Merchants and Bank Accounts come first, because Transactions need them. */
+/** The Ledger split into its files. The Starting Date is with the Bank Accounts. Categories, Merchants and Bank Accounts come first, because Transactions need them. An Order is with its Bank Transaction. */
 fun Ledger.files(): Map<String, Ledger> {
     val categories = mapOf(CATEGORIES_FILE to Ledger(groupVersions, categoryVersions))
     val merchants = mapOf(MERCHANTS_FILE to Ledger(merchantVersions = merchantVersions, merchantNameVersions = merchantNameVersions))
     val bankAccounts = mapOf(BANK_ACCOUNTS_FILE to Ledger(bankAccountVersions = bankAccountVersions, startingDateVersions = startingDateVersions))
     return categories +
         (merchants + bankAccounts).filterValues { it.size > 0 } +
-        datedVersions.groupBy(::fileOf).mapValues { (_, versions) -> ledgerWith(versions) }
+        (datedVersions + orderVersions).groupBy(::fileOf).mapValues { (_, versions) -> ledgerWith(versions) }
 }
 
 /** All versions of a Transaction share [Dated.addedAt], so it never moves to another file. */

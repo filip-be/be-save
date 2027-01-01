@@ -219,27 +219,20 @@ This takes a second Google project. The one from step 4 has to stay in testing, 
 
 New settings can take from a few minutes to some hours to work.
 
-#### 13. Try access to Gmail
+Then each User connects their Gmail on their own phone, in a [release](#10-release). The app from a pull request cannot do it.
 
-Nobody knows yet whether Google allows this on Android, and for how long. So before BeSave finds Orders, each User tries it on their own phone, with a [release](#10-release). The app from a pull request cannot do it.
-
-1. Import from your banks first, because BeSave only looks for what still waits for a Review. The more waits, the more the trial says.
-2. In BeSave, open Settings and tap Connect Gmail. Pick the account that gets the emails about your payments. Google warns that it has not verified the app, and may not show its name. Tap Advanced, then the link that goes on to the app, and allow it to view your emails. If there is a box to tick for that, tick it. If you picked the wrong account, disconnect Gmail and connect it again. The counts then start over.
-3. Tap "Count the emails" and keep BeSave open until it has searched for everything. If it stops, "Go on" continues where it was.
-4. Send the developer screenshots of the counts. They hold no names, amounts or texts.
-5. After eight days, open the settings again and tap "Count the emails" once more. The trial has passed only if BeSave searches for everything without an error and never asks you to allow Gmail again. If the settings say that Google has ended the permission, tell the developer, and tap "Allow again".
+1. In BeSave, open Settings and tap Connect Gmail. Pick the account that gets the emails about your payments. If you picked the wrong one, disconnect Gmail and connect it again.
+2. Google warns that it has not verified the app, and may not show its name. Tap Advanced, then the link that goes on to the app, and allow it to view your emails. If there is a box to tick for that, tick it.
 
 If it does not work:
 
 | What you see | What to do |
 | --- | --- |
-| Google says that the app or the access is blocked | In step 12, under Audience, choose Back to testing and add the Gmail address of each User as a test user. Then try again. Google will end the permission every seven days, and each User allows it again. That would be acceptable. |
+| Google says that the app or the access is blocked | Under Audience, choose Back to testing and add the Gmail address of each User as a test user. Then try again. Google will end the permission every seven days, and each User allows it again with one tap. |
 | "Gmail was not connected", with a number or "Developer console" | Compare the package name and the fingerprint of the Android client. Wait an hour after a change. |
 | "BeSave could not find out whether your Gmail is still connected" | Without internet, try again later. Tell the developer about anything else after the colon. |
 | "Gmail answered 403 accessNotConfigured" | Turn on the Gmail API in the same project as the Android client, and wait a few minutes. |
 | "Gmail was not connected." and nothing else | The User went back, or did not tick the permission. Try again. |
-
-If neither way works, stop and decide what to do next, as [ADR 0009](../adr/0009-read-orders-from-gmail-on-the-phone.md) describes.
 
 ### If a User gets a code by email instead of Google
 

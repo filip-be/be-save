@@ -16,6 +16,9 @@ import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.merchantOf
 import io.github.filipbe.besave.merchants.payTo
 import io.github.filipbe.besave.merchants.payeeOf
+import io.github.filipbe.besave.orders.nameOf
+import io.github.filipbe.besave.orders.refundedExpense
+import io.github.filipbe.besave.orders.sellersSharing
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.Direction
 import io.github.filipbe.besave.transactions.Expense
@@ -54,6 +57,10 @@ fun decisionIn(transaction: Transaction) = when (transaction) {
     is Refund -> Decision.Refund
     is OwnTransfer -> Decision.OwnTransfer
 }
+
+/** What a User decides first about it: a Refund if an email says which Expense the money came back from. */
+fun Ledger.likelyDecisionAbout(bankTransaction: BankTransaction): Decision =
+    if (refundedExpense(bankTransaction) != null) Decision.Refund else decisionsAbout(bankTransaction).first()
 
 /** The Expenses that money back from [name] on [date] can belong to, those at the same Merchant first. */
 fun Ledger.refundableExpenses(name: String, date: LocalDate): List<Expense> {
@@ -98,6 +105,9 @@ fun newOwnTransfer(draft: OwnTransferDraft, direction: Direction, user: String, 
  * The Bank Transactions [alike] get the same decision, and their new names belong to the same Merchant. So do the others
  * that wait with the same name, unless it is for [onlyThis] one.
  *
+ * In a [JointReview], they wait under its [names], the first of which is that of [before]. A payment that several sellers
+ * share is not decided there, but only who one of them is. It becomes an Expense once BeSave knows all of them.
+ *
  * Dividing an Expense always decides only that one. [partsFromNowOn] are the ids of the Parts whose Merchants get their
  * Category from now on, each with the Categories whose others like it change too, see [questionsAbout].
  */
@@ -109,34 +119,45 @@ fun Ledger.decide(
     othersFrom: Set<String> = emptySet(),
     alike: List<BankTransaction> = emptyList(),
     partsFromNowOn: Map<String, Set<String>> = emptyMap(),
+    names: List<String> = emptyList(),
 ): Ledger {
     if (decision is Expense && decision.isDivided) return decideDivided(before, decision, now, partsFromNowOn)
 
     val user = decision.savedBy
-    val (content, taught) = withWhatItTeaches(before, decision, onlyThis, now)
-    val decided = if (before == null) content else content.about(before, datedVersions.nextSavedAt(before.id, now))
-    val following = if (before is BankTransaction && !onlyThis) waitingLike(before, decisionIn(decision)) else emptyList()
+    val (decided, taught) = withWhatItTeaches(before, decision, onlyThis, now, names.firstOrNull())
+    // A JointReview has all of them already. What several sellers share still has the bank's name, which is none of them.
+    val following = if (before is BankTransaction && !onlyThis && names.isEmpty()) waitingLike(before, decisionIn(decision)) else emptyList()
     val decidedToo = (alike + following).distinct().mapNotNull {
         it.decidedLike(decided, user, datedVersions.nextSavedAt(it.id, now))
     }
-    val merchants = taught + (this + taught).giveNamesOf(alike, before, decided, now)
+    val merchants = taught + (this + taught).giveNames(names.ifEmpty { (listOfNotNull(before as? BankTransaction) + alike).map(::nameOf) }, decided, now)
 
-    val changes = merchants + ledgerWith(decidedToo + decided)
+    val changes = merchants + ledgerWith((decidedToo + decided).filter { names.isEmpty() || !isShared(it.id) })
     return if (onlyThis) changes else changes + (this + changes).changeOthersLike(decided, othersFrom, user)
 }
 
 private fun Ledger.decideDivided(before: Dated?, decision: Expense, now: Instant, partsFromNowOn: Map<String, Set<String>>): Ledger {
     val user = decision.savedBy
     val (whole, taught) = withWhatItTeaches(before, decision, onlyThis = true, now)
-    val (content, taughtByParts) = (this + taught).payParts(before, (whole as Expense).copy(onlyThis = true), partsFromNowOn.keys, user, now)
-    val decided = if (before == null) content else content.about(before, datedVersions.nextSavedAt(before.id, now)) as Expense
+    val (decided, taughtByParts) = (this + taught).payParts(before, (whole as Expense).copy(onlyThis = true), partsFromNowOn.keys, user, now)
     return decided.parts.fold(taught + taughtByParts + ledgerWith(listOf(decided))) { changes, part ->
         changes + (this + changes).changeOthersLike(decided.shareOf(part), partsFromNowOn[part.id].orEmpty(), user)
     }
 }
 
-/** The [decision] with its Merchant and whether it is for only one, and what it changes about Merchants. */
-private fun Ledger.withWhatItTeaches(before: Dated?, decision: Transaction, onlyThis: Boolean, now: Instant): Pair<Transaction, Ledger> {
+/** Whether several sellers got it, so that a decision about one of them does not settle it. */
+private fun Ledger.isShared(bankTransactionId: String) = bankTransactions[bankTransactionId]?.let(::sellersSharing).orEmpty().isNotEmpty()
+
+/**
+ * The [decision] as the next version after [before], with its Merchant and whether it is for only one, and what it
+ * changes about Merchants. [name] is as for [payeeOf].
+ */
+fun Ledger.withWhatItTeaches(before: Dated?, decision: Transaction, onlyThis: Boolean, now: Instant, name: String? = null): Pair<Transaction, Ledger> {
+    val (content, taught) = contentAndWhatItTeaches(before, decision, onlyThis, now, name)
+    return (if (before == null) content else content.about(before, datedVersions.nextSavedAt(before.id, now))) to taught
+}
+
+private fun Ledger.contentAndWhatItTeaches(before: Dated?, decision: Transaction, onlyThis: Boolean, now: Instant, name: String?): Pair<Transaction, Ledger> {
     if (keeps(before, decision)) {
         // Correcting an amount or a day changes nothing about the next ones.
         val stays = before is Transaction && before.onlyThis || isUnusual(before, decision)
@@ -146,11 +167,11 @@ private fun Ledger.withWhatItTeaches(before: Dated?, decision: Transaction, only
         } to Ledger()
     }
     if (decision is Expense) {
-        val payee = payeeOf(decision, before)
+        val payee = payeeOf(decision, before, name)
         val (expense, merchants) = payTo(payee, decision, onlyThis, decision.savedBy, now)
         return expense.copy(onlyThis = onlyThis || !payee.teachesName) to merchants
     }
-    return decision.asOnlyThis(onlyThis || alwaysAsks(bankTransactions[before?.id]?.name.orEmpty())) to Ledger()
+    return decision.asOnlyThis(onlyThis || alwaysAsks(bankTransactions[before?.id]?.let(::nameOf).orEmpty())) to Ledger()
 }
 
 private fun Transaction.asOnlyThis(onlyThis: Boolean): Transaction = when (this) {
@@ -160,11 +181,11 @@ private fun Transaction.asOnlyThis(onlyThis: Boolean): Transaction = when (this)
     is Refund -> this
 }
 
-/** The new names of those [alike] go where the name of the [before] one belongs now, if [decided] is an Expense there. */
-private fun Ledger.giveNamesOf(alike: List<BankTransaction>, before: Dated?, decided: Transaction, now: Instant): Ledger {
-    val merchant = merchantNamed(bankTransactions[before?.id]?.name.orEmpty()) ?: return Ledger()
+/** All new ones of the [names] go where the first one belongs now, if [decided] is an Expense there. */
+private fun Ledger.giveNames(names: List<String>, decided: Transaction, now: Instant): Ledger {
+    val merchant = merchantNamed(names.firstOrNull().orEmpty()) ?: return Ledger()
     if (decided !is Expense || decided.merchantId != merchant.id) return Ledger()
-    return giveNames(alike.map { it.name }.filter(::isNewName), merchant, decided.savedBy, now)
+    return giveNames(names.filter(::isNewName), merchant, decided.savedBy, now)
 }
 
 /**
@@ -172,9 +193,9 @@ private fun Ledger.giveNamesOf(alike: List<BankTransaction>, before: Dated?, dec
  * it always asks. A Refund belongs to one Expense, so it decides only one.
  */
 fun Ledger.waitingLike(reviewed: BankTransaction, decision: Decision): List<BankTransaction> {
-    if (decision == Decision.Refund || alwaysAsks(reviewed.name)) return emptyList()
+    if (decision == Decision.Refund || alwaysAsks(nameOf(reviewed))) return emptyList()
     return toReview.values.filter {
-        it.id != reviewed.id && it.direction == reviewed.direction && isSameName(it.name, reviewed.name) && it.amountPLN != null
+        it.id != reviewed.id && it.direction == reviewed.direction && isSameName(nameOf(it), nameOf(reviewed)) && it.amountPLN != null
     }
 }
 

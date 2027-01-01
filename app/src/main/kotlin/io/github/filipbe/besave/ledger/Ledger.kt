@@ -13,6 +13,8 @@ import io.github.filipbe.besave.merchants.MerchantName
 import io.github.filipbe.besave.merchants.joinsAmong
 import io.github.filipbe.besave.merchants.nameId
 import io.github.filipbe.besave.merchants.unsavedMerchants
+import io.github.filipbe.besave.orders.Order
+import io.github.filipbe.besave.orders.latestOrders
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.OwnTransfer
@@ -39,6 +41,7 @@ data class Ledger(
     @SerialName("bankTransactions") val bankTransactionVersions: Set<BankTransaction> = emptySet(),
     @SerialName("bankAccounts") val bankAccountVersions: Set<BankAccount> = emptySet(),
     @SerialName("startingDates") val startingDateVersions: Set<StartingDate> = emptySet(),
+    @SerialName("orders") val orderVersions: Set<Order> = emptySet(),
 ) {
     /** Transactions of every kind together with Bank Transactions. */
     val datedVersions: List<Dated> by lazy {
@@ -70,7 +73,23 @@ data class Ledger(
      * A Transaction made from a Bank Transaction has the same id, and so has every later decision about it.
      * Only the latest one counts, whatever its kind, so nothing is ever counted twice.
      */
-    private val counting by lazy { datedVersions.latest() }
+    private val counting by lazy {
+        val outdated = expensesOfOtherOrders()
+        datedVersions.filterNot { it is Expense && it in outdated }.latest()
+    }
+
+    /**
+     * Phones that are offline can find different Orders for one payment. What BeSave made of one that no longer counts
+     * goes away, unless money came back for it and BeSave made nothing of the Order that counts.
+     */
+    private fun expensesOfOtherOrders(): Set<Expense> {
+        val (current, others) = expenseVersions.filter { it.savedBy == BESAVE && it.orderVersion != null }
+            .partition { it.orderVersion == orders[it.id]?.version }
+        if (others.isEmpty()) return emptySet()
+        val refunded = datedVersions.latest().values.filterIsInstance<Refund>().filter { !it.deleted }.map { it.expenseId }.toSet()
+        val kept = refunded - current.map { it.id }.toSet()
+        return others.filter { it.id !in kept }.toSet()
+    }
 
     /** Leaves out an Expense whose new Category has not arrived yet. */
     val expenses by lazy { counting.only<Expense>().filterValues { !it.deleted && it.shares.all { share -> share.categoryId in categories } } }
@@ -95,12 +114,15 @@ data class Ledger(
     /** What the banks reported, whatever was decided about it later. */
     val bankTransactions by lazy { bankTransactionVersions.latest() }
 
+    /** What emails say about Bank Transactions, by their ids. */
+    val orders by lazy { latestOrders() }
+
     /** The Bank Transactions that wait for a Review. */
     val toReview by lazy { counting.only<BankTransaction>().filterValues { !it.dismissed } }
 
     val size get() =
         groupVersions.size + categoryVersions.size + merchantVersions.size + merchantNameVersions.size +
-            bankAccountVersions.size + startingDateVersions.size + datedVersions.size
+            bankAccountVersions.size + startingDateVersions.size + orderVersions.size + datedVersions.size
 
     operator fun plus(other: Ledger) = Ledger(
         groupVersions + other.groupVersions,
@@ -114,6 +136,7 @@ data class Ledger(
         bankTransactionVersions + other.bankTransactionVersions,
         bankAccountVersions + other.bankAccountVersions,
         startingDateVersions + other.startingDateVersions,
+        orderVersions + other.orderVersions,
     )
 
     operator fun minus(other: Ledger) = Ledger(
@@ -128,6 +151,7 @@ data class Ledger(
         bankTransactionVersions - other.bankTransactionVersions,
         bankAccountVersions - other.bankAccountVersions,
         startingDateVersions - other.startingDateVersions,
+        orderVersions - other.orderVersions,
     )
 }
 
@@ -141,4 +165,5 @@ fun ledgerWith(versions: Iterable<Dated>) = Ledger(
     incomeVersions = versions.filterIsInstance<Income>().toSet(),
     ownTransferVersions = versions.filterIsInstance<OwnTransfer>().toSet(),
     bankTransactionVersions = versions.filterIsInstance<BankTransaction>().toSet(),
+    orderVersions = versions.filterIsInstance<Order>().toSet(),
 )

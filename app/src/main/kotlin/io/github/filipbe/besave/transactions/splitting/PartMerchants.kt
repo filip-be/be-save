@@ -4,9 +4,11 @@ import io.github.filipbe.besave.banks.reviewing.isAtSameMerchant
 import io.github.filipbe.besave.ledger.Dated
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.merchants.Merchant
+import io.github.filipbe.besave.merchants.Payee
 import io.github.filipbe.besave.merchants.merchantNameOf
 import io.github.filipbe.besave.merchants.payTo
 import io.github.filipbe.besave.merchants.payeeOf
+import io.github.filipbe.besave.orders.sellerOfPart
 import io.github.filipbe.besave.transactions.Expense
 import io.github.filipbe.besave.transactions.Part
 import java.time.Instant
@@ -23,13 +25,37 @@ private fun Ledger.unchanged(before: Dated?, expense: Expense, part: Part): Part
     return earlier.takeIf { it.categoryId == part.categoryId && isOwnAsBefore && isAtSameMerchant(before.shareOf(it), expense.shareOf(part)) }
 }
 
-/** The Merchant that this [part] has of its own, or null if it has none or a new one. */
-private fun Ledger.merchantOf(expense: Expense, part: Part): Merchant? =
-    if (part.merchant.isBlank()) null else payeeOf(expense.shareOf(part), before = null).merchant
+/** Who gets this [part] of its own, or null if it goes to the Merchant of the whole [expense]. */
+private fun Ledger.payeeOf(before: Dated?, expense: Expense, part: Part): Payee? {
+    if (part.merchant.isBlank()) return null
+    val seller = sellerOfPart(before?.id, part.id)
+    // As long as it went along with the whole Expense, it said nothing about its seller.
+    val earlier = (before as? Expense)?.parts?.find { it.id == part.id }?.let { before.shareOf(it.copy(merchant = it.merchant.ifBlank { seller })) }
+    return payeeOf(expense.shareOf(part), earlier, name = seller)
+}
 
-/** A Merchant whose next payments get another Category than this [part], which replaces something in [before]. */
-fun Ledger.surprisedBy(before: Dated?, expense: Expense, part: Part): Merchant? =
-    if (unchanged(before, expense, part) != null) null else merchantOf(expense, part)?.takeIf { it.categoryId != null && it.categoryId != part.categoryId }
+/** What a [part], which replaces something in [before], would change about the next payments. */
+data class PartSurprise(
+    /** Who the next payments are from: the known Merchant, or a seller that belonged to another one until now. */
+    val name: String,
+    /** Where the money of that seller goes from now on, if that is another Merchant. */
+    val merchant: String?,
+)
+
+/** Null if the next payments stay as they are, or if there were none before. */
+fun Ledger.surpriseIn(before: Dated?, expense: Expense, part: Part): PartSurprise? {
+    if (unchanged(before, expense, part) != null) return null
+    val payee = payeeOf(before, expense, part) ?: return null
+    val usual = payee.merchant?.categoryId
+    return when {
+        payee.takesFrom != null -> PartSurprise(payee.bankName, payee.typed)
+        usual != null && usual != part.categoryId -> PartSurprise(payee.merchant.name, merchant = null)
+        else -> null
+    }
+}
+
+/** The Merchant that this [part] has of its own, or null if it has none or a new one. */
+fun Ledger.merchantOf(before: Dated?, expense: Expense, part: Part): Merchant? = payeeOf(before, expense, part)?.merchant
 
 /**
  * The divided [expense] with each Part at its Merchant, and what else has to be saved. A new Merchant gets the Category
@@ -41,10 +67,9 @@ fun Ledger.payParts(before: Dated?, expense: Expense, fromNowOn: Set<String>, us
         val known = this + taught // Two Parts can have the same new Merchant.
         val unchanged = known.unchanged(before, expense, part)
         if (unchanged != null) return@map part.copy(merchant = unchanged.merchant, merchantId = unchanged.merchantId)
-        if (part.merchant.isBlank()) return@map part
-        val onlyThis = known.surprisedBy(before, expense, part) != null && part.id !in fromNowOn
-        val share = expense.shareOf(part)
-        val (paid, merchants) = known.payTo(known.payeeOf(share, before = null), share, onlyThis, user, now)
+        val payee = known.payeeOf(before, expense, part) ?: return@map part
+        val onlyThis = known.surpriseIn(before, expense, part) != null && part.id !in fromNowOn
+        val (paid, merchants) = known.payTo(payee, expense.shareOf(part), onlyThis, user, now)
         taught += merchants
         part.copy(merchant = paid.merchant, merchantId = paid.merchantId)
     }
