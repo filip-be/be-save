@@ -147,6 +147,43 @@ class SuggestionsAppTest : WholeAppTest() {
         assertEquals(setOf("Alfa", "Barka"), expensesOnOtherPhone().map { it.merchant }.toSet())
     }
 
+    // @id:banks/suggestions/payment-without-a-name
+    @Test
+    fun `asks for a Merchant if the payment has no name, however sure the Category is`() {
+        otherUserAdds(payment("200.00", "").copy(merchantCategoryCode = "5541"))
+        decisionModel.knows("" to "Paliwo")
+        openTransactions()
+        screen.onNodeWithText("Accept: Paliwo").assertDoesNotExist()
+        screen.onNodeWithText("Accept 1 Suggestion").assertDoesNotExist()
+
+        tap("Perhaps: Paliwo")
+        tap("Paliwo")
+        tap("Save")
+        see("Pick a Merchant")
+        assertTrue(expensesOnOtherPhone().isEmpty())
+        addMerchant("Orlen")
+        tap("Save")
+        assertEquals("Orlen" to "paliwo", expensesOnOtherPhone().single().let { it.merchant to it.categoryId })
+    }
+
+    // @id:transactions/manual-entry/takes-the-merchants-category
+    @Test
+    fun `prefers the Category of a known Merchant, and what the User picks, to a sure Suggestion`() {
+        otherUserAdds(expense("50.00", today, "paliwo").copy(merchant = "Orlen"), payment("20.00", "Alfa"))
+        decisionModel.knows("" to "Prezenty")
+        openTransactions()
+        tap("Alfa")
+        see("Category: Prezenty")
+        tap("Merchant: Alfa")
+        tap("Orlen")
+        see("Category: Paliwo")
+        tap("Category: Paliwo")
+        tap("Hobby")
+        tap("Merchant: Orlen")
+        tap("Add “Alfa”")
+        see("Category: Hobby")
+    }
+
     // @id:banks/suggestions/proposes-to-always-ask
     @Test
     fun `proposes to always ask about a marketplace`() {

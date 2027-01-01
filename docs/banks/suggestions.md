@@ -34,11 +34,12 @@ BeSave asks it in the background after each import and sync, first about what de
 - A Suggestion is sure only if the model was right often enough with equally sure ones when it was tried on the Users' own decisions.
 - A Refund is sure only if a [refund notice](../orders/finding-orders.md) names its Expense, or if exactly one Expense at that Merchant has the same amount and no Refund yet. Each Expense is suggested for one Refund at a time.
 - An Own Transfer is sure if the Users' last decision about the same account was one, whichever way the money went then.
-- While a Review has a question to answer, its Suggestion is not sure, and the User has to open it: whether a name is a known Merchant, whether other new names belong to the same one, whether to always ask, or whether a known Merchant gets another Category.
+- While a Review has a question to answer, its Suggestion is not sure, and the User has to open it: whether a name is a known Merchant, whether other new names belong to the same one, whether to always ask, who got the money if the payment has no name, or whether a known Merchant gets another Category.
 - Money that may have come back from a shop is never sure to be an Income, because it can be a Refund of something that is not in the Ledger: money from a Merchant that fits no Expense, or from a name that may belong to a Merchant, known or new, and anything in "Inne przychody". That starter Category only means that it fits nowhere else, and the model puts nearly all refunds there.
 - That protects only as long as "Inne przychody" is active and the only Category for everything else among those for Income. If it is retired, or there is another one like it, money back from a shop can be a sure Income: with it retired and "Sprzedaż rzeczy" added, 7 of 26 made-up refunds were. So keep it active.
 - Nothing without an amount in PLN is sure.
 - A Suggestion that is no longer the same when the User accepts it, for example because another User has decided or another payment has arrived, is not saved. BeSave shows what it suggests now.
+- If BeSave is sure, the Review begins with that Category. One that a User picks counts more, and so does that of another Merchant that they pick.
 - What was bought never changes the Category of a known Merchant. It is one shop, like a supermarket, whatever it sells this time.
 - A Suggestion is worked out on the phone. The only thing that leaves it is the search in the User's own Gmail.
 - What the Users have decided comes first. BeSave suggests only what [Importing](importing.md) does not recognise.

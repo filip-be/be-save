@@ -34,6 +34,13 @@ Feature: Suggestions
       | "ZABKA POLSKA" | whether it is "Żabka"           |
       | "Shopee"       | whether to always ask about it  |
 
+  @id:banks/suggestions/payment-without-a-name
+  Scenario: BeSave does not know who got the money
+    Given a payment without a name waits for a Review, and the bank reports that it was at a petrol station
+    When I look at the list
+    Then BeSave suggests "Paliwo", but not to accept with one tap
+    And when I open it, I have to pick a Merchant
+
   @id:banks/suggestions/similar-new-names
   Scenario: Two new names that may be one Merchant
     Given payments to the new names "KINO MUZA" and "KINO MUZA BAR" wait for a Review

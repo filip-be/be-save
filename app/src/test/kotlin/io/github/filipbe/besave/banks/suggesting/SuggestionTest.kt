@@ -161,7 +161,7 @@ class SuggestionTest {
         assertTrue(ledgerOf(*nothing).suggestions().isEmpty())
 
         val card = bankTransaction("5.00", description = "Płatność kartą").copy(merchantCategoryCode = "5912")
-        assertEquals("Leki" to true, ledgerOf(card).suggestions().single().let { it.categories.first().name to it.isSure })
+        assertEquals("Nobody says who got it", "Leki" to false, ledgerOf(card).suggestions().single().let { it.categories.first().name to it.isSure })
     }
 
     // @id:banks/suggestions/own-categories
