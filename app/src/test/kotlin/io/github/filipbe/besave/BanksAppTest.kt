@@ -200,9 +200,9 @@ class BanksAppTest : WholeAppTest() {
         val iban = "PL10000000000000000000000009"
         val (zloty, euro) = listOf("PLN", "EUR").map { FakeAccount("Konto w $it", iban, it, hash = it) }
         banks.accounts["Revolut"] = listOf(zloty, euro)
-        banks.rates["EUR"] = mapOf(TODAY.minusDays(1) to "4.25")
-        zloty.payments += Payment("45.00", "Kino Muza", "1")
-        euro.payments += Payment("20.00", "Hotel", "2", currency = "EUR")
+        banks.rates["EUR"] = mapOf(yesterday to "4.25")
+        zloty.payments += Payment("45.00", "Kino Muza", "1", bookedOn = today)
+        euro.payments += Payment("20.00", "Hotel", "2", currency = "EUR", bookedOn = today)
         open()
         register()
         logInTo("Revolut")
