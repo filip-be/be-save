@@ -531,6 +531,7 @@ class TrialLogTest : WholeAppTest() {
     private fun connectBank(account: FakeAccount) {
         banks.accounts["ING"] = listOf(account)
         model.banks.register("my-application")
+        model.startOn(today.minusMonths(1))
         screen.onNodeWithContentDescription("More").performClick()
         tap("Bank Accounts")
         tap("Connect a bank")
