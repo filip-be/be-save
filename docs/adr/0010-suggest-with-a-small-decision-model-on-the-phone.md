@@ -19,7 +19,7 @@ Tried on a PC with 94 made-up names and products, and the Categories that BeSave
 | Basal Pico | smaller | 45 | 62 |
 
 - **EmbeddingGemma 2** compares texts and is far lighter, but takes food for medicine. It stays the way out if the phones are too slow.
-- **Gemini Nano**, which some phones have: its interface for decisions needs a newer version than the Users' phones have. BeSave uses it only to draft [what belongs in a Category](../categories/managing-categories.md), where it is there.
+- **Gemini Nano**, which some phones have: Google's Decisions API needs [Gemini Nano v4](https://developers.google.com/ml-kit/genai/decision/android), and so a Pixel 10 or newer among Google's phones. The Users' phones are older. It also takes at most 26 options for a question. BeSave uses Gemini Nano only to draft [what belongs in a Category](../categories/managing-categories.md), where it is there.
 - **A model in the cloud**: better answers, but the payments would go to another company, and there would be a key to protect and a bill to pay.
 - **Only rules and lists of shops**: they need no model, but know no small shop, no landlord and no product.
 
