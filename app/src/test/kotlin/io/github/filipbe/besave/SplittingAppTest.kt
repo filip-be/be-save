@@ -219,7 +219,7 @@ class SplittingAppTest : WholeAppTest() {
     // @id:transactions/splitting/joins-again
     @Test
     fun `joins the Parts and picks one Category`() {
-        otherUserAdds(order)
+        otherUserAdds(order.copy(date = today))
         open()
         openOrder()
         tap("Edit")
