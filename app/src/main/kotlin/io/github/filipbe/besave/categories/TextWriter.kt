@@ -38,5 +38,5 @@ class GeminiNano : TextWriter {
 fun promptForWhatBelongs(name: String) = """
     Kategoria wydatków w domowym budżecie: $name
     Wypisz po przecinku od 3 do 6 rodzajów sklepów, usług lub produktów, które do niej należą.
-    Pisz po polsku i małymi literami, bez zdań i bez kropki. Przykład dla kategorii Paliwo: stacje paliw, ładowanie samochodu
+    Pisz po polsku i małymi literami, bez zdań i bez kropki. Przykład dla kategorii Paliwo: stacje paliw, ładowanie samochodu, gaz do samochodu
 """.trimIndent()
