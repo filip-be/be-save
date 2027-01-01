@@ -100,3 +100,10 @@ Feature: Suggestions
     Given BeSave cannot work out Suggestions on this phone
     When I open a payment that waits for a Review
     Then I can decide it as before
+
+  @id:banks/suggestions/downloads-without-wifi
+  Scenario: Downloading the model over the mobile network
+    Given my phone has no Wi-Fi
+    When I choose to download the model
+    Then BeSave says that this may cost me money, and has not downloaded anything yet
+    And it downloads the model once I choose to do it anyway

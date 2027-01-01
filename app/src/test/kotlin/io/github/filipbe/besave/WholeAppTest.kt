@@ -45,6 +45,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -91,6 +92,9 @@ abstract class WholeAppTest {
         gmail.close()
     }
 
+    /** The phone has no Wi-Fi, and nobody answers here. */
+    private val mobileNetwork = OkHttpClient.Builder().addInterceptor { throw IOException("Nobody answers") }.build()
+
     private var starts by mutableIntStateOf(0)
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -101,7 +105,7 @@ abstract class WholeAppTest {
                     val phone = PhoneLedger(phoneFolder)
                     val mailbox = gmail.on(phoneFolder)
                     val orderSearch = OrderSearch(phoneFolder, phone, mailbox)
-                    val modelFile = ModelFile(File(phoneFolder, "model"), BASAL_MINI, Dispatchers.Unconfined) { null }
+                    val modelFile = ModelFile(File(phoneFolder, "model"), BASAL_MINI, Dispatchers.Unconfined) { mayCost -> mobileNetwork.takeIf { mayCost } }
                     BeSaveViewModel(signIn, phone, remote, banks.on(phoneFolder), mailbox, orderSearch, modelFile, decisionModel, textWriter, Dispatchers.Unconfined).also { model = it }
                 }
                 BeSaveTheme {

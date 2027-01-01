@@ -388,8 +388,8 @@ class BeSaveViewModel(
 
     // ---- The model
 
-    fun downloadModel() {
-        viewModelScope.launch { modelFile.download() }
+    fun downloadModel(mayCost: Boolean = false) {
+        viewModelScope.launch { modelFile.download(mayCost) }
     }
 
     /** Kinds of shops that may belong in a new [category], see [kindsOfShopsFor]. None as long as the model is not here. */

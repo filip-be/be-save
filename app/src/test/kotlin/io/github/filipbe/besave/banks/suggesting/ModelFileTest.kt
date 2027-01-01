@@ -37,11 +37,12 @@ class ModelFileTest {
     private val model by lazy { File(folder.root, "model") }
     private val part get() = File(model, "model.gguf.part")
     private var wifi: OkHttpClient? = OkHttpClient()
+    private val mobile = OkHttpClient()
 
     @After
     fun stop() = server.close()
 
-    private fun modelFile(source: ModelSource = this.source) = ModelFile(model, source, Dispatchers.IO) { wifi }.apply { open() }
+    private fun modelFile(source: ModelSource = this.source) = ModelFile(model, source, Dispatchers.IO) { mayCost -> if (mayCost) mobile else wifi }.apply { open() }
 
     private fun answer(bytes: ByteArray, code: Int = 200, vararg headers: Pair<String, String>) = MockResponse.Builder()
         .code(code).body(Buffer().write(bytes)).apply { headers.forEach { (name, value) -> setHeader(name, value) } }
@@ -133,6 +134,20 @@ class ModelFileTest {
         tooLarge.downloadNow()
         assertTrue(tooLarge.problem() is NoSpaceException)
         assertEquals(0, server.requestCount)
+    }
+
+    // @id:banks/suggestions/downloads-without-wifi
+    @Test
+    fun `downloads the file without Wi-Fi if the User agrees`() {
+        wifi = null
+        val file = modelFile()
+        file.downloadNow()
+        assertTrue(file.problem() is NoWifiException)
+        assertEquals(0, server.requestCount)
+
+        server.enqueue(answer(content).build())
+        runBlocking { file.download(mayCost = true) }
+        assertEquals(ModelState.Ready, file.state)
     }
 
     @Test

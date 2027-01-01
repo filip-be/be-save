@@ -300,11 +300,12 @@
     <!-- The model -->
     <string name="download_model">Download the model (%s)</string>
     <string name="download_model_rest">Download the rest (%s)</string>
+    <string name="download_model_anyway">Download anyway</string>
     <string name="delete_model">Delete the model</string>
     <string name="model_loading">Downloading: %1$s of %2$s. Keep BeSave open.</string>
     <string name="model_checking">Checking the file…</string>
     <string name="model_ready">The model is on this phone (%s).</string>
-    <string name="model_needs_wifi">BeSave downloads the model only over Wi-Fi that costs nothing extra.</string>
+    <string name="model_needs_wifi">There is no Wi-Fi that costs nothing extra. Over any other connection, the download may cost you money.</string>
     <string name="model_needs_space">There is not enough free space on this phone. The model takes %s.</string>
     <string name="model_wrong_file">What arrived was not the right file, so BeSave deleted it. Try again.</string>
     <string name="model_not_loaded">The download stopped: %s</string>

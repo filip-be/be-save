@@ -52,15 +52,15 @@ class NoSpaceException : IOException("There is not enough space on the phone")
 class WrongFileException : IOException("The file is not the right one")
 
 /**
- * The model's file on this phone. It is too large for the app itself, so it is downloaded once, only over Wi-Fi.
+ * The model's file on this phone. It is too large for the app itself, so it is downloaded once. Without free Wi-Fi, the User has to agree first.
  * There is no [file] before all of it has arrived and was checked.
  */
 class ModelFile(
     private val folder: File,
     private val source: ModelSource,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-    /** Sends requests only over Wi-Fi, or is null without one. */
-    private val overWifi: () -> OkHttpClient?,
+    /** Sends the requests. Null without free Wi-Fi, unless it `mayCost`. */
+    private val client: (mayCost: Boolean) -> OkHttpClient?,
 ) {
     val file = File(folder, "model.gguf")
     private val part = File(folder, "model.gguf.part")
@@ -75,14 +75,14 @@ class ModelFile(
         state = if (file.exists()) ModelState.Ready else ModelState.Missing(part.length())
     }
 
-    /** Goes on where the last download stopped. */
-    suspend fun download() {
+    /** Goes on where the last download stopped. It [mayCost] only if the User has agreed to that. */
+    suspend fun download(mayCost: Boolean = false) {
         if (state !is ModelState.Missing) return
         state = ModelState.Loading(part.length())
         var problem: IOException? = null
         try {
             runInterruptible(io) {
-                loadRest()
+                loadRest(mayCost)
                 state = ModelState.Checking
                 check()
             }
@@ -100,9 +100,9 @@ class ModelFile(
     }
 
     @SuppressLint("UsableSpace") // Android may free some more, but this is only to say so before a long download.
-    private fun loadRest() {
+    private fun loadRest(mayCost: Boolean) {
         if (part.length() >= source.size) return
-        val http = overWifi() ?: throw NoWifiException()
+        val http = client(mayCost) ?: throw NoWifiException()
         folder.mkdirs()
         if (folder.usableSpace < source.size - part.length()) throw NoSpaceException()
 

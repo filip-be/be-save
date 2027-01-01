@@ -162,12 +162,16 @@ class ModelAppTest : WholeAppTest() {
         seePart("ABC SP. Z O.O., email “Twoje zamówienie”")
     }
 
+    // @id:banks/suggestions/downloads-without-wifi
     @Test
-    fun `downloads the model only over Wi-Fi, and deletes it when asked`() {
+    fun `asks before it downloads the model without Wi-Fi, and deletes it when asked`() {
         open()
         openSettings()
         screen.onNodeWithText("Download the model", substring = true).performScrollTo().performClick()
-        see("BeSave downloads the model only over Wi-Fi that costs nothing extra.")
+        see("There is no Wi-Fi that costs nothing extra. Over any other connection, the download may cost you money.")
+        tap("Download anyway")
+        see("The download stopped: Nobody answers")
+        screen.onNodeWithText("Download anyway").assertDoesNotExist()
 
         haveModel()
         openAgain()

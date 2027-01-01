@@ -30,7 +30,7 @@ private const val MOST_WRONG = 0.05
 
 /** Shows how well the model works on this phone with what the Users have decided. */
 @Composable
-fun ModelTrialSection(file: ModelFile, onDownload: () -> Unit, model: DecisionModel, writer: TextWriter, ledger: Ledger) {
+fun ModelTrialSection(file: ModelFile, onDownload: (mayCost: Boolean) -> Unit, model: DecisionModel, writer: TextWriter, ledger: Ledger) {
     val trial = viewModel { ModelTrial(model) }
 
     Text(stringResource(R.string.model_trial), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.labelLarge)

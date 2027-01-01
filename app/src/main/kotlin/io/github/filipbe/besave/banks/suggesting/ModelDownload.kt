@@ -17,7 +17,7 @@ import java.io.IOException
 
 /** Lets the User get the model, and delete it again. */
 @Composable
-fun ModelDownload(model: ModelFile, onDownload: () -> Unit) {
+fun ModelDownload(model: ModelFile, onDownload: (mayCost: Boolean) -> Unit) {
     val context = LocalContext.current
     fun size(bytes: Long) = formatShortFileSize(context, bytes)
 
@@ -25,12 +25,13 @@ fun ModelDownload(model: ModelFile, onDownload: () -> Unit) {
         is ModelState.Missing -> {
             state.problem?.let { Text(describe(it, size(model.size)), color = MaterialTheme.colorScheme.error) }
             FlowRow {
-                Button(onDownload) {
+                Button({ onDownload(false) }) {
                     Text(
                         if (state.loaded == 0L) stringResource(R.string.download_model, size(model.size))
                         else stringResource(R.string.download_model_rest, size(model.size - state.loaded))
                     )
                 }
+                if (state.problem is NoWifiException) TextButton({ onDownload(true) }) { Text(stringResource(R.string.download_model_anyway)) }
                 if (state.loaded > 0) DeleteButton(model)
             }
         }

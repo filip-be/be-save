@@ -41,6 +41,7 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<BeSaveViewModel> {
@@ -92,7 +93,7 @@ private fun beSaveViewModel(context: Context): BeSaveViewModel {
     val banks = banks(context.filesDir)
     val gmail = Gmail(context.filesDir, GoogleGmailAccess(context), "https://gmail.googleapis.com".toHttpUrl())
     val orderSearch = OrderSearch(context.filesDir, phone, gmail)
-    val modelFile = ModelFile(File(context.filesDir, "model"), BASAL_MINI) { clientOverWifi(context) }
+    val modelFile = ModelFile(File(context.filesDir, "model"), BASAL_MINI) { mayCost -> if (mayCost) OkHttpClient() else clientOverWifi(context) }
     val model = LlamaModel(modelFile.file)
     if (BuildConfig.DEBUG) {
         return BeSaveViewModel(DebugSignIn(), phone, LocalFolder(File(context.filesDir, "remote")), banks, gmail, orderSearch, modelFile, model, GeminiNano())
