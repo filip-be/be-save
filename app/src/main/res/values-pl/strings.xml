@@ -287,4 +287,15 @@
     <string name="theme_light">Jasny</string>
     <string name="theme_dark">Ciemny</string>
     <string name="same_as_phone">Systemowy</string>
+    <string name="gmail">Gmail</string>
+    <string name="gmail_why">E-maile często mówią, kto dostał płatność internetową i za co. Google zapyta, czy BeSave może czytać całą Twoją pocztę, ale BeSave szuka w niej tylko kwot tego, co czeka na sprawdzenie.</string>
+    <string name="connect_gmail">Połącz Gmail</string>
+    <string name="gmail_connected">Twój Gmail jest połączony.</string>
+    <string name="gmail_not_checked">Nie udało się sprawdzić, czy Twój Gmail jest nadal połączony: %s</string>
+    <string name="gmail_ended">Google zakończył zgodę na czytanie Twojego Gmaila.</string>
+    <string name="allow_again">Zezwól ponownie</string>
+    <string name="disconnect_gmail">Odłącz Gmail</string>
+    <string name="gmail_not_connected">Gmail nie został połączony.</string>
+    <string name="gmail_not_connected_because">Gmail nie został połączony: %s</string>
+    <string name="gmail_not_ended_at_google">BeSave nie czyta już Twojego Gmaila, ale zgoda w Google pozostała (%s). Możesz ją usunąć na swoim koncie Google, w połączeniach z innymi aplikacjami.</string>
 </resources>

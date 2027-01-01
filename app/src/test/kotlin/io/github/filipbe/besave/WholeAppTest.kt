@@ -68,6 +68,7 @@ abstract class WholeAppTest {
     protected val lock = AppLock { now }
 
     protected val banks = FakeBanks()
+    protected val gmail = FakeGmail()
     protected lateinit var model: BeSaveViewModel
 
     /** The page that the app opened last. */
@@ -79,7 +80,10 @@ abstract class WholeAppTest {
     }
 
     @After
-    fun closeBanks() = banks.close()
+    fun closeServers() {
+        banks.close()
+        gmail.close()
+    }
 
     private var starts by mutableIntStateOf(0)
 
@@ -88,8 +92,9 @@ abstract class WholeAppTest {
         screen.setContent {
             key(starts) {
                 val model = remember {
-                    BeSaveViewModel(signIn, PhoneLedger(phoneFolder), remote, banks.on(phoneFolder), Dispatchers.Unconfined)
-                        .also { model = it }
+                    BeSaveViewModel(
+                        signIn, PhoneLedger(phoneFolder), remote, banks.on(phoneFolder), gmail.on(phoneFolder), Dispatchers.Unconfined,
+                    ).also { model = it }
                 }
                 BeSaveTheme {
                     // Android animates ripples in real time, which would make each screenshot different.

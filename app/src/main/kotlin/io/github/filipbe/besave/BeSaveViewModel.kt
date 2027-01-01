@@ -1,6 +1,8 @@
 package io.github.filipbe.besave
 
 import android.app.Activity
+import android.app.PendingIntent
+import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +30,9 @@ import io.github.filipbe.besave.ledger.RemoteFiles
 import io.github.filipbe.besave.ledger.UpdateNeededException
 import io.github.filipbe.besave.ledger.syncing.SyncState
 import io.github.filipbe.besave.ledger.syncing.sync
+import io.github.filipbe.besave.orders.Gmail
+import io.github.filipbe.besave.orders.GmailProblem
+import io.github.filipbe.besave.orders.GmailState
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -43,12 +48,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Connects the sign-in, the Ledger on this phone, the remote files and the banks. */
+/** Connects the sign-in, the Ledger on this phone, the remote files, the banks and Gmail. */
 class BeSaveViewModel(
     private val signIn: SignIn,
     private val phone: PhoneLedger,
     private val remote: RemoteFiles,
     val banks: Banks,
+    val gmail: Gmail,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
@@ -84,11 +90,22 @@ class BeSaveViewModel(
     private val bankScope = viewModelScope + SupervisorJob(viewModelScope.coroutineContext.job)
     private val withBanks = Mutex()
 
+    /** Whether BeSave asks Google about the permission to read Gmail right now. */
+    var askingGoogle by mutableStateOf(false)
+        private set
+
+    /** Why connecting, checking or disconnecting Gmail did not work, or null if it did. */
+    var gmailProblem by mutableStateOf<GmailProblem?>(null)
+        private set
+
+    private val withGmail = Mutex()
+
     init {
         viewModelScope.launch {
             withContext(io) {
                 phone.open()
                 banks.open()
+                gmail.open()
             }
             enterAs { signIn.currentUser() }
         }
@@ -109,17 +126,23 @@ class BeSaveViewModel(
         }
     }
 
-    /** Ends the Bank Connections and removes the Ledger from the phone, including changes that have not synced. */
+    /** Ends the Bank Connections and the one to Gmail, and removes the Ledger from the phone, including changes that have not synced. */
     fun signOut() {
         // Hides the Ledger at once, so that nobody adds to it while a slow sync ends.
         signInState = SignInState.Loading
         viewModelScope.launch {
             bankScope.coroutineContext.job.children.forEach { it.cancelAndJoin() }
             bankProblem = null
+            gmailProblem = null
             syncing.withLock {
                 withContext(io) {
                     phone.clear()
                     banks.disconnect()
+                }
+                try {
+                    gmail.disconnect()
+                } catch (_: IOException) {
+                    // The User can still end the permission in their Google Account.
                 }
                 signInState = try {
                     signIn.signOut()
@@ -250,6 +273,39 @@ class BeSaveViewModel(
                     work()
                 } finally {
                     reachingBanks = false
+                }
+            }
+        }
+    }
+
+    // ---- Gmail
+
+    /** Opens Google's page where the User allows BeSave to read Gmail, unless Google has nothing to ask. */
+    fun connectGmail(openPage: (PendingIntent) -> Unit) = askGoogle(GmailProblem::NotConnected) { gmail.connect()?.let(openPage) }
+
+    /** Takes the User back from Google's page. */
+    fun finishConnectingGmail(answer: Intent?) = askGoogle(GmailProblem::NotConnected) {
+        if (!gmail.finishConnecting(answer)) gmailProblem = GmailProblem.NotConnected()
+    }
+
+    fun disconnectGmail() = askGoogle(GmailProblem::NotEndedAtGoogle) { gmail.disconnect() }
+
+    /** Finds out whether a connected Gmail still answers. */
+    fun checkGmail() {
+        if (gmail.state != GmailState.NotConnected) askGoogle(GmailProblem::NotChecked) { gmail.check() }
+    }
+
+    private fun askGoogle(problem: (IOException) -> GmailProblem, work: suspend () -> Unit) {
+        viewModelScope.launch {
+            withGmail.withLock {
+                askingGoogle = true
+                gmailProblem = null
+                try {
+                    work()
+                } catch (e: IOException) {
+                    gmailProblem = problem(e)
+                } finally {
+                    askingGoogle = false
                 }
             }
         }

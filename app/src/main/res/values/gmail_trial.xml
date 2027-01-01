@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only for the trial of Gmail, which goes away once BeSave finds Orders. -->
+<resources>
+    <string name="gmail_trial">Trial</string>
+    <string name="gmail_trial_why">BeSave looks for the emails about everything that waits for a Review, but for now it only counts them and saves nothing. With many payments, this can take more than ten minutes. Keep BeSave open.</string>
+    <string name="gmail_trial_search">Count the emails</string>
+    <string name="gmail_trial_go_on">Go on</string>
+    <string name="gmail_trial_stopped">The search stopped: %s</string>
+    <plurals name="gmail_trial_searched">
+        <item quantity="one">Searched for %1$d of %2$d payment. Day 0 is the day of the payment.</item>
+        <item quantity="other">Searched for %1$d of %2$d payments. Day 0 is the day of the payment.</item>
+    </plurals>
+    <string name="gmail_trial_others">All others</string>
+    <string name="gmail_trial_out">money out</string>
+    <string name="gmail_trial_in">money in</string>
+    <string name="gmail_trial_counts">Payments by their emails from day %1$s to %2$s\nNone: %3$d · One: %4$d · Several: %5$d</string>
+    <string name="gmail_trial_by_day">All emails from day %1$s to %2$s, as day: emails\n%3$s</string>
+    <string name="gmail_trial_from_others">Not counted, from other senders named %1$s: %2$d</string>
+</resources>
