@@ -969,6 +969,21 @@ class BanksAppTest : WholeAppTest() {
         assertEquals(3, ledgerOnOtherPhone().ownTransfers.size)
     }
 
+    // @id:transactions/income/takes-the-payers-category
+    @Test
+    fun `picks a known Payer for a new name at the bank`() {
+        otherUserAdds(income("1.00", yesterday, payer = "Pracodawca"), *threeTo("PRACA SP Z O O", Direction.In))
+        open()
+        tap("Transactions")
+        tap("PRACA SP Z O O")
+        tap("Payer: PRACA SP Z O O")
+        tap("Pracodawca")
+        see("Category: Wynagrodzenie")
+        tap("Save")
+
+        assertEquals(List(4) { "Pracodawca" to "wynagrodzenie" }, incomesOnOtherPhone().map { it.payer to it.categoryId })
+    }
+
     // @id:banks/reviewing/similar-names-together
     @Test
     fun `gives a new Merchant the similar names that the User ticks`() {

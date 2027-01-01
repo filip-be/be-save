@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,11 +39,11 @@ import io.github.filipbe.besave.transactions.CategoryField
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.MerchantMissing
 import io.github.filipbe.besave.transactions.Direction
-import io.github.filipbe.besave.transactions.NameField
 import io.github.filipbe.besave.transactions.Transaction
 import io.github.filipbe.besave.transactions.income.IncomeDraft
+import io.github.filipbe.besave.transactions.income.PayerField
 import io.github.filipbe.besave.transactions.income.newIncome
-import io.github.filipbe.besave.transactions.income.suggestedPayers
+import io.github.filipbe.besave.transactions.income.usualCategoryIdOf
 import io.github.filipbe.besave.transactions.manualentry.ExpenseDraft
 import io.github.filipbe.besave.transactions.manualentry.newExpense
 import java.time.Instant
@@ -78,7 +77,7 @@ fun JointReviewScreen(
     var tried by rememberSaveable { mutableStateOf(false) }
 
     val isExpense = decision == Decision.Expense
-    val categoryId = pickedCategoryId ?: ledger.usualCategoryId(merchantId)
+    val categoryId = pickedCategoryId ?: if (isExpense) ledger.usualCategoryId(merchantId) else ledger.usualCategoryIdOf(name)
     val known = merchantId?.let(ledger::merchant)
     val asks = isNewMerchant && (known?.alwaysAsk ?: alwaysAsk)
     val bankTransactions = review.bankTransactions + similar.filter { isExpense && it.id in ticked }.flatMap { it.bankTransactions }
@@ -110,6 +109,7 @@ fun JointReviewScreen(
                         merchantId = id
                     }
                 }
+                if (decision == Decision.Income) PayerField(ledger, name, problem = null, newName = review.name) { name = it }
                 if (!asks && decision != Decision.OwnTransfer) {
                     CategoryField(
                         ledger = ledger,
@@ -119,10 +119,6 @@ fun JointReviewScreen(
                         problem = CategoryMissing.takeIf { tried && it in problems },
                         onSaveCategory = onSaveCategory,
                     ) { pickedCategoryId = it }
-                }
-                if (decision == Decision.Income) {
-                    val suggestions = remember(ledger, name) { ledger.suggestedPayers(name) }
-                    NameField(stringResource(R.string.payer), name, suggestions) { name = it }
                 }
                 if (isNewMerchant) {
                     if (known == null) AlwaysAskSwitch(alwaysAsk) { alwaysAsk = it } else if (asks) Text(stringResource(R.string.always_ask_why))
