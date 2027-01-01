@@ -186,7 +186,7 @@ private fun CategoryChoices(
     }
 }
 
-/** A Merchant or a Payer. Shows [suggestions] while the User types, but takes any name. */
+/** A Payer, or the other side of an Own Transfer. Shows [suggestions] while the User types, but takes any name. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NameField(label: String, name: String, suggestions: List<String>, onChange: (String) -> Unit) {
@@ -250,5 +250,6 @@ private fun describe(problem: Problem) = when (problem) {
     DateProblem.InFuture -> stringResource(R.string.date_in_future)
     is DateProblem.AfterRefund -> stringResource(R.string.date_after_refund, problem.date.format())
     is DateProblem.BeforeExpense -> stringResource(R.string.date_before_expense, problem.date.format())
+    MerchantMissing -> stringResource(R.string.merchant_missing)
     CategoryMissing -> stringResource(R.string.category_missing)
 }

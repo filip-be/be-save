@@ -9,7 +9,6 @@ import io.github.filipbe.besave.transactions.Income
 import io.github.filipbe.besave.transactions.Problem
 import io.github.filipbe.besave.transactions.amountProblem
 import io.github.filipbe.besave.transactions.parseAmount
-import io.github.filipbe.besave.transactions.suggestedNames
 import io.github.filipbe.besave.transactions.toLedgerAmount
 import java.io.Serializable
 import java.time.Instant
@@ -27,7 +26,19 @@ data class IncomeDraft(
 
 fun Income.toDraft() = IncomeDraft(amountPLN.toPlainString(), date, categoryId, payer, note)
 
-fun Ledger.suggestedPayers(typed: String) = suggestedNames(incomes.values.map { it.payer }, typed)
+/**
+ * The Payers whose names contain what the User [typed], the most used first.
+ * Names that differ only in case count as one, which gets its most used spelling.
+ */
+fun Ledger.suggestedPayers(typed: String): List<String> {
+    if (typed.isBlank()) return emptyList()
+    return incomes.values.map { it.payer }
+        .filter { it.contains(typed.trim(), ignoreCase = true) }
+        .groupBy { it.lowercase() }.values
+        .sortedByDescending { it.size }
+        .take(5)
+        .map { spellings -> spellings.groupingBy { it }.eachCount().maxBy { it.value }.key }
+}
 
 /** Everything that keeps an Income from being saved. */
 fun problemsWith(draft: IncomeDraft, today: LocalDate): List<Problem> = listOfNotNull(

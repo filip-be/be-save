@@ -818,6 +818,23 @@ class BanksAppTest : WholeAppTest() {
         screen.onAllNodesWithText("200.00 PLN").assertCountEquals(2) // The total and the group.
     }
 
+    // @id:transactions/manual-entry/needs-a-merchant
+    @Test
+    fun `asks for a Merchant of a payment without a name`() {
+        otherUserAdds(bankTransaction("45.00", day = yesterday))
+        open()
+        tap("Transactions")
+        tap("45.00 PLN")
+        pickCategory("Wyjścia")
+        tap("Save")
+        see("Pick a Merchant")
+        assertTrue(expensesOnOtherPhone().isEmpty())
+
+        addMerchant("Kino Muza")
+        tap("Save")
+        assertEquals("Kino Muza", expensesOnOtherPhone().single().merchant)
+    }
+
     // @id:banks/reviewing/decides-all-with-the-same-name
     @Test
     fun `says how many others a Review decides`() {
@@ -840,7 +857,7 @@ class BanksAppTest : WholeAppTest() {
         open()
         tap("Transactions")
         tap("7.00 PLN")
-        giveHobbyAndChangeOnlyUbrania()
+        giveHobbyAndChangeOnlyUbrania(before = "Category: Ubrania")
     }
 
     // @id:banks/reviewing/changes-others-if-asked
@@ -1027,7 +1044,7 @@ class BanksAppTest : WholeAppTest() {
         )
     }
 
-    private fun giveHobbyAndChangeOnlyUbrania(before: String = "Category") {
+    private fun giveHobbyAndChangeOnlyUbrania(before: String) {
         tap(before)
         tap("Hobby")
         tap("Save")

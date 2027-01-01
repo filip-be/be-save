@@ -61,10 +61,12 @@ class DocsScreenshots : WholeAppTest() {
 
         tap("Add Expense")
         fill("Amount in PLN", "42.50")
-        tap("Category")
-        shoot("transactions/manual-entry-category")
-        tap("Zakupy spożywcze")
+        tap("Merchant")
+        shoot("transactions/manual-entry-merchant")
+        tap("Biedronka")
         shoot("transactions/manual-entry")
+        tap("Category: Zakupy spożywcze")
+        shoot("transactions/manual-entry-category")
     }
 
     @Test
@@ -175,8 +177,11 @@ class DocsScreenshots : WholeAppTest() {
 
         tap("Transactions")
         tap("BIEDRONKA 5 POZNAŃ")
-        tap("Biedronka")
         shoot("merchants/managing-merchants-similar")
+        tap("Biedronka")
+        shoot("merchants/managing-merchants-same")
+        tap("Someone else")
+        shoot("merchants/managing-merchants-someone-else")
     }
 
     @Test
@@ -220,7 +225,11 @@ class DocsScreenshots : WholeAppTest() {
         otherUserAdds(*decemberTransactions)
         open()
         remote.failure = NoConnectionException(Exception())
-        addExpense("42.50")
+        tap("Add Expense")
+        fill("Amount in PLN", "42.50")
+        pickMerchant("Orlen")
+        tap("Save")
+        tap("Transactions")
         shoot("ledger/syncing")
     }
 
@@ -247,8 +256,8 @@ class DocsScreenshots : WholeAppTest() {
     private val salary = income("3400.00", TODAY.withDayOfMonth(10), payer = "Pracodawca")
 
     private val decemberTransactions = arrayOf(
-        shopping("1850.00", 1, "czynsz"),
-        shopping("89.00", 3, "internet-i-telefon"),
+        shopping("1850.00", 1, "czynsz", "Wynajem Zmyślony"),
+        shopping("89.00", 3, "internet-i-telefon", "Telefony Zmyślone"),
         jacket,
         refund("90.00", of = jacket, date = TODAY.withDayOfMonth(12)),
         shopping("212.35", 8, "paliwo", "Orlen"),
@@ -275,7 +284,7 @@ class DocsScreenshots : WholeAppTest() {
         listOf(expense("${1900 + it * 137 % 600}.00", date, "czynsz"), income("3400.00", date))
     }.toTypedArray()
 
-    private fun shopping(amount: String, day: Int, categoryId: String, merchant: String = "", by: String = "Anna"): Expense {
+    private fun shopping(amount: String, day: Int, categoryId: String, merchant: String, by: String = "Anna"): Expense {
         val date = TODAY.withDayOfMonth(day)
         return expense(amount, date, categoryId, by, savedAt = date.atTime(17, 30).toInstant(ZoneOffset.UTC)).copy(merchant = merchant)
     }

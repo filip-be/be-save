@@ -28,4 +28,6 @@ sealed interface DateProblem : Problem {
     data class BeforeExpense(val date: LocalDate) : DateProblem
 }
 
+data object MerchantMissing : Problem
+
 data object CategoryMissing : Problem

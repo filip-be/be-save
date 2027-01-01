@@ -414,7 +414,7 @@ private fun titleOf(screen: Screen, ledger: Ledger) = stringResource(
         Screen.Transactions -> R.string.transactions
         Screen.Categories -> R.string.categories
         Screen.Merchants -> R.string.merchants
-        is Screen.OneMerchant -> R.string.merchant_title
+        is Screen.OneMerchant -> R.string.merchant
         is Screen.OneTransaction -> when (screen.id) {
             in ledger.refunds -> R.string.refund
             in ledger.incomes -> R.string.income

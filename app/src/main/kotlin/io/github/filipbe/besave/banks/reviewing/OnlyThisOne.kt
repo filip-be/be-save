@@ -10,6 +10,7 @@ import io.github.filipbe.besave.ledger.ledgerWith
 import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledger.nextSavedAt
 import io.github.filipbe.besave.merchants.alwaysAsks
+import io.github.filipbe.besave.merchants.merchant
 import io.github.filipbe.besave.merchants.merchantNamed
 import io.github.filipbe.besave.merchants.merchantOf
 import io.github.filipbe.besave.merchants.payeeOf
@@ -58,11 +59,15 @@ private fun Ledger.nameOf(before: Dated?, decision: Transaction) = bankTransacti
 
 /** Whether an edit leaves alone what BeSave could learn from. */
 fun Ledger.keeps(before: Dated?, decision: Transaction): Boolean = when (decision) {
-    is Expense -> before is Expense && before.categoryId == decision.categoryId && otherSideOf(before) == decision.merchant
+    is Expense -> before is Expense && before.categoryId == decision.categoryId && isAtSameMerchant(before, decision)
     is Income -> before is Income && before.categoryId == decision.categoryId
     is Refund -> before is Refund
     is OwnTransfer -> before is OwnTransfer
 }
+
+/** Two Merchants can be called the same, and a new one has no id yet. */
+private fun Ledger.isAtSameMerchant(before: Expense, decision: Expense) =
+    otherSideOf(before) == decision.merchant && (decision.merchantId == null || merchant(decision.merchantId) == merchantOf(before))
 
 /** Whether BeSave would have made something else of it. */
 fun Ledger.isUnusual(before: Dated?, decision: Transaction): Boolean {

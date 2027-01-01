@@ -69,22 +69,14 @@ class ManagingMerchantsTest {
         val payments = listOf("10.00", "20.00").map { bankTransaction(it, "ZABKA POLSKA") }
         val before = ledgerOf().paidTo("Zabka", "zakupy-spozywcze") + ledgerWith(payments)
         val merchant = before.called("Zabka")
-        val present = paid("Zabka", "prezenty")
 
-        val agreed = present.copy(merchantId = merchant.id)
+        val agreed = paid("Zabka", "prezenty").copy(merchantId = merchant.id)
         val question = before.questionAbout(payments[0], agreed, NOON)!!
         assertEquals(listOf("Zabka", "Prezenty", null), listOf(question.name, question.category?.name, question.merchant))
         val joined = before.decided(payments[0], agreed, onlyThis = true)
         assertEquals("Zabka" to "prezenty", joined.at(payments[0].id))
         assertEquals("Zabka" to "zakupy-spozywcze", joined.at(payments[1].id))
         assertEquals("Zabka" to "zakupy-spozywcze", joined.next("ZABKA POLSKA"))
-
-        // Without that answer, the question is about both, and so is "only this one".
-        val typed = before.questionAbout(payments[0], present, NOON)!!
-        assertEquals(listOf("ZABKA POLSKA", "Prezenty", "Zabka"), listOf(typed.name, typed.category?.name, typed.merchant))
-        val once = before.decided(payments[0], present, onlyThis = true)
-        assertTrue(once.isNewName("ZABKA POLSKA"))
-        assertEquals(setOf(payments[1].id), once.toReview.keys)
     }
 
     // @id:merchants/managing-merchants/keeps-a-similar-name-apart
@@ -117,6 +109,20 @@ class ManagingMerchantsTest {
         for ((one, other) in listOf("Lidl Sp. z o.o." to "Orlen Sp. z o.o.", "123" to "123", "" to "", "Kino Muza" to "Muzeum", "A 1" to "A 2")) {
             assertFalse("$one, $other", isSimilarName(one, other))
         }
+    }
+
+    @Test
+    fun `finds Merchants by their names at the banks, and adds no name that is taken`() {
+        val payment = bankTransaction("10.00", "JMP 12")
+        val ledger = ledgerOf(payment).decided(payment, paid("Biedronka", "zakupy-spozywcze"))
+        for (typed in listOf("dronk", "jmp", "JMP 12")) assertEquals(typed, "Biedronka", ledger.findMerchants(typed).single().name)
+
+        val canAdd = mapOf("Lidl" to true, "biedronka " to false, "jmp 12" to false, "JMP" to true, " " to false, "allegro" to false, "Allegro Nowak" to true)
+        for ((name, expected) in canAdd) assertEquals(name, expected, ledger.canAddMerchant(name))
+        // Once a User has changed a service, a longer name is the service itself, which the search then finds.
+        val changed = ledger + ledger.editMerchant(ledger.called("Allegro"), "Targ", null, alwaysAsk = true, "Anna", NOON)
+        assertFalse(changed.canAddMerchant("Allegro Nowak"))
+        assertEquals("Targ", changed.findMerchants("Allegro Nowak").single().name)
     }
 
     // ---- Only this one, or from now on
@@ -224,6 +230,33 @@ class ManagingMerchantsTest {
         assertEquals(null, fromNowOn.questionAbout(asTransfer, ownTransfer(), NOON)!!.category)
         assertEquals("Kantor" to "inne", fromNowOn.decided(asTransfer, ownTransfer(), NOON.plusSeconds(1), onlyThis = true).next("Kantor"))
         assertTrue(fromNowOn.decided(asTransfer, ownTransfer(), NOON.plusSeconds(1)).recognised("Kantor") is OwnTransfer)
+    }
+
+    @Test
+    fun `gives the name of an Own Transfer to a known Merchant only from now on`() {
+        val payment = bankTransaction("100.00", "Kantor")
+        val ledger = ledgerOf(payment).paidTo("Warzywniak", "zakupy-spozywcze").decided(payment, ownTransfer(), NOON.minusSeconds(9))
+        val before = ledger.ownTransfers.getValue(payment.id)
+        val moved = paid("Warzywniak", "zakupy-spozywcze").copy(merchantId = ledger.called("Warzywniak").id)
+        val question = ledger.questionAbout(before, moved, NOON)!!
+        assertEquals(listOf("Kantor", "Warzywniak"), listOf(question.name, question.merchant))
+
+        val once = ledger.decided(before, moved, onlyThis = true)
+        assertTrue(once.isNewName("Kantor"))
+        assertTrue(once.recognised("Kantor") is OwnTransfer)
+        assertEquals("Warzywniak" to "zakupy-spozywcze", ledger.decided(before, moved).next("Kantor"))
+    }
+
+    @Test
+    fun `tells two Merchants apart that are called the same`() {
+        val payment = bankTransaction("10.00", "Orlen")
+        val before = ledgerOf(payment).paidTo("PKN 7", "paliwo").let { it + it.editMerchant(it.called("PKN 7"), "Orlen", "paliwo", false, "Anna", NOON) }
+        val known = before.called("Orlen")
+        val apart = before.decided(payment, paid("Orlen", "paliwo"))
+        val moved = paid("Orlen", "paliwo").copy(merchantId = known.id)
+
+        val joined = apart.decided(apart.expenses.getValue(payment.id), moved, NOON.plusSeconds(1))
+        assertEquals(listOf(known.id, known.id), listOf(joined.merchantOf(joined.expenses.getValue(payment.id)), joined.merchantNamed("Orlen")).map { it?.id })
     }
 
     @Test

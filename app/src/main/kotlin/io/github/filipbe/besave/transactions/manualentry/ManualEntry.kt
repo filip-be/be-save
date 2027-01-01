@@ -3,16 +3,18 @@ package io.github.filipbe.besave.transactions.manualentry
 import io.github.filipbe.besave.ledger.Ledger
 import io.github.filipbe.besave.ledger.newId
 import io.github.filipbe.besave.ledger.nextSavedAt
+import io.github.filipbe.besave.merchants.merchant
 import io.github.filipbe.besave.merchants.merchantNameOf
+import io.github.filipbe.besave.merchants.merchantOf
 import io.github.filipbe.besave.transactions.AmountProblem
 import io.github.filipbe.besave.transactions.CategoryMissing
 import io.github.filipbe.besave.transactions.DateProblem
 import io.github.filipbe.besave.transactions.Expense
+import io.github.filipbe.besave.transactions.MerchantMissing
 import io.github.filipbe.besave.transactions.Problem
 import io.github.filipbe.besave.transactions.amountProblem
 import io.github.filipbe.besave.transactions.parseAmount
 import io.github.filipbe.besave.transactions.refunds.refundsOf
-import io.github.filipbe.besave.transactions.suggestedNames
 import io.github.filipbe.besave.transactions.toLedgerAmount
 import io.github.filipbe.besave.transactions.total
 import java.io.Serializable
@@ -25,20 +27,28 @@ data class ExpenseDraft(
     val amount: String = "",
     val date: LocalDate,
     val categoryId: String? = null,
+    /** Empty if the User has picked none yet. */
     val merchant: String = "",
     val note: String = "",
+    /** Null if [merchant] is a new one. */
+    val merchantId: String? = null,
 ) : Serializable
 
 /** With what its Merchant is called now. */
 fun Ledger.toDraft(expense: Expense) =
-    ExpenseDraft(expense.amountPLN.toPlainString(), expense.date, expense.categoryId, merchantNameOf(expense), expense.note)
+    ExpenseDraft(expense.amountPLN.toPlainString(), expense.date, expense.categoryId, merchantNameOf(expense), expense.note, merchantOf(expense)?.id)
 
-fun Ledger.suggestedMerchants(typed: String) = suggestedNames(expenses.values.map(::merchantNameOf), typed)
+/** As long as the User has picked no Category, it is the one of the Merchant. */
+fun Ledger.withUsualCategory(draft: ExpenseDraft): ExpenseDraft {
+    val usual = draft.merchantId?.let(::merchant)?.categoryId?.takeIf { categories[it]?.retired == false }
+    return draft.copy(categoryId = draft.categoryId ?: usual)
+}
 
 /** Everything that keeps a new Expense, or an edit of [edited], from being saved. */
 fun Ledger.problemsWith(draft: ExpenseDraft, edited: Expense?, today: LocalDate): List<Problem> = listOfNotNull(
     amountProblem(draft, edited),
     dateProblem(draft, edited, today),
+    MerchantMissing.takeIf { draft.merchant.isBlank() },
     CategoryMissing.takeIf { draft.categoryId == null },
 )
 
@@ -79,6 +89,7 @@ fun newExpense(draft: ExpenseDraft, user: String, now: Instant): Expense {
         savedBy = user,
         savedAt = addedAt,
         deleted = false,
+        merchantId = draft.merchantId,
     )
 }
 

@@ -6,7 +6,7 @@ Banks write the same shop in many ways, and each new spelling would be one more 
 
 A Merchant has a name that the Users choose, the names that banks use for it, and a Category for its next payments.
 
-The [Review](../banks/reviewing.md) of a new name makes it a Merchant with a Category, for all its payments. If BeSave knows a Merchant with a similar name, the Review asks whether it is the same one. If the User agrees, the new name belongs to that Merchant for good, and its payments get the Merchant's Category, even if this one gets another. Other new names that look similar are offered in the same Review, so that all of them can be joined at once.
+The [Review](../banks/reviewing.md) of a new name makes it a Merchant with a Category, for all its payments. If BeSave knows a Merchant with a similar name, the Review asks whether it is the same one, and begins without a Merchant until the User answers. If the User agrees, the new name belongs to that Merchant for good, and its payments get the Merchant's Category, even if this one gets another. If it is someone else, the new name becomes a Merchant of its own, unless the User picks or adds another one. Other new names that look similar are offered in the same Review, so that all of them can be joined at once.
 
 A seller on a marketplace is a Merchant like any other, with one Category whatever it sells.
 
@@ -18,14 +18,18 @@ Some names do not say what was bought, such as Allegro or PayU. Their Merchants 
 
 <img src="managing-merchants-list.png" width="260" alt="All Merchants with their Categories, and Allegro, which always asks">
 <img src="managing-merchants.png" width="260" alt="A Merchant with its Category and its names at the bank">
-<img src="managing-merchants-similar.png" width="260" alt="A Review asks whether a new name is Biedronka, and gets its Category">
+<img src="managing-merchants-similar.png" width="260" alt="A Review asks whether a new name is Biedronka">
+<img src="managing-merchants-same.png" width="260" alt="The User has picked Biedronka, which gives its Category">
+<img src="managing-merchants-someone-else.png" width="260" alt="The User has said that it is someone else, so the new name is the Merchant">
 
 ## Rules
 
 - All Users share the Merchants.
 - A name belongs to one Merchant, whatever its case. If Users put it into different ones while offline, the later decision counts.
 - BeSave never joins names by itself.
-- A Merchant is renamed only in the list of Merchants. In a Review or an edit, a User picks a Merchant or adds one.
+- Every new Expense has a Merchant.
+- A Merchant is renamed only in the list of Merchants. In a Review, an edit or a new Expense, a User picks a Merchant or adds one, see [Manual entry](../transactions/manual-entry.md).
+- A Merchant that a User picks for a new name gets that name for good, whether BeSave asked about it or not.
 - A name that was taken out belongs to nobody, and what was decided about it before no longer counts. So its next payment waits for a Review.
 - "Only this one" does not undo what was decided before. The next payments still follow that.
 - The list leaves out Merchants that were joined with another one.

@@ -50,7 +50,12 @@ class IncomesTest {
     }
 
     @Test
-    fun `suggests known Payers`() {
-        assertEquals(listOf("Pracodawca"), ledgerOf(income("1.00", payer = "Pracodawca")).suggestedPayers("prac"))
+    fun `suggests each known Payer once, the most used first`() {
+        val payers = listOf("Praca dorywcza", "pracodawca", "Pracodawca", "Pracodawca", "Bank", "")
+        val ledger = ledgerOf(*payers.map { income("1.00", payer = it) }.toTypedArray())
+
+        for (typed in listOf("prac", " PRAC ")) assertEquals(listOf("Pracodawca", "Praca dorywcza"), ledger.suggestedPayers(typed))
+        assertEquals(emptyList<String>(), ledger.suggestedPayers("Urząd"))
+        assertEquals("Nothing typed yet", emptyList<String>(), ledger.suggestedPayers(" "))
     }
 }

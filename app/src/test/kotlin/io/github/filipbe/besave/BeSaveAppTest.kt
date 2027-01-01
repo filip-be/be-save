@@ -37,20 +37,21 @@ class BeSaveAppTest : WholeAppTest() {
 
     // @id:transactions/manual-entry/adds-an-expense-quickly
     @Test
-    fun `adds an Expense with only an amount and a Category`() {
+    fun `adds an Expense with only an amount and a known Merchant`() {
+        otherUserAdds(expense("50.00", yesterday, "zakupy-spozywcze").copy(merchant = "Biedronka"))
         open()
 
         tap("Add Expense")
         fill("Amount in PLN", "42,50")
-        pickCategory("Zakupy spożywcze")
+        pickMerchant("Biedronka")
         tap("Save")
 
         tap("Transactions")
         see("Zakupy spożywcze")
-        see(today.format())
+        see("${today.format()} · Biedronka")
         tap("42.50 PLN")
         seePart("Anna added it on")
-        assertEquals(1, expensesOnOtherPhone().size)
+        assertEquals(List(2) { "Biedronka" to "zakupy-spozywcze" }, expensesOnOtherPhone().map { it.merchant to it.categoryId })
     }
 
     // @id:transactions/manual-entry/records-details
@@ -60,9 +61,9 @@ class BeSaveAppTest : WholeAppTest() {
 
         tap("Add Expense")
         fill("Amount in PLN", "120")
+        addMerchant("Orlen")
         pickCategory("Paliwo")
         pickDate(today, yesterday)
-        fill("Merchant (optional)", "Orlen")
         fill("Note (optional)", "Trip to the lake")
         tap("Save")
 
@@ -80,13 +81,70 @@ class BeSaveAppTest : WholeAppTest() {
 
         tap("Add Expense")
         fill("Amount in PLN", "42.50")
-        pickCategory("Zakupy spożywcze")
-        fill("Merchant (optional)", "bied")
+        tap("Merchant")
+        see("Allegro")
+        fill("Search or add", "bied")
+        screen.onNodeWithText("Allegro").assertDoesNotExist()
         tap("Biedronka")
-        screen.onAllNodesWithText("Biedronka").assertCountEquals(1) // The field, without the suggestion.
+        see("Merchant: Biedronka")
+        screen.onNodeWithText("Search or add").assertDoesNotExist()
         tap("Save")
 
         assertEquals(listOf("Biedronka", "Biedronka"), expensesOnOtherPhone().map { it.merchant })
+    }
+
+    // @id:transactions/manual-entry/adds-a-new-merchant
+    @Test
+    fun `adds a Merchant while adding an Expense`() {
+        open()
+        tap("Add Expense")
+        fill("Amount in PLN", "42.50")
+        addMerchant("Warzywniak")
+        pickCategory("Zakupy spożywcze")
+        tap("Save")
+
+        assertEquals("Warzywniak", expensesOnOtherPhone().single().merchant)
+        tap("Merchants")
+        tap("Warzywniak")
+        see("Category: Zakupy spożywcze")
+    }
+
+    // @id:transactions/manual-entry/takes-the-merchants-category
+    @Test
+    fun `picks the Category of the Merchant, unless the User has picked one`() {
+        otherUserAdds(expense("50.00", yesterday, "paliwo").copy(merchant = "Orlen"), expense("50.00", yesterday, "bilety").copy(merchant = "MPK"))
+        open()
+        tap("Add Expense")
+        pickMerchant("Orlen")
+        see("Category: Paliwo")
+
+        // What the form filled in goes with the Merchant, and what the User picked stays.
+        tap("Merchant: Orlen")
+        tap("MPK")
+        see("Category: Bilety")
+        tap("Category: Bilety")
+        tap("Prezenty")
+        tap("Merchant: MPK")
+        tap("Orlen")
+        see("Category: Prezenty")
+    }
+
+    // @id:transactions/manual-entry/needs-a-merchant
+    @Test
+    fun `asks for a Merchant when an Expense from before is edited`() {
+        otherUserAdds(expense("50.00", yesterday))
+        open()
+        tap("Transactions")
+        tap("50.00 PLN")
+        tap("Edit")
+        fill("Amount in PLN", "55")
+        tap("Save")
+        see("Pick a Merchant")
+        assertEquals("50.00", expensesOnOtherPhone().single().amountPLN.toString())
+
+        addMerchant("Reserved")
+        tap("Save")
+        assertEquals("55.00" to "Reserved", expensesOnOtherPhone().single().let { it.amountPLN.toString() to it.merchant })
     }
 
     // @id:transactions/manual-entry/edits-another-users-expense
@@ -94,7 +152,7 @@ class BeSaveAppTest : WholeAppTest() {
     @Test
     fun `edits an Expense another User added, and the History tells`() {
         val addedAt = Instant.now().minus(1, ChronoUnit.DAYS)
-        otherUserAdds(expense("50.00", yesterday, by = "Ben", savedAt = addedAt))
+        otherUserAdds(expense("50.00", yesterday, by = "Ben", savedAt = addedAt).copy(merchant = "Reserved"))
         open()
 
         tap("Transactions")
@@ -131,13 +189,19 @@ class BeSaveAppTest : WholeAppTest() {
 
     // @id:transactions/manual-entry/refuses-wrong-amounts
     // @id:transactions/manual-entry/refuses-future-dates
+    // @id:transactions/manual-entry/needs-a-merchant
     @Test
     fun `says what is wrong and saves nothing`() {
         open()
         tap("Add Expense")
         tap("Save")
         see("Pick a Category")
+        fill("Amount in PLN", "5")
         pickCategory("Paliwo")
+        tap("Save")
+        see("Pick a Merchant")
+        addMerchant("Orlen")
+        screen.onNodeWithText("Pick a Merchant").assertDoesNotExist()
 
         for ((amount, problem) in mapOf(
             "0" to "The amount has to be above zero",
@@ -164,6 +228,7 @@ class BeSaveAppTest : WholeAppTest() {
         open()
         tap("Add Expense")
         fill("Amount in PLN", "42.50")
+        addMerchant("Orlen")
         pickCategory("Paliwo")
 
         val save = screen.onNodeWithText("Save").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
@@ -353,6 +418,7 @@ class BeSaveAppTest : WholeAppTest() {
         tap("Overview")
         tap("Add Expense")
         fill("Amount in PLN", "80")
+        addMerchant("Lecznica")
         pickCategory("Weterynarz")
         tap("Save")
         see("Zwierzęta")

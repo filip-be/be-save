@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RefundsTest {
-    private val expense = expense("300.00", date = TODAY.minusDays(7))
+    private val expense = expense("300.00", date = TODAY.minusDays(7)).copy(merchant = "Zalando")
     private val refund = refund("100.00", of = expense, date = TODAY.minusDays(1))
     private val ledger = ledgerOf(expense, refund)
 

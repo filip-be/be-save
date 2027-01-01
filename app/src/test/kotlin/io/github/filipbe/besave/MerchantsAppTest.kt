@@ -33,8 +33,10 @@ class MerchantsAppTest : WholeAppTest() {
         tap("Transactions")
         tap("7.00 PLN")
         see("Is “ZABKA POLSKA” one of these Merchants?")
+        seeNoMerchantField()
         tap("Żabka")
         see("Category: Zakupy spożywcze")
+        seeNoMerchantField()
         tap("Save")
 
         assertEquals(List(3) { "Żabka" to "zakupy-spozywcze" }, expensesAt())
@@ -52,12 +54,65 @@ class MerchantsAppTest : WholeAppTest() {
         tap("Transactions")
         tap("7.00 PLN")
         tap("Someone else")
+        see("Merchant: Orlen Paczka")
         pickCategory("Inne")
         tap("Save")
 
         tap("Merchants")
         for (merchant in listOf("Orlen", "Orlen Paczka")) see(merchant)
         assertEquals("inne", next("Orlen Paczka")?.categoryId)
+    }
+
+    // @id:merchants/managing-merchants/picks-someone-else
+    @Test
+    fun `picks a known Merchant for a similar name that is someone else`() {
+        openOrlenPaczka()
+        tap("Someone else")
+        tap("Merchant: Orlen Paczka")
+        tap("InPost")
+        see("Category: Prezenty")
+        // Back to the new name, and to the known one again.
+        tap("Merchant: InPost")
+        tap("Add “Orlen Paczka”")
+        tap("Merchant: Orlen Paczka")
+        tap("InPost")
+        tap("Save")
+
+        assertEquals("InPost" to "prezenty", next("Orlen Paczka")?.let { it.merchant to it.categoryId })
+        assertEquals(2, expensesAt().count { it == "InPost" to "prezenty" })
+    }
+
+    // @id:merchants/managing-merchants/picks-someone-else
+    @Test
+    fun `adds a Merchant for a similar name that is someone else`() {
+        openOrlenPaczka()
+        tap("Someone else")
+        tap("Merchant: Orlen Paczka")
+        addMerchantToList("Paczki")
+        pickCategory("Inne")
+        tap("Save")
+
+        assertEquals("Paczki" to "inne", next("Orlen Paczka")?.let { it.merchant to it.categoryId })
+        assertTrue("Paczki" to "inne" in expensesAt())
+    }
+
+    // @id:merchants/managing-merchants/needs-an-answer
+    @Test
+    fun `does not save before the User says whether a new name is a known Merchant`() {
+        openOrlenPaczka()
+        pickCategory("Inne")
+        tap("Save")
+        see("Pick a Merchant")
+        assertEquals(1, ledgerOnOtherPhone().toReview.size)
+
+        // What the User picked stays, whatever the answer is.
+        tap("Orlen")
+        screen.onNodeWithText("Pick a Merchant").assertDoesNotExist()
+        see("Category: Inne")
+        tap("Someone else")
+        see("Merchant: Orlen Paczka")
+        tap("Orlen")
+        seeNoMerchantField()
     }
 
     // @id:merchants/managing-merchants/once-or-from-now-on
@@ -92,7 +147,8 @@ class MerchantsAppTest : WholeAppTest() {
         tap("Transactions")
         tap("10.00 PLN")
         tap("Edit")
-        fill("Merchant (optional)", "Warzywniak")
+        tap("Merchant: JAN KOWALSKI")
+        addMerchantToList("Warzywniak")
         tap("Save")
         seePart("“Warzywniak · Zakupy spożywcze”")
         tap("From now on")
@@ -179,6 +235,21 @@ class MerchantsAppTest : WholeAppTest() {
 
         assertTrue(model.ledger.merchantVersions.isEmpty())
         assertEquals("kosmetyki", next("Rossmann")?.categoryId)
+    }
+
+    private fun openOrlenPaczka() {
+        otherUserAdds(reviewed("Orlen", "paliwo"))
+        otherUserAdds(reviewed("InPost", "prezenty"))
+        otherUserAdds(bankTransaction("7.00", "Orlen Paczka", day = yesterday))
+        open()
+        tap("Transactions")
+        tap("7.00 PLN")
+    }
+
+    /** The question is then the only place for the Merchant. */
+    private fun seeNoMerchantField() {
+        screen.onNodeWithText("Merchant").assertDoesNotExist()
+        screen.onNodeWithText("Merchant:", substring = true).assertDoesNotExist()
     }
 
     private fun moveTo(category: String, from: String) {

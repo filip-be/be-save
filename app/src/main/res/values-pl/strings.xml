@@ -23,7 +23,6 @@
     <string name="transactions">Transakcje</string>
     <string name="categories">Kategorie</string>
     <string name="merchants">Kontrahenci</string>
-    <string name="merchant_title">Kontrahent</string>
     <string name="back">Wstecz</string>
     <string name="more">Więcej</string>
     <string name="save">Zapisz</string>
@@ -43,7 +42,7 @@
     <string name="amount">Kwota w PLN</string>
     <string name="category">Kategoria</string>
     <string name="date">Data</string>
-    <string name="merchant">Kontrahent (opcjonalnie)</string>
+    <string name="merchant">Kontrahent</string>
     <string name="payer">Płatnik (opcjonalnie)</string>
     <string name="note">Notatka (opcjonalnie)</string>
     <string name="retired_category">%s (wycofana)</string>
@@ -57,6 +56,7 @@
     <string name="date_after_refund">Pieniądze za to wróciły już %s</string>
     <string name="date_before_expense">Data jest wcześniejsza niż wydatek z %s</string>
     <string name="category_missing">Wybierz kategorię</string>
+    <string name="merchant_missing">Wybierz kontrahenta</string>
     <string name="delete_expense_title">Usunąć ten wydatek?</string>
     <string name="delete_refund_title">Usunąć ten zwrot?</string>
     <string name="delete_income_title">Usunąć ten przychód?</string>
@@ -177,6 +177,8 @@
     <string name="from_now_on">Od teraz</string>
     <string name="is_it_the_same">Czy „%s” to jeden z tych kontrahentów?</string>
     <string name="someone_else">Ktoś inny</string>
+    <string name="search_or_add">Wyszukaj lub dodaj</string>
+    <string name="add_merchant">Dodaj „%s”</string>
     <string name="always_ask">Zawsze mnie pytaj</string>
     <string name="always_ask_why">Dla nazw, które nie mówią, co kupiono. Każda płatność czeka wtedy na sprawdzenie.</string>
     <string name="no_category">Bez kategorii</string>

@@ -120,9 +120,11 @@ abstract class WholeAppTest {
         screen.waitForIdle()
     }
 
+    /** At a Merchant that BeSave knows from the start, so that the Expense is all that is new. */
     protected fun addExpense(amount: String) {
         tap("Add Expense")
         fill("Amount in PLN", amount)
+        pickMerchant("Allegro")
         pickCategory("Paliwo")
         tap("Save")
         tap("Transactions")
@@ -146,6 +148,24 @@ abstract class WholeAppTest {
     /** For a label that several fields have. */
     protected fun fill(label: String, current: String, text: String) =
         screen.onNode(hasText(label) and hasText(current) and hasSetTextAction()).performTextReplacement(text)
+
+    protected fun pickMerchant(name: String) {
+        tap("Merchant")
+        tap(name)
+        see("Merchant: $name")
+    }
+
+    /** Adds a Merchant from the list that a form shows. */
+    protected fun addMerchant(name: String) {
+        tap("Merchant")
+        addMerchantToList(name)
+    }
+
+    protected fun addMerchantToList(name: String) {
+        fill("Search or add", name)
+        tap("Add “$name”")
+        see("Merchant: $name")
+    }
 
     protected fun pickCategory(name: String) {
         tap("Category")

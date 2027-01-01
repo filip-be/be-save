@@ -112,6 +112,20 @@ fun Ledger.sortedMerchants(): List<Merchant> =
 fun Ledger.merchantCalled(name: String): Merchant? =
     sortedMerchants().find { isSameName(it.name, name) } ?: merchantNamed(name)
 
+/** Those that the Users or the banks call something like [typed], the most used first. */
+fun Ledger.findMerchants(typed: String): List<Merchant> {
+    fun String.fits() = contains(typed.trim(), ignoreCase = true)
+    val fitting = merchantNames.values.filter { it.name.fits() }.mapNotNull { merchantNamed(it.name)?.id }.toSet() + merchantCalled(typed)?.id
+    val uses = expenses.values.groupingBy { merchantOf(it)?.id }.eachCount()
+    return sortedMerchants().filter { it.name.fits() || it.id in fitting }.sortedByDescending { uses[it.id] ?: 0 }
+}
+
+/** Whether nobody is called [name] yet. A Payment Service can be a part of it, see [nameFor]. */
+fun Ledger.canAddMerchant(name: String): Boolean {
+    val known = merchantCalled(name) ?: return name.isNotBlank()
+    return !isSameName(known.name, name) && isSameName(known.nameFor(name), name)
+}
+
 /** The names of the [merchant] at the banks, also those of others that were joined with it. */
 fun Ledger.namesOf(merchant: Merchant): List<String> =
     (merchantNames.values.map { it.name } + bankTransactions.values.map { it.name })

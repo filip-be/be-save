@@ -58,8 +58,9 @@ fun MerchantsScreen(ledger: Ledger, onOpen: (Merchant) -> Unit) {
     }
 }
 
+/** What happens to the next payment to a [merchant]. */
 @Composable
-private fun Ledger.describeNext(merchant: Merchant): String {
+fun Ledger.describeNext(merchant: Merchant): String {
     val category = categories[merchant.categoryId]
     return when {
         merchant.alwaysAsk -> stringResource(R.string.always_ask)

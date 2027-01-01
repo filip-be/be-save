@@ -21,7 +21,7 @@ Money that a User spent, got back, received or moved on a given day, in PLN. It 
 _Avoid_: Payment, entry, record
 
 **Expense**:
-Money spent, in exactly one Category unless it is divided into Parts.
+Money spent at a Merchant, in exactly one Category unless it is divided into Parts.
 _Avoid_: Cost, purchase
 
 **Part**:
